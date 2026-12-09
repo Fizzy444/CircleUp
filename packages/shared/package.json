@@ -1,0 +1,12 @@
+{
+  "name": "@circleup/shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./contracts": "./contracts.js",
+    "./client": "./client.js",
+    "./rules": "./rules.js",
+    "./expenses": "./expenses.js",
+    "./chat": "./chat.js"
+  }
+}

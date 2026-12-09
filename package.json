@@ -1,0 +1,24 @@
+{
+  "name": "circleup",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "turbo run dev --filter=!mobile",
+    "mobile": "pnpm --filter mobile start",
+    "test": "pnpm --filter api test",
+    "build": "turbo run build",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "eslint-plugin-react": "^7.37.5",
+    "playwright-core": "^1.56.0",
+    "turbo": "^2",
+    "eslint": "^9",
+    "typescript": "^5.9.2",
+    "prettier": "^3",
+    "@types/react": "~19.1.10",
+    "@types/node": "^22"
+  }
+}

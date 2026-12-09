@@ -1,0 +1,215 @@
+# CircleUp implementation plan
+
+Four-week staging and demo target for the business analyst, backend, platform, web and mobile leads. Production rollout depends on the acceptance evidence below.
+
+### UI design brief for member web, mobile and admin
+
+**Start with the group’s next plan.** Picture someone opening “Sunday walkers” on the way out the door. The first screen should tell them where to meet, when to arrive and whether they have replied. Give the next event the most space. Let the people, places and photos supply the personality. When the group has no upcoming event, give its members the short prompt “Plan your next meetup” and a Create event action. Keep the rest of the group accessible in both states.
+
+#### Visual language
+
+| Element | Proposed treatment |
+| --- | --- |
+| Color | Warm paper canvas (#FAF8F2), dark ink (#202823), secondary text (#536158), pine green (#19583E) for links, selections and primary actions. Use white text on pine buttons. Reserve brick red (#A1362C) for destructive actions and errors, accompanied by a verb or explanation. |
+| Type | DM Sans for navigation, forms, amounts and body text. Use a single editorial accent, a Spectral semibold event title, on the group overview and event detail. Start with 32/36 px for that title and 16/24 px for body text. Use tabular figures for amounts and let mobile text follow system scaling. |
+| Shape and spacing | Align titles, rows and actions to one left edge. Start with 16 px phone gutters, 32 px desktop gutters and 24 px between sections. Separate repeated rows with a fine rule. Use an 8 px radius for buttons and inputs. Reserve elevation for overlapping surfaces such as a menu or sheet. |
+| Images and s | Use actual shared photos in the album and actual member avatars where available. Initials on a quiet background handle missing avatars. Keep icons from one family and pair unfamiliar actions with a visible label. Omit stock photos, decorative blobs, gradient headlines and badges that repeat a heading. |
+
+#### Screen composition
+
+| Surface | What members or admins see and do |
+| --- | --- |
+| Sign-in and invite | One narrow column. On a valid invite, lead with “Join Sunday walkers” and the inviter’s name when available. Keep the group context visible through sign-in. An expired link gets a short explanation and a concrete recovery instruction, “Ask the person who invited you for a new link.” |
+| Groups and overview | On desktop, a left rail lists groups. The main pane opens with the selected group name and a Members link, followed by its next event. On phones, open the group list first and push the selected group onto the navigation stack. Below the event, use labeled rows for Events, Map, Album and Expenses. Include a relevant detail when known, such as “You owe Maya $12.50.” |
+| Events and RSVP | Set the abbreviated month above a large day numeral in a narrow date column. Align the title, local time and meeting place beside it. Keep Yes, Maybe and No together beneath the details and mark the saved reply with a check and text. Put “Call group” on the event detail, within reach of the RSVP list. |
+| Map and sharing | Let the map fill the available pane. Anchor a readable strip below it with the audience, end time and a directly reachable Stop sharing action. Give live markers a matching text list with member names and update times. Distinguish a one-time pin from live sharing in both the marker label and list. |
+| Album | Group photos by day in a tight thumbnail grid with reserved image dimensions. Show progress or Retry in the affected tile. Opening a photo gives it the full viewport with a visible Close button and an original-download action. Keep quota information beside Upload, where it informs the next choice. |
+| Expenses | Use a ledger. Put “You owe Maya $12.50” above dated rows with payer and description on the left and currency amounts aligned on the right. In Add expense, place the per-person preview directly below the split controls. In the settlement confirmation, name the payer, recipient and exact amount before recording payment. |
+| Calls | Incoming calls lead with the group or event name and labeled Answer and Decline buttons. During a call, video owns the screen. Keep mute, camera, audio routing and Leave in a stable control bar. Preserve tile positions as speakers change and mark the speaker with an outline and accessible state. |
+| Admin rules and moderation | Use compact tables on a plain surface. Keep selected scope, effective value and inheritance source visible together. Before saving a changed limit, show the old value, new value and affected scope. On narrow screens, stack those labeled fields per record. Put destructive moderation actions in the record detail with the target named in the confirmation. |
+
+**Example first viewport on a phone.** Illustrative group content, in reading order:
+
+    ‹ Groups                                      Members
+    Sunday walkers
+
+    JUN    Lakeside loop
+     14    8:30 am · East gate
+           Going?   [ Yes ]   [ Maybe ]   [ No ]
+
+    Events                                  3 upcoming  ›
+    Map                               2 people sharing  ›
+    Album                                    18 photos  ›
+    Expenses                        You owe Maya $12.50  ›
+
+#### Design review at each milestone
+
+- Review one complete flow with realistic content. On the invite screen, ask a reviewer to identify the group and join. On the map, ask who can see their location, when sharing ends and how to stop it. On the ledger, ask who owes whom before they record payment.
+- Capture the flow at 320 px, a typical phone width and desktop width, then repeat with large text, long names and the on-screen keyboard open. Check focus order, visible focus, touch targets, rendered contrast and recovery after a failed request. Keep entered values on retry and announce status changes to screen readers.
+- Give every panel, badge and line of copy a purpose the reviewer can name. Remove the generic welcome banner, feature-card grid or repeated instruction if the screen still answers the same questions without it. Reserve animation for a transition that explains where content went. Respect reduced motion and keep Stop sharing, Answer and Leave immediately actionable.
+
+### 1. System Architecture & Monorepo Layout
+
+Use a **`pnpm` + Turborepo monorepo** so Web, Admin, Mobile, and Backend share exact validation schemas, API types, and integer-cent expense math.
+
+```text
+circleup/
+├── apps/
+│   ├── api/                 # Node.js (Fastify) REST + WebSocket server + background worker
+│   ├── web/                 # Next.js (App Router) — Member Web App
+│   ├── admin/               # Next.js (App Router) — Admin Portal
+│   └── mobile/              # React Native (Expo SDK + Expo Router + NativeWind + Dev Client)
+├── packages/
+│   ├── shared/              # Zod schemas, TypeScript DTOs, Rule keys, Expense cent-math engine
+│   └── db/                  # Prisma schema + migrations + seed scripts
+├── infra/
+│   ├── docker-compose.yml   # Local Postgres, Redis, MinIO (S3), LiveKit SFU
+│   ├── terraform/           # Cloud IaC (VPC, Managed PG/Redis, S3/R2, LiveKit nodes, ECS)
+│   ├── monitoring/          # Prometheus + Grafana dashboards + alert rules
+│   └── load-tests/          # k6 scripts (5,000 concurrent users + 500 active calls)
+└── docs/
+    ├── requirements/        # User stories, Rules Catalog, Traceability Matrix
+    ├── architecture/        # System diagrams, ADRs, STRIDE Threat Model
+    └── runbooks/            # Incident runbooks + backup/restore drill logs
+```
+
+---
+
+### 2. Core Data Model & Critical Engines
+
+#### A. Database Tables (PostgreSQL)
+* `users`: `id`, `email`, `phone`, `dob` (claimed date plus evidence status), `region`, `org_id`, `role` (`member | admin`), `status` (`active | suspended`)
+* `organizations`: `id`, `name`, `region`, `created_at`
+* `rules`: `id`, `scope_type` (`global | region | org`), `scope_id`, `key`, `value_json`, `version`, `updated_by`, `updated_at`
+* `groups`: `id`, `name`, `owner_id`, `org_id`, `region`, `storage_used_bytes`, `created_at`
+* `group_members`: `group_id`, `user_id`, `role` (`owner | member`), `joined_at`
+* `group_invites`: `id`, `group_id`, `token_hash`, `invitee_contact`, `status` (`pending | accepted | declined | expired`), `expires_at`
+* `photos`: `id`, `group_id`, `uploader_id`, `object_key`, `thumb_key`, `size_bytes`, `created_at`
+* `expenses`: `id`, `group_id`, `payer_id`, `title`, `total_cents` (`BIGINT`), `currency`, `split_type` (`equal | exact | percent`), `created_at`
+* `expense_splits`: `expense_id`, `user_id`, `amount_cents` (`BIGINT`)
+* `settlements`: `id`, `group_id`, `from_user_id`, `to_user_id`, `amount_cents` (`BIGINT`), `settled_at`
+* `events`: `id`, `group_id`, `creator_id`, `title`, `starts_at`, `location_text`, `lat`, `lng`
+* `event_rsvps`: `event_id`, `user_id`, `status` (`yes | no | maybe`), `updated_at`
+* `call_sessions`: `id`, `group_id`, `event_id` (nullable), `livekit_room`, `started_by`, `max_participants`, `max_duration_sec`, `ended_at`
+* `reports`: `id`, `reporter_id`, `target_type`, `target_id`, `reason`, `status`, `resolved_by`
+
+#### B. Dynamic Rules Engine (Zero-Release Updates)
+* **Rule Keys:**
+  * `group.min_size`, `group.max_size`
+  * `age.min_register`, `age.max_register`, `age.min_join_group`, `age.max_join_group`
+  * `feature.location_enabled`, `feature.calls_enabled`, `feature.images_enabled`, `feature.expenses_enabled`
+  * `media.max_image_bytes`, `media.max_group_storage_bytes`
+  * `call.max_participants`, `call.max_duration_sec`
+* **Resolution Precedence:** `org rule` → `region rule` → `global default`.
+* **Live propagation.** Commit the rule, audit record and outbox event together in Postgres. A worker publishes the version to Redis. Clients reload on a newer version and fetch a fresh snapshot on reconnect. Check the authoritative policy before sensitive writes and location fan-out. Test a disconnected subscriber during a policy change.
+* **Enforcement:** Every mutating API endpoint and WebSocket handler runs a server-side `enforceRule()` guard before executing. Client UI hints are purely cosmetic; server rejection returns structured `403 RULE_VIOLATION`.
+
+#### C. Expense Engine (Exact to the Cent)
+* Implemented once in `packages/shared/src/expenses.ts` (used by Backend for validation and Web/Mobile for live preview):
+  * Store **integer cents** only (`$10.00` = `1000`).
+  * **Allocation.** Use integer division throughout. Equal splits give every member weight one. Percentage splits use whole basis points totaling 10,000. Allocate leftover cents in descending fractional-remainder order, breaking ties by stable member ID. Exact splits must sum to the total. Reject duplicate members and negative shares. Serialize BIGINT amounts as decimal strings. Keep a separate balance per currency and record currency on each settlement.
+  * **Debt Simplification:** Aggregate net balances per member (`paid - owed - settled_in + settled_out`), verify $\sum \text{balances} = 0$, and match largest creditor with largest debtor iteratively until balances clear. This produces a valid settlement schedule with at most one fewer transfer than the number of nonzero balances.
+
+---
+
+### 3. Phased Implementation Plan (4 Sprints / ~4 Weeks)
+
+#### Phase 0: Foundations & Contracts (Days 1–3)
+* **BA:** Finalize user stories, complete **Rules Catalog** (keys, defaults, edge cases), privacy/safety abuse cases, and **Traceability Matrix** (Requirement ↔ API/UI ↔ Automated Test).
+* **Backend + Platform:**
+  * Initialize monorepo, `pnpm` workspaces, ESLint/Prettier/TypeScript configs.
+  * Create `infra/docker-compose.yml` (Postgres, Redis, MinIO, LiveKit).
+  * Lock OpenAPI + WebSocket event contracts in `packages/shared`.
+  * Set up GitHub Actions CI (lint, typecheck, unit tests on every PR).
+* **Web + Mobile:** Scaffold Next.js (`web` + `admin`), Expo (`mobile` with Expo Router + NativeWind + `expo-dev-client`), and shared API client.
+
+#### Phase 1: Auth, Groups & Dynamic Rules Backbone (Week 1)
+* **Backend:**
+  * Auth (Email/Phone + JWT + Refresh tokens + DOB capture & server-side registration age check).
+  * Groups API: create, invite (deep link token / phone / email), accept/decline (<2s target), remove member, transfer ownership, leave.
+  * Rules Engine: Admin CRUD API, Redis cache + Pub/Sub invalidation, `enforceRule()` middleware on join/create/register.
+  * Moderation API: suspend user, lock/delete group, resolve abuse reports.
+* **Web (Admin Portal + Member Web):**
+  * Admin Portal: Login, Rules Editor (Global / Region / Org overrides + feature toggles), User/Group/Report tables.
+  * Member Web: Auth, Group list/detail, Invite modal, Join-by-link page.
+* **Mobile:** Auth, Group list/detail, deep link handling (`circleup://join/<token>`), invite/accept/remove UI.
+
+#### Phase 2: Location Sharing, Images & Expenses (Week 2)
+* **Backend + Worker:**
+  * **Location:** WebSocket gateway (`location:update`, `location:stop`) backed by Redis Geo/Hashes with TTL auto-expiry (`15m`, `1h`, `8h`) and one-time pin persistence; enforces `feature.location_enabled`.
+  * **Images:** Pre-signed MinIO/S3/R2 upload URL endpoint (checks `media.max_image_bytes` & `media.max_group_storage_bytes` first) → client uploads directly to object storage → `POST /photos/confirm` triggers Sharp/libvips thumbnail worker + updates `storage_used_bytes` + emits WebSocket `photo:added`.
+  * **Expenses:** Create expense, list balances, simplified debts endpoint, mark settlement paid (transactional in Postgres).
+* **Web & Mobile:**
+  * **Location UI:** Mapbox map with live friend avatar markers, timer selector, "Share One-Time Pin", and instant "Stop Sharing" button. Mobile adds `expo-location` background task while timer is active.
+  * **Album UI:** Multi-photo grid (`expo-image` on mobile), full-screen viewer, original download, storage quota indicator.
+  * **Expense UI:** Bottom-sheet / modal to add expense (equal / exact / percent live preview), "Who owes whom" simplified view, "Settle Up" action.
+
+#### Phase 3: Group Calls, Events & Ringing Notifications (Week 3)
+* **Backend + Platform:**
+  * **Calls.** Create and join endpoints verify active membership and call policy before issuing a short-lived room token. Enforce the participant cap at admission. Store the room deadline and close it server-side when due. Reconcile overdue rooms after a worker restart.
+  * **Ringing:** WebSocket `call:ringing` event to online Web/Mobile users + **FCM / APNs VoIP high-priority push** to wake backgrounded mobile phones.
+  * **Events:** Events CRUD, RSVP (`yes/no/maybe`), scheduled reminder worker (BullMQ + Redis), and **"Call Group for Event"** button (starts call + notifies RSVPs).
+* **Web & Mobile:**
+  * **Call UI:** `@livekit/components-react` (Web) and `@livekit/react-native` (Mobile) with join/leave, mute/unmute, camera toggle, speaker routing, active-speaker highlight, and incoming-call ringing screen (`@notifee/react-native` + CallKeep on mobile).
+  * **Events UI:** Event feed inside group, RSVP pills, reminder notifications, one-tap "Start Event Call".
+
+#### Phase 4: Verification, Hardening, Observability & Demo (Week 4)
+* **Platform/DevOps:**
+  * Provision staging/prod via **Terraform**; deploy `api`, `web`, `admin`, `LiveKit`, Postgres, Redis, and object storage.
+  * Set up **Prometheus + Grafana** dashboards (API p95 latency, WebSocket delivery lag, active LiveKit rooms, upload duration, Redis/DB health).
+  * Write **Runbooks** (call degradation, Redis outage, storage quota spike, DB failover) and run a **Backup & Restore Drill** with recorded RTO/RPO timestamps.
+* **Backend + QA + BA:**
+  * **Automated Tests:** Unit tests for expense cent-math & rule precedence; integration tests for APIs; E2E tests (Playwright for Web/Admin, Maestro/Detox for Mobile).
+  * **Load Test (`k6`):** Simulate **5,000 concurrent WebSocket users** sending location/group updates + **500 concurrent LiveKit rooms** using a separate media-participant harness; report measured outcomes against:
+    * Join/invite `< 2s`
+    * Location update p95 `< 3s`
+    * Call connect `< 5s` with `>= 8` participants
+    * 10 MB image upload `< 5s` on throttled 4G profile
+  * **Security Audit & Threat Model:** Verify STRIDE threat model + automated tests proving client-tampered requests (out-of-range DOB, oversized group, disabled feature, oversized image, cross-group IDOR) receive the documented validation, conflict or authorization error.
+* **Full Team:** Rehearse **Deliverable 6 (Live Demo)** end-to-end with one user on **Web** and one on **Mobile**.
+
+---
+
+### 4. Exact Live Demo Checklist (Success Criteria Proof)
+Run this 5-minute script in your final demo:
+1. **Web User** creates a group and generates an invite link → **Mobile User** taps link and joins (`< 2s`).
+2. **Mobile User** turns on live location → appears on **Web User's** map (`< 3s`), then toggles off.
+3. **Web User** uploads a 10 MB photo (`< 5s`) → thumbnail appears in **Mobile User's** shared album and downloads cleanly.
+4. **Mobile User** and Web User have a third seeded group member. Mobile User adds a `$100.00` dinner split 3 ways (`$33.34 / $33.33 / $33.33` — zero rounding error) → settles debt.
+5. **Web User** creates an Event → **Mobile User** RSVPs `Yes` → triggers **"Call Group"** → both join LiveKit call (`< 5s`), mute/unmute, and leave.
+6. **Admin** disables location while sharing is active and sets the maximum group size to its current membership. Observe the marker disappear on web and mobile. Try inviting a fourth member and accepting a previously issued invitation. Show both server rejections and the group's retained membership.
+
+### 5. Delivery decisions and acceptance evidence
+
+| Milestone | Owner | Evidence needed to advance |
+| --- | --- | --- |
+| Week 1, group admission | BA and backend | Define age evidence, birthday boundaries, draft-group minimum size and the effect of lowering limits. Two valid invites compete for one seat. Exactly one joins. Replaying its acceptance returns the same membership. |
+| Week 2, location | Mobile and web | Show who can see a share and when it expires. On stop, expiry, removal or admin disable, stop collection and delivery and clear markers. Delayed updates cannot revive a closed share. Test denied permission, backgrounding and reconnect on physical devices. Define a separate lifetime for one-time pins. |
+| Week 2, album | Backend and platform | Reserve bytes atomically before signing. Verify the uploaded object's actual size and image content in private staging. Publish only the verified version. Duplicate confirmation counts bytes once. Expired reservations and abandoned objects are reclaimed. Authorize original downloads. |
+| Week 2, ledger | Backend | Replay an expense and a settlement after a dropped response. Each posts once. A 10,000-cent equal split produces 3,334, 3,333 and 3,333 cents. After recording one member's repayment, the other member's debt remains. |
+| Week 3, calls and events | Web and mobile | Test foreground, locked-device, declined, missed and expired calls on iOS and Android. Opening an old notification reloads room status. Editing or cancelling an event invalidates pending reminders. Exercise the eight-person room separately from the two-device demo. |
+| Week 4, staging | Platform and BA | Attach test configuration, raw timings, error counts, device results and restore-drill timestamps to the traceability matrix. Record a disposition for each missed target before a production decision. |
+
+**Storage and identity contracts.** Store only a digest of each invitation token. Accept under a group-level transaction that checks expiry, intended recipient, membership and capacity. Seed the third demo member after the first join. Store DOB evidence status separately from the claimed date. An age calculation can reject an ineligible date, while verified age requires an agreed evidence source. Scope admin privileges to the organizations or regions they manage.
+
+**Performance protocol.** Measure invite acceptance from the tap to visible membership, location from accepted update to peer render, and call connection from Join to first remote media. Collect p95 and failure rate for each, including sample sizes. Run 5,000 connected WebSocket clients alongside 500 media rooms. For the eight-person scenario provision 4,000 media participants and document how many also count toward the 5,000 clients, their publishing tracks, bitrate and test duration. Record generator saturation separately from service saturation.
+
+**Upload feasibility.** Ten decimal MB contains 80 megabits. A five-second transfer needs more than 16 Mbps of usable uplink once overhead is included. Agree on uplink, latency and loss before timing the demo. Measure upload completion and thumbnail visibility separately. On a 10 Mbps uplink the payload alone takes at least eight seconds. Record the original target as missed on that profile.
+
+### 6. Custom skills by project decision
+
+Use the following assignments when the corresponding input exists. The plan review establishes acceptance criteria. Screen reviews, device traces and repository audits produce evidence during implementation.
+
+| Decision or input | Custom skills | CircleUp application |
+| --- | --- | --- |
+| Unresolved requirement or design reference | grill-me, ask-emil, explain-interface, animation-vocabulary | Settle the minimum group lifecycle with the BA. When reviewing a supplied example, identify the interaction and choose the focused workflow. |
+| Competing interaction designs | prototype, variant, build-design, pick-ui-library, impeccable | Compare invite acceptance from a cold start and an authenticated session. Implement the approved reference and record the components it needs. |
+| Member and admin workflows | better-interface, better-accessibility, better-layout, better-typography, better-colors, better-writing, better-ui, interface-review | Complete invitation, RSVP and settlement by keyboard. Check focus return, announced errors, narrow layouts, long names and status text independent of color. Review the changed screens together. |
+| Recovery and transient feedback | state-machine, break, break-ui, ask-sonner | Exercise pending, accepted, expired, revoked, full and offline invite states. Keep recovery actions visible. Assess toast behavior if the web client adopts Sonner. |
+| Touch and motion | apple-design, mobile-native, emil-design-eng, gestures, better-motion, animate, animate-expo, choreograph | Give swipe-to-close an equivalent button, preserve an unfinished expense on interruption and honor reduced motion. Test sheets with the keyboard open on a phone. |
+| Rendered performance | find-animation-opportunities, improve-animations, review-animations, remove-animations, animation-performance, fix-layout-shift | Inspect album loading and incoming calls on a slow device. Reserve thumbnail dimensions, trace dropped frames and remove motion that delays answering. |
+| Existing code and release evidence | improve-codebase-architecture, thermo-nuclear-code-quality-review, deslop, create-verification-skill | Review ownership of admission, quota and ledger transactions once implemented. Capture a repeatable web-to-mobile verification flow. |
+| Conditional engineering work | migrate-oxlint-config, write-swift | Apply during an actual lint migration or when native iOS call integration requires Swift. |
+| Follow-up after delivery | learn-taste, upskill, afk | Capture accepted design corrections. Use project history to propose repeated-work improvements. Scope any future unattended implementation separately. |
+
+---

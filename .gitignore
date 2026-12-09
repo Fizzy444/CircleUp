@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.turbo/
+.idea/
+.kotlin/
+.expo/
+/.cxx/
+.data/
+.env
+.env.*
+!.env.example
+**/next-env.d.ts
+*.tsbuildinfo
+
