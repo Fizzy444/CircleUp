@@ -1,0 +1,58 @@
+{
+  "title": "CircleUp Production & Staging Overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "API Database Health",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "expr": "circleup_up", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "title": "API p95 Latency (s)",
+      "type": "timeseries",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(circleup_http_request_duration_seconds_bucket[5m])) by (le))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Active WebSocket Connections",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "expr": "circleup_ws_connections", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "title": "Active Calls & Live Location Shares",
+      "type": "timeseries",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "circleup_active_calls", "legendFormat": "Calls", "refId": "A" },
+        { "expr": "circleup_active_location_shares", "legendFormat": "Shares", "refId": "B" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Verified Media Storage Used (Bytes)",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 4 },
+      "targets": [{ "expr": "circleup_storage_used_bytes", "refId": "A" }]
+    },
+    {
+      "id": 6,
+      "title": "HTTP Requests by Route & Status",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 4 },
+      "targets": [{ "expr": "sum by (route, status) (rate(circleup_http_requests_total[1m]))", "refId": "A" }]
+    }
+  ]
+}
