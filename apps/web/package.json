@@ -1,0 +1,18 @@
+{
+  "name": "web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build"
+  },
+  "dependencies": {
+    "@circleup/shared": "workspace:*",
+    "@fontsource/dm-sans": "^5",
+    "@fontsource/spectral": "^5",
+    "leaflet": "^1.9.4",
+    "livekit-client": "^2.26.3",
+    "next": "^16",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  }
+}
