@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { database, one } from "../apps/api/db.js";
 import { createApp } from "../apps/api/app.js";
+import { mockEmailOtp, verifyIssued } from "../apps/api/test/email-fixture.js";
 
 const workDir = await mkdtemp(join(tmpdir(), "circleup-drill-"));
 const sourceDir = join(workDir, "primary-db");
@@ -13,33 +14,39 @@ const restoreDir = join(workDir, "restored-db");
 try {
   const startWrite = new Date().toISOString();
   const db1 = await database({ url: "", directory: sourceDir });
+  const emailOtp = mockEmailOtp();
   const app1 = await createApp({
     db: db1,
+    emailOtp,
     secret: "drill-secret-key-longer-than-thirty-two-bytes",
     redisUrl: "",
     mediaDir: join(workDir, "media"),
   });
-  const reg = await app1.inject({
-    method: "POST",
-    url: "/auth/register",
-    payload: {
-      name: "Drill User",
-      contact: "drill@example.test",
-      dob: "2000-01-01",
-      password: "correct horse globe 85",
-    },
-  });
-  assert.equal(reg.statusCode, 200);
-  const { accessToken } = reg.json();
-  const grp = await app1.inject({
-    method: "POST",
-    url: "/groups",
-    headers: { authorization: "Bearer " + accessToken },
-    payload: { name: "Drill Group" },
-  });
-  assert.equal(grp.statusCode, 200);
-  const groupId = grp.json().id;
-  await app1.close();
+  let groupId;
+  try {
+    const reg = await app1.inject({
+      method: "POST",
+      url: "/auth/register",
+      payload: {
+        name: "Drill User",
+        contact: "drill@example.test",
+        dob: "2000-01-01",
+        password: "correct horse globe 85",
+      },
+    });
+    assert.equal(reg.statusCode, 200);
+    const { accessToken } = await verifyIssued(app1, reg.json(), emailOtp);
+    const grp = await app1.inject({
+      method: "POST",
+      url: "/groups",
+      headers: { authorization: "Bearer " + accessToken },
+      payload: { name: "Drill Group" },
+    });
+    assert.equal(grp.statusCode, 200);
+    groupId = grp.json().id;
+  } finally {
+    await app1.close();
+  }
 
   const backupStartedAt = Date.now();
   await cp(sourceDir, backupDir, { recursive: true });
