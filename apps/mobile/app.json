@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "CircleUp",
+    "slug": "circleup",
+    "scheme": "circleup",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1E1F22",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E1F22"
+    },
+    "plugins": ["expo-router", "expo-secure-store", "@config-plugins/react-native-webrtc"],
+    "ios": {
+      "bundleIdentifier": "app.circleup.mobile"
+    },
+    "android": {
+      "package": "app.circleup.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
+      ]
+    }
+  }
+}
