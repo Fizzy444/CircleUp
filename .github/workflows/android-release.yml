@@ -12,11 +12,28 @@ concurrency:
   group: android-release-${{ github.ref }}
 
 jobs:
-  build:
+  release:
     if: github.event.created
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
     steps:
+      - name: Create draft release
+        run: |
+          if is_draft=$(gh release view --json isDraft --jq '.isDraft' -- "$RELEASE_TAG"); then
+            if [[ "$is_draft" != true ]]; then
+              echo "A published release already exists for this tag." >&2
+              exit 1
+            fi
+          else
+            gh release create --draft --verify-tag --generate-notes -- "$RELEASE_TAG"
+          fi
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -50,41 +67,16 @@ jobs:
           EXPO_PUBLIC_API_URL: https://circleup-got7.onrender.com
         run: bash ./gradlew :app:assembleRelease --no-daemon -PEX_DEV_CLIENT_NETWORK_INSPECTOR=false
 
-      - name: Verify and stage APK
+      - name: Verify and package APK with tag name
         run: |
           apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           test "$(apkanalyzer manifest debuggable "$apk")" = false
-          cp "$apk" CircleUp-Android.apk
+          safe_tag="${RELEASE_TAG//\//-}"
+          apk_name="CircleUp-Android-${safe_tag}.apk"
+          mv "$apk" "$apk_name"
+          echo "APK_PATH=$apk_name" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: circleup-android
-          path: CircleUp-Android.apk
-          if-no-files-found: error
-          retention-days: 1
-
-  draft-release:
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: circleup-android
-
-      - name: Attach APK to draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+      - name: Move APK package to draft release
         run: |
-          if is_draft=$(gh release view --json isDraft --jq '.isDraft' -- "$RELEASE_TAG"); then
-            if [[ "$is_draft" != true ]]; then
-              echo "A published release already exists for this tag." >&2
-              exit 1
-            fi
-            gh release upload --clobber -- "$RELEASE_TAG" CircleUp-Android.apk
-          else
-            gh release create --draft --verify-tag --generate-notes -- "$RELEASE_TAG" CircleUp-Android.apk
-          fi
+          gh release upload --clobber -- "$RELEASE_TAG" "$APK_PATH"
+          rm -f "$APK_PATH"
