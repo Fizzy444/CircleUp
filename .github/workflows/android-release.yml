@@ -1,0 +1,90 @@
+name: CircleUp Android release draft
+
+on:
+  push:
+    tags:
+      - '**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+
+jobs:
+  build:
+    if: github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android NDK
+        run: sdkmanager 'ndk;27.1.12297006'
+      - name: Install mobile production dependencies
+        run: pnpm --filter 'mobile...' install --prod --frozen-lockfile
+
+      - name: Verify Expo development tools are absent
+        working-directory: apps/mobile
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          for (const name of ['expo-dev-client', 'expo-dev-launcher', 'expo-dev-menu']) {
+            assert.throws(() => require.resolve(name), { code: 'MODULE_NOT_FOUND' }, `${name} must be absent from the release install`);
+          }
+          NODE
+
+      - name: Build standalone Android APK
+        working-directory: apps/mobile/android
+        env:
+          EXPO_PUBLIC_API_URL: https://circleup-got7.onrender.com
+        run: bash ./gradlew :app:assembleRelease --no-daemon -PEX_DEV_CLIENT_NETWORK_INSPECTOR=false
+
+      - name: Verify and stage APK
+        run: |
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          test "$(apkanalyzer manifest debuggable "$apk")" = false
+          cp "$apk" CircleUp-Android.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circleup-android
+          path: CircleUp-Android.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: circleup-android
+
+      - name: Attach APK to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if is_draft=$(gh release view --json isDraft --jq '.isDraft' -- "$RELEASE_TAG"); then
+            if [[ "$is_draft" != true ]]; then
+              echo "A published release already exists for this tag." >&2
+              exit 1
+            fi
+            gh release upload --clobber -- "$RELEASE_TAG" CircleUp-Android.apk
+          else
+            gh release create --draft --verify-tag --generate-notes -- "$RELEASE_TAG" CircleUp-Android.apk
+          fi

@@ -113,9 +113,6 @@ importers:
       expo-constants:
         specifier: ~18.0.0
         version: 18.0.14(expo@54.0.38)(react-native@0.81.5(@babel/core@7.29.17)(@types/react@19.1.17)(react@19.1.0))
-      expo-dev-client:
-        specifier: ~6.0.0
-        version: 6.0.21(expo@54.0.38)
       expo-haptics:
         specifier: ~15.0.8
         version: 15.0.8(expo@54.0.38)
@@ -176,6 +173,10 @@ importers:
       tailwindcss:
         specifier: ^3.4.17
         version: 3.4.19(yaml@2.9.1)
+    devDependencies:
+      expo-dev-client:
+        specifier: ~6.0.0
+        version: 6.0.21(expo@54.0.38)
 
   apps/web:
     dependencies:
