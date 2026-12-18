@@ -2,13 +2,28 @@
 
 Each service owns its database, credentials and migration history. Generate its Prisma client into the service-local `generated/prisma` directory. This prevents different schemas from overwriting a shared client in the workspace dependency store. UUIDs use Prisma-generated UUID values. All instants use PostgreSQL timestamptz and UTC serialization. Date of birth is a date. External references are scalar UUIDs and have no foreign keys. Local relations explicitly cascade dependent data, restrict history or ownership removal, or clear optional references.
 
-Identity owns user, group, membership and invitation IDs. Rules owns rule and version IDs; region and organization IDs are registration scope identifiers maintained by the identity domain pending a dedicated directory. Notifications owns notification IDs; location owns session and pin IDs; calls owns call IDs; expenses owns expense and settlement IDs; media owns album, asset and upload IDs; events owns event IDs.
+Core owns user, group, membership, invitation, report, moderation, rule and version IDs; region and organization IDs are registration scope identifiers maintained by the identity domain pending a dedicated directory. Notifications owns notification IDs; location owns session and pin IDs; calls owns call IDs; expenses owns expense and settlement IDs; media owns album, asset and upload IDs; events owns event IDs.
 
 Rule precedence is organization > region > global. Scope keys are canonical UUID strings for scoped values and `global` for global values. Rule definitions specify BOOLEAN, INTEGER, STRING or JSON. Age limits, group size, storage bytes, call duration seconds and participant limits are nonnegative integers; feature toggles are booleans. Write rule values and versions atomically.
 
+| Rule key | Data type and unit |
+|---|---|
+| `registration.minAge` | INTEGER, completed years |
+| `groups.joinMinAge` | INTEGER, completed years |
+| `groups.minSize` / `groups.maxSize` | INTEGER, members |
+| `features.<name>.enabled` | BOOLEAN |
+| `media.maxImageBytes` | INTEGER, bytes |
+| `media.groupStorageQuotaBytes` | INTEGER, bytes |
+| `calls.maxParticipants` | INTEGER, participants |
+| `calls.maxDurationSeconds` | INTEGER, seconds |
+
+Future Core rules caching uses Redis keyed by the canonical region/organization scope and rule-set version. Core will invalidate affected scope entries after a committed rule update, emit `rules.updated` carrying the rule and version IDs, and enforce a short TTL to bound stale decisions. Global updates invalidate all dependent effective scope entries; regional updates invalidate the region's dependent organizations. Domain services will fetch effective rules through Core and apply them at the point of each business operation. They must not bypass rule checks because the cache is unavailable. A rule update must validate its data type and scope, preserve history, and prevent inconsistent minimum/maximum values.
+
+The Core database uses local user foreign keys for rule authors, report authors, moderators and optional audit actors. The latter is cleared if the user is removed; the other records retain their author through restricted deletion. All six external services retain scalar user/group references and the original model definitions and migrations.
+
 Application constraints include normalized unique email, age eligibility, group owner membership and role, expiry and atomic invitation usage, membership authorization, rule value type and scope, currency ISO 4217 validation, exact sum of expense shares and percentage basis points, immutable revision snapshots with money as decimal strings, album/group consistency, quota reservation concurrency, single active location session expiry, and reminder cancellation when events cancel. Status transitions, temporal ordering of session/call timestamps, external ID existence and idempotency payload equality require service validation. Location reads must exclude expired sessions and pins; clean expired data and retain only latest position per session. The SQL migration computes PostGIS geography from validated coordinates and creates GiST indexes plus partial uniqueness for active sharing and call membership. Prisma does not model these indexes or generated geography columns; maintain them in SQL migrations. Do not insert or update `position` directly.
 
-## identity-groups
+## Core
 
 ```mermaid
 erDiagram
@@ -85,12 +100,6 @@ erDiagram
     }
     Group ||--o{ GroupInvitation : group
     User ||--o{ GroupInvitation : creator
-```
-
-## rules-admin
-
-```mermaid
-erDiagram
     RuleDefinition {
       uuid id PK
       string key UK
@@ -108,20 +117,24 @@ erDiagram
       datetime createdAt
       datetime updatedAt
     }
+    User ||--o{ RuleVersion : changedBy
+    User o|--o{ AuditLog : actor
+    User ||--o{ Report : reporter
+    User ||--o{ ModerationAction : moderator
     RuleDefinition ||--o{ RuleValue : definition
     RuleVersion {
       uuid id PK
       uuid ruleValueId FK
       int version
       json value
-      uuid changedById
+      uuid changedById FK
       datetime createdAt
       datetime updatedAt
     }
     RuleValue ||--o{ RuleVersion : ruleValue
     AuditLog {
       uuid id PK
-      uuid actorId
+      uuid actorId FK
       string action
       string resourceType
       uuid resourceId
@@ -131,7 +144,7 @@ erDiagram
     }
     Report {
       uuid id PK
-      uuid reporterId
+      uuid reporterId FK
       string targetType
       uuid targetId
       string reason
@@ -142,7 +155,7 @@ erDiagram
     ModerationAction {
       uuid id PK
       uuid reportId FK
-      uuid moderatorId
+      uuid moderatorId FK
       string action
       string reason
       datetime createdAt

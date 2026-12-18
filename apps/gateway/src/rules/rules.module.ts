@@ -1,3 +1,4 @@
 import { Module } from '@nestjs/common';
-@Module({})
+import { CoreClientModule } from '../core-client/core-client.module';
+@Module({ imports: [CoreClientModule] })
 export class RulesModule {}

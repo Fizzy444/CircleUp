@@ -3,6 +3,7 @@ export * as Health from './grpc/common/v1/health';
 export * as Identity from './grpc/identity/v1/identity';
 export * as Groups from './grpc/groups/v1/groups';
 export * as Rules from './grpc/rules/v1/rules';
+export * as Admin from './grpc/admin/v1/admin';
 export * as Notifications from './grpc/notifications/v1/notifications';
 export * as Location from './grpc/location/v1/location';
 export * as Calls from './grpc/calls/v1/calls';

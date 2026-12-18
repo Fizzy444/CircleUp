@@ -1,6 +1,6 @@
 # API contracts
 
-`docs/openapi.yaml` is the versioned REST source of truth. Domain endpoints, including contracts in `/api/v1/auth` and `/api/v1/admin`, are planned. Only `/api/v1/health` and `/api/v1/health/identity` are implemented. The latter executes the identity service health RPC. Generate client types with `pnpm api:generate`. Clients import REST types and use configured base URLs. A physical device must use the development host LAN IP.
+`docs/openapi.yaml` is the versioned REST source of truth. Domain endpoints are planned. The auth, users, groups, rules and admin gateway modules share the `CORE_GRPC` client registration, resolving `CORE_GRPC_ADDRESS`. `/api/v1/health` and `/api/v1/health/core` are implemented. The Core health route invokes the Core gRPC server. `/api/v1/health/identity` is retained as a deprecated compatibility alias and returns the new service name `core`. Generate client types with `pnpm api:generate`. Clients import REST types and use configured base URLs. A physical device must use the development host LAN IP.
 
 Use plural resource names and JSON camelCase fields; path identifiers are UUIDs. Validate bodies, parameter ranges and unknown fields at the gateway. Use 200 for reads/actions, 201 for resource creation and 204 when no response body is defined; maintain the OpenAPI contract when implementing. Paginated reads use opaque `cursor` and `limit` (default 25, max 100). Money int64 values are decimal JSON strings. Mutations accept Idempotency-Key. Every request receives a correlation UUID, propagated internally.
 

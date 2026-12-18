@@ -407,6 +407,52 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
+  services/core:
+    dependencies:
+      '@grpc/grpc-js':
+        specifier: ^1.13.0
+        version: 1.14.7
+      '@grpc/proto-loader':
+        specifier: ^0.7.15
+        version: 0.7.15
+      '@nestjs/common':
+        specifier: ^11.1.0
+        version: 11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
+      '@nestjs/core':
+        specifier: ^11.1.0
+        version: 11.2.14(@nestjs/common@11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/microservices@11.2.14)(@nestjs/platform-express@11.2.14)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/microservices':
+        specifier: ^11.1.0
+        version: 11.2.14(@grpc/grpc-js@1.14.7)(@nestjs/common@11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@11.2.14)(ioredis@5.11.1(supports-color@10.2.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@prisma/client':
+        specifier: 6.19.0
+        version: 6.19.0(prisma@6.19.0(typescript@5.9.3))(typescript@5.9.3)
+      bullmq:
+        specifier: ^5.58.0
+        version: 5.81.6(supports-color@10.2.2)
+      dotenv:
+        specifier: ^16.6.0
+        version: 16.6.1
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      prisma:
+        specifier: 6.19.0
+        version: 6.19.0(typescript@5.9.3)
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.16
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
   services/events:
     dependencies:
       '@grpc/grpc-js':
@@ -454,52 +500,6 @@ importers:
         version: 5.9.3
 
   services/expenses:
-    dependencies:
-      '@grpc/grpc-js':
-        specifier: ^1.13.0
-        version: 1.14.7
-      '@grpc/proto-loader':
-        specifier: ^0.7.15
-        version: 0.7.15
-      '@nestjs/common':
-        specifier: ^11.1.0
-        version: 11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
-      '@nestjs/core':
-        specifier: ^11.1.0
-        version: 11.2.14(@nestjs/common@11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/microservices@11.2.14)(@nestjs/platform-express@11.2.14)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/microservices':
-        specifier: ^11.1.0
-        version: 11.2.14(@grpc/grpc-js@1.14.7)(@nestjs/common@11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@11.2.14)(ioredis@5.11.1(supports-color@10.2.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@prisma/client':
-        specifier: 6.19.0
-        version: 6.19.0(prisma@6.19.0(typescript@5.9.3))(typescript@5.9.3)
-      bullmq:
-        specifier: ^5.58.0
-        version: 5.81.6(supports-color@10.2.2)
-      dotenv:
-        specifier: ^16.6.0
-        version: 16.6.1
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-      rxjs:
-        specifier: ^7.8.2
-        version: 7.8.2
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.8
-      prisma:
-        specifier: 6.19.0
-        version: 6.19.0(typescript@5.9.3)
-      tsx:
-        specifier: ^4.20.0
-        version: 4.23.16
-      typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-
-  services/identity-groups:
     dependencies:
       '@grpc/grpc-js':
         specifier: ^1.13.0
@@ -638,52 +638,6 @@ importers:
         version: 5.9.3
 
   services/notifications:
-    dependencies:
-      '@grpc/grpc-js':
-        specifier: ^1.13.0
-        version: 1.14.7
-      '@grpc/proto-loader':
-        specifier: ^0.7.15
-        version: 0.7.15
-      '@nestjs/common':
-        specifier: ^11.1.0
-        version: 11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)
-      '@nestjs/core':
-        specifier: ^11.1.0
-        version: 11.2.14(@nestjs/common@11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/microservices@11.2.14)(@nestjs/platform-express@11.2.14)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@nestjs/microservices':
-        specifier: ^11.1.0
-        version: 11.2.14(@grpc/grpc-js@1.14.7)(@nestjs/common@11.2.14(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@11.2.14)(ioredis@5.11.1(supports-color@10.2.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@prisma/client':
-        specifier: 6.19.0
-        version: 6.19.0(prisma@6.19.0(typescript@5.9.3))(typescript@5.9.3)
-      bullmq:
-        specifier: ^5.58.0
-        version: 5.81.6(supports-color@10.2.2)
-      dotenv:
-        specifier: ^16.6.0
-        version: 16.6.1
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
-      rxjs:
-        specifier: ^7.8.2
-        version: 7.8.2
-    devDependencies:
-      '@types/node':
-        specifier: ^22.0.0
-        version: 22.20.8
-      prisma:
-        specifier: 6.19.0
-        version: 6.19.0(typescript@5.9.3)
-      tsx:
-        specifier: ^4.20.0
-        version: 4.23.16
-      typescript:
-        specifier: ~5.9.3
-        version: 5.9.3
-
-  services/rules-admin:
     dependencies:
       '@grpc/grpc-js':
         specifier: ^1.13.0
@@ -6687,7 +6641,7 @@ snapshots:
 
   dotenv-expand@11.0.7:
     dependencies:
-      dotenv: 16.4.7
+      dotenv: 16.6.1
 
   dotenv@16.4.7: {}
 

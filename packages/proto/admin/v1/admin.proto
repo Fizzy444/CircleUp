@@ -1,0 +1,35 @@
+syntax = "proto3";
+package admin.v1;
+
+import "common/v1/common.proto";
+
+service AdminService {
+  rpc SubmitReport(SubmitReportRequest) returns (SubmitReportResponse);
+  rpc ModerateReport(ModerateReportRequest) returns (ModerateReportResponse);
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
+}
+
+enum ModerationStatus {
+  MODERATION_STATUS_UNSPECIFIED = 0;
+  MODERATION_STATUS_OPEN = 1;
+  MODERATION_STATUS_REVIEWING = 2;
+  MODERATION_STATUS_RESOLVED = 3;
+  MODERATION_STATUS_DISMISSED = 4;
+}
+message SubmitReportRequest {
+  string target_type = 1;
+  string target_id = 2;
+  string reason = 3;
+}
+message SubmitReportResponse { string report_id = 1; }
+message ModerateReportRequest {
+  string report_id = 1;
+  ModerationStatus status = 2;
+  string reason = 3;
+}
+message ModerateReportResponse { string action_id = 1; }
+message ListAuditLogsRequest { common.v1.PageRequest page = 1; }
+message ListAuditLogsResponse {
+  repeated string audit_log_ids = 1;
+  common.v1.PageInfo page = 2;
+}

@@ -11,7 +11,7 @@
     "dev": "turbo run dev",
     "proto:generate": "pnpm exec buf generate",
     "proto:lint": "pnpm exec buf lint",
-    "proto:breaking": "pnpm exec buf breaking --against .git#branch=develop",
+    "proto:breaking": "node scripts/proto-breaking.mjs",
     "db:validate": "pnpm -r --filter \"./services/*\" db:validate",
     "db:migrate": "pnpm -r --filter \"./services/*\" db:migrate",
     "api:generate": "openapi-typescript docs/openapi.yaml -o packages/generated/src/rest.ts"

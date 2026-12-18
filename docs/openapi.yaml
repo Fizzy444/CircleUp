@@ -44,7 +44,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Compatibility alias for Core health."
       }
     },
     "/api/v1/users/{userId}": {
@@ -1322,6 +1324,192 @@
           }
         }
       }
+    },
+    "/api/v1/health/core": {
+      "get": {
+        "operationId": "healthCore",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Serving",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemoteHealth"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rules/{key}": {
+      "put": {
+        "operationId": "updateRule",
+        "tags": [
+          "rules"
+        ],
+        "description": "Planned Core contract only.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRuleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateRuleResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/{reportId}/moderation": {
+      "put": {
+        "operationId": "moderateReport",
+        "tags": [
+          "admin"
+        ],
+        "description": "Planned Core contract only.",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerateReportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerateReportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit-logs": {
+      "get": {
+        "operationId": "listAuditLogs",
+        "tags": [
+          "admin"
+        ],
+        "description": "Planned Core contract only.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListAuditLogsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2219,6 +2407,108 @@
           "reportId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "UpdateRuleRequest": {
+        "type": "object",
+        "required": [
+          "scope",
+          "scopeKey",
+          "valueJson"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "GLOBAL",
+              "REGION",
+              "ORGANIZATION"
+            ]
+          },
+          "scopeKey": {
+            "type": "string"
+          },
+          "valueJson": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "UpdateRuleResponse": {
+        "type": "object",
+        "required": [
+          "ruleValueId",
+          "ruleVersionId",
+          "version"
+        ],
+        "properties": {
+          "ruleValueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleVersionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ModerateReportRequest": {
+        "type": "object",
+        "required": [
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "REVIEWING",
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ModerateReportResponse": {
+        "type": "object",
+        "required": [
+          "actionId"
+        ],
+        "properties": {
+          "actionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ListAuditLogsResponse": {
+        "type": "object",
+        "required": [
+          "auditLogIds",
+          "page"
+        ],
+        "properties": {
+          "auditLogIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
           }
         }
       }

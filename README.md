@@ -1,6 +1,6 @@
 # CircleUp | Sprint 0
 
-CircleUp is a TypeScript monorepo containing eight independently runnable NestJS services, a REST gateway, Next.js web and admin shells, and an Expo mobile shell. This sprint establishes the shared foundation and reserves domain implementation for the four members.
+CircleUp is a TypeScript monorepo containing seven independently runnable NestJS services, a REST gateway, Next.js web and admin shells, and an Expo mobile shell. This sprint establishes the shared foundation and reserves domain implementation for the four members.
 
 - [Development setup](docs/development-setup.md)
 - [Architecture](docs/architecture.md)
@@ -12,3 +12,7 @@ CircleUp is a TypeScript monorepo containing eight independently runnable NestJS
 - [Event contracts](docs/event-contracts.md)
 - [Git workflow](docs/git-workflow.md)
 - [Coding standards](docs/coding-standards.md)
+- [Core consolidation decision](docs/adr/001-core-consolidation.md)
+- [Existing development database migration](docs/database-migration.md)
+
+`services/` contains `core`, `notifications`, `location`, `calls`, `expenses`, `media` and `events`. The REST gateway lives in `apps/gateway` alongside web, admin and mobile clients. Shared contracts and utilities live in `packages/`.

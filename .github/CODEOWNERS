@@ -7,7 +7,8 @@
 /tests/ @member4
 /.github/ @member4
 /docker-compose.yml @member4
-/services/identity-groups/ @member1
+/services/core/ @member1
+/apps/gateway/src/core-client/ @member1
 /packages/proto/identity/ @member1
 /apps/gateway/src/users/ @member1
 /apps/web/src/features/users/ @member1
@@ -22,7 +23,6 @@
 /apps/web/src/features/groups/ @member1
 /apps/admin/src/features/groups/ @member1
 /apps/mobile/src/features/groups/ @member1
-/services/rules-admin/ @member1
 /packages/proto/rules/ @member1
 /apps/gateway/src/rules/ @member1
 /apps/web/src/features/rules/ @member1
@@ -68,3 +68,4 @@
 /apps/web/src/features/events/ @member3
 /apps/admin/src/features/events/ @member3
 /apps/mobile/src/features/events/ @member3
+/packages/proto/admin/ @member1

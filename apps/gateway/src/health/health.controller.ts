@@ -1,29 +1,34 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { credentials, loadPackageDefinition, Metadata, ServiceError } from '@grpc/grpc-js';
-import { loadSync } from '@grpc/proto-loader';
-import { resolve } from 'node:path';
+import { Controller, Get, Inject, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
+import { Metadata } from '@grpc/grpc-js';
+import { ClientGrpc } from '@nestjs/microservices';
 import { randomUUID } from 'node:crypto';
+import { firstValueFrom, Observable } from 'rxjs';
+import { CORE_GRPC } from '../core-client/core-client.module';
 
 interface HealthClient {
-  check(request: object, metadata: Metadata, options: { deadline: Date }, callback: (error: ServiceError | null, result: { service: string; status: number }) => void): void;
-  close(): void;
+  check(request: object, metadata: Metadata, options: { deadline: Date }): Observable<{ service: string; status: number }>;
 }
 @Controller('api/v1/health')
-export class HealthController {
+export class HealthController implements OnModuleInit {
+  private client!: HealthClient;
+
+  constructor(@Inject(CORE_GRPC) private readonly core: ClientGrpc) {}
+
+  onModuleInit() {
+    this.client = this.core.getService<HealthClient>('HealthService');
+  }
+
   @Get()
   local() { return { status: 'ok' }; }
 
-  @Get('identity')
-  async identity() {
-    const root = resolve(__dirname, '../../../../packages/proto');
-    const pkg = loadPackageDefinition(loadSync(resolve(root, 'common/v1/health.proto'), { includeDirs: [root] })) as unknown as { common: { v1: { HealthService: new (address: string, creds: ReturnType<typeof credentials.createInsecure>) => HealthClient } } };
-    const client = new pkg.common.v1.HealthService(process.env.IDENTITY_GROUPS_GRPC_ADDRESS ?? 'localhost:50051', credentials.createInsecure());
+  @Get(['core', 'identity'])
+  async coreHealth() {
     const metadata = new Metadata();
     metadata.set('x-request-id', randomUUID());
     try {
-      return await new Promise((resolve, reject) => {
-        client.check({}, metadata, { deadline: new Date(Date.now() + 3000) }, (error, result) => error ? reject(new ServiceUnavailableException('Identity health check unavailable')) : resolve(result));
-      });
-    } finally { client.close(); }
+      return await firstValueFrom(this.client.check({}, metadata, { deadline: new Date(Date.now() + 3000) }));
+    } catch {
+      throw new ServiceUnavailableException('Core health check unavailable');
+    }
   }
 }

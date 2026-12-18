@@ -4,11 +4,11 @@ Use the discriminated DomainEvent union in `packages/common/src/events.ts`. Each
 
 | Event | Producer | Intended consumers | Payload |
 |---|---|---|---|
-| `user.created` | identity-groups | notifications, rules-admin | userId |
-| `group.member.joined` | identity-groups | notifications, location | groupId userId |
-| `group.member.removed` | identity-groups | notifications, location, calls | groupId userId |
-| `group.deleted` | identity-groups | location, calls, expenses, media, events | groupId |
-| `rules.updated` | rules-admin | gateway and affected domain services | ruleId versionId |
+| `user.created` | core | notifications | userId |
+| `group.member.joined` | core | notifications, location | groupId userId |
+| `group.member.removed` | core | notifications, location, calls | groupId userId |
+| `group.deleted` | core | location, calls, expenses, media, events | groupId |
+| `rules.updated` | core | gateway and affected domain services | ruleId versionId |
 | `call.started` | calls | notifications | callId groupId |
 | `call.ended` | calls | notifications | callId groupId |
 | `media.upload.completed` | media | notifications | assetId groupId uploaderId |

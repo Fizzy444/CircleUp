@@ -23,6 +23,51 @@ export const protobufPackage = "rules.v1";
 
 export const protobufFileName = "rules/v1/rules.proto";
 
+export enum RuleScope {
+  RULE_SCOPE_UNSPECIFIED = 0,
+  RULE_SCOPE_GLOBAL = 1,
+  RULE_SCOPE_REGION = 2,
+  RULE_SCOPE_ORGANIZATION = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function ruleScopeFromJSON(object: any): RuleScope {
+  switch (object) {
+    case 0:
+    case "RULE_SCOPE_UNSPECIFIED":
+      return RuleScope.RULE_SCOPE_UNSPECIFIED;
+    case 1:
+    case "RULE_SCOPE_GLOBAL":
+      return RuleScope.RULE_SCOPE_GLOBAL;
+    case 2:
+    case "RULE_SCOPE_REGION":
+      return RuleScope.RULE_SCOPE_REGION;
+    case 3:
+    case "RULE_SCOPE_ORGANIZATION":
+      return RuleScope.RULE_SCOPE_ORGANIZATION;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return RuleScope.UNRECOGNIZED;
+  }
+}
+
+export function ruleScopeToJSON(object: RuleScope): string {
+  switch (object) {
+    case RuleScope.RULE_SCOPE_UNSPECIFIED:
+      return "RULE_SCOPE_UNSPECIFIED";
+    case RuleScope.RULE_SCOPE_GLOBAL:
+      return "RULE_SCOPE_GLOBAL";
+    case RuleScope.RULE_SCOPE_REGION:
+      return "RULE_SCOPE_REGION";
+    case RuleScope.RULE_SCOPE_ORGANIZATION:
+      return "RULE_SCOPE_ORGANIZATION";
+    case RuleScope.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface RuleEntry {
   key: string;
   valueJson: string;
@@ -46,6 +91,20 @@ export interface CheckRuleRequest {
 
 export interface CheckRuleResponse {
   allowed: boolean;
+}
+
+export interface UpdateRuleRequest {
+  key: string;
+  scope: RuleScope;
+  scopeKey: string;
+  valueJson: string;
+  expectedVersion?: number | undefined;
+}
+
+export interface UpdateRuleResponse {
+  ruleValueId: string;
+  ruleVersionId: string;
+  version: number;
 }
 
 function createBaseRuleEntry(): RuleEntry {
@@ -495,6 +554,260 @@ export const CheckRuleResponse: MessageFns<CheckRuleResponse> = {
   },
 };
 
+function createBaseUpdateRuleRequest(): UpdateRuleRequest {
+  return { key: "", scope: 0, scopeKey: "", valueJson: "", expectedVersion: undefined };
+}
+
+export const UpdateRuleRequest: MessageFns<UpdateRuleRequest> = {
+  encode(message: UpdateRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.scope !== 0) {
+      writer.uint32(16).int32(message.scope);
+    }
+    if (message.scopeKey !== "") {
+      writer.uint32(26).string(message.scopeKey);
+    }
+    if (message.valueJson !== "") {
+      writer.uint32(34).string(message.valueJson);
+    }
+    if (message.expectedVersion !== undefined) {
+      writer.uint32(40).uint32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.scope = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.scopeKey = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.valueJson = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.expectedVersion = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateRuleRequest {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      scope: isSet(object.scope) ? ruleScopeFromJSON(object.scope) : 0,
+      scopeKey: isSet(object.scopeKey)
+        ? globalThis.String(object.scopeKey)
+        : isSet(object.scope_key)
+        ? globalThis.String(object.scope_key)
+        : "",
+      valueJson: isSet(object.valueJson)
+        ? globalThis.String(object.valueJson)
+        : isSet(object.value_json)
+        ? globalThis.String(object.value_json)
+        : "",
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : undefined,
+    };
+  },
+
+  toJSON(message: UpdateRuleRequest): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.scope !== 0) {
+      obj.scope = ruleScopeToJSON(message.scope);
+    }
+    if (message.scopeKey !== "") {
+      obj.scopeKey = message.scopeKey;
+    }
+    if (message.valueJson !== "") {
+      obj.valueJson = message.valueJson;
+    }
+    if (message.expectedVersion !== undefined) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateRuleRequest>, I>>(base?: I): UpdateRuleRequest {
+    return UpdateRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateRuleRequest>, I>>(object: I): UpdateRuleRequest {
+    const message = createBaseUpdateRuleRequest();
+    message.key = object.key ?? "";
+    message.scope = object.scope ?? 0;
+    message.scopeKey = object.scopeKey ?? "";
+    message.valueJson = object.valueJson ?? "";
+    message.expectedVersion = object.expectedVersion ?? undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateRuleResponse(): UpdateRuleResponse {
+  return { ruleValueId: "", ruleVersionId: "", version: 0 };
+}
+
+export const UpdateRuleResponse: MessageFns<UpdateRuleResponse> = {
+  encode(message: UpdateRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.ruleValueId !== "") {
+      writer.uint32(10).string(message.ruleValueId);
+    }
+    if (message.ruleVersionId !== "") {
+      writer.uint32(18).string(message.ruleVersionId);
+    }
+    if (message.version !== 0) {
+      writer.uint32(24).uint32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.ruleValueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ruleVersionId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateRuleResponse {
+    return {
+      ruleValueId: isSet(object.ruleValueId)
+        ? globalThis.String(object.ruleValueId)
+        : isSet(object.rule_value_id)
+        ? globalThis.String(object.rule_value_id)
+        : "",
+      ruleVersionId: isSet(object.ruleVersionId)
+        ? globalThis.String(object.ruleVersionId)
+        : isSet(object.rule_version_id)
+        ? globalThis.String(object.rule_version_id)
+        : "",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: UpdateRuleResponse): unknown {
+    const obj: any = {};
+    if (message.ruleValueId !== "") {
+      obj.ruleValueId = message.ruleValueId;
+    }
+    if (message.ruleVersionId !== "") {
+      obj.ruleVersionId = message.ruleVersionId;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateRuleResponse>, I>>(base?: I): UpdateRuleResponse {
+    return UpdateRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateRuleResponse>, I>>(object: I): UpdateRuleResponse {
+    const message = createBaseUpdateRuleResponse();
+    message.ruleValueId = object.ruleValueId ?? "";
+    message.ruleVersionId = object.ruleVersionId ?? "";
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
 export type RulesServiceService = typeof RulesServiceService;
 export const RulesServiceService = {
   getEffectiveRules: {
@@ -517,11 +830,21 @@ export const RulesServiceService = {
     responseSerialize: (value: CheckRuleResponse): Buffer => Buffer.from(CheckRuleResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): CheckRuleResponse => CheckRuleResponse.decode(value),
   },
+  updateRule: {
+    path: "/rules.v1.RulesService/UpdateRule" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateRuleRequest): Buffer => Buffer.from(UpdateRuleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateRuleRequest => UpdateRuleRequest.decode(value),
+    responseSerialize: (value: UpdateRuleResponse): Buffer => Buffer.from(UpdateRuleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateRuleResponse => UpdateRuleResponse.decode(value),
+  },
 } as const;
 
 export interface RulesServiceServer extends UntypedServiceImplementation {
   getEffectiveRules: handleUnaryCall<GetEffectiveRulesRequest, GetEffectiveRulesResponse>;
   checkRule: handleUnaryCall<CheckRuleRequest, CheckRuleResponse>;
+  updateRule: handleUnaryCall<UpdateRuleRequest, UpdateRuleResponse>;
 }
 
 export interface RulesServiceClient extends Client {
@@ -554,6 +877,21 @@ export interface RulesServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: CheckRuleResponse) => void,
+  ): ClientUnaryCall;
+  updateRule(
+    request: UpdateRuleRequest,
+    callback: (error: ServiceError | null, response: UpdateRuleResponse) => void,
+  ): ClientUnaryCall;
+  updateRule(
+    request: UpdateRuleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateRuleResponse) => void,
+  ): ClientUnaryCall;
+  updateRule(
+    request: UpdateRuleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateRuleResponse) => void,
   ): ClientUnaryCall;
 }
 
