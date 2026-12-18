@@ -1,0 +1,19 @@
+syntax = "proto3";
+package location.v1;
+import "google/protobuf/timestamp.proto";
+
+service LocationService {
+  rpc StartSharing(StartSharingRequest) returns (StartSharingResponse);
+  rpc StopSharing(StopSharingRequest) returns (StopSharingResponse);
+  rpc UpdateLocation(UpdateLocationRequest) returns (UpdateLocationResponse);
+  rpc CreateMapPin(CreateMapPinRequest) returns (CreateMapPinResponse);
+}
+
+message StartSharingRequest { string group_id = 1; google.protobuf.Timestamp expires_at = 2; }
+message StartSharingResponse { string session_id = 1; }
+message StopSharingRequest { string session_id = 1; }
+message StopSharingResponse { string session_id = 1; }
+message UpdateLocationRequest { string session_id = 1; double latitude = 2; double longitude = 3; }
+message UpdateLocationResponse { google.protobuf.Timestamp updated_at = 1; }
+message CreateMapPinRequest { string group_id = 1; double latitude = 2; double longitude = 3; google.protobuf.Timestamp expires_at = 4; }
+message CreateMapPinResponse { string pin_id = 1; }

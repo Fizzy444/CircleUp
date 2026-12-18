@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum CallType {
+  AUDIO
+  VIDEO
+}
+
+enum CallStatus {
+  PENDING
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+model Call {
+  id String @id @default(uuid()) @db.Uuid
+  groupId String @db.Uuid
+  eventId String? @db.Uuid
+  createdById String @db.Uuid
+  roomId String @unique
+  type CallType
+  status CallStatus @default(PENDING)
+  endedAt DateTime? @db.Timestamptz(3)
+  participants CallParticipant[]
+  @@index([groupId, status, createdAt])
+  @@index([eventId])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model CallParticipant {
+  id String @id @default(uuid()) @db.Uuid
+  callId String @db.Uuid
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+  userId String @db.Uuid
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+  leftAt DateTime? @db.Timestamptz(3)
+  @@index([callId, userId, joinedAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+

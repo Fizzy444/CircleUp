@@ -1,0 +1,26 @@
+{
+  "name": "circleup",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "dev": "turbo run dev",
+    "proto:generate": "pnpm exec buf generate",
+    "proto:lint": "pnpm exec buf lint",
+    "proto:breaking": "pnpm exec buf breaking --against .git#branch=develop",
+    "db:validate": "pnpm -r --filter \"./services/*\" db:validate",
+    "db:migrate": "pnpm -r --filter \"./services/*\" db:migrate",
+    "api:generate": "openapi-typescript docs/openapi.yaml -o packages/generated/src/rest.ts"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "@bufbuild/buf": "^1.57.0",
+    "ts-proto": "^2.7.0",
+    "openapi-typescript": "^7.8.0",
+    "typescript": "~5.9.3"
+  }
+}

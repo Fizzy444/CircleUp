@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum RuleDataType {
+  BOOLEAN
+  INTEGER
+  STRING
+  JSON
+}
+
+enum RuleScope {
+  GLOBAL
+  REGION
+  ORGANIZATION
+}
+
+enum ModerationStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model RuleDefinition {
+  id String @id @default(uuid()) @db.Uuid
+  key String @unique
+  dataType RuleDataType
+  description String
+  values RuleValue[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model RuleValue {
+  id String @id @default(uuid()) @db.Uuid
+  definitionId String @db.Uuid
+  definition RuleDefinition @relation(fields: [definitionId], references: [id], onDelete: Restrict)
+  scope RuleScope
+  scopeKey String
+  value Json
+  versions RuleVersion[]
+  @@unique([definitionId, scope, scopeKey])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model RuleVersion {
+  id String @id @default(uuid()) @db.Uuid
+  ruleValueId String @db.Uuid
+  ruleValue RuleValue @relation(fields: [ruleValueId], references: [id], onDelete: Restrict)
+  version Int
+  value Json
+  changedById String @db.Uuid
+  @@unique([ruleValueId, version])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @db.Uuid
+  action String
+  resourceType String
+  resourceId String @db.Uuid
+  details Json
+  @@index([resourceType, resourceId, createdAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Report {
+  id String @id @default(uuid()) @db.Uuid
+  reporterId String @db.Uuid
+  targetType String
+  targetId String @db.Uuid
+  reason String
+  status ModerationStatus @default(OPEN)
+  actions ModerationAction[]
+  @@index([status, createdAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model ModerationAction {
+  id String @id @default(uuid()) @db.Uuid
+  reportId String @db.Uuid
+  report Report @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  moderatorId String @db.Uuid
+  action String
+  reason String
+  @@index([reportId, createdAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+

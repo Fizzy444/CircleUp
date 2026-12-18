@@ -1,0 +1,15 @@
+syntax = "proto3";
+package calls.v1;
+
+service CallsService {
+  rpc StartCall(StartCallRequest) returns (StartCallResponse);
+  rpc JoinCall(JoinCallRequest) returns (JoinCallResponse);
+  rpc EndCall(EndCallRequest) returns (EndCallResponse);
+}
+enum CallType { CALL_TYPE_UNSPECIFIED = 0; CALL_TYPE_AUDIO = 1; CALL_TYPE_VIDEO = 2; }
+message StartCallRequest { string group_id = 1; optional string event_id = 2; CallType type = 3; }
+message StartCallResponse { string call_id = 1; }
+message JoinCallRequest { string call_id = 1; }
+message JoinCallResponse { string participant_id = 1; }
+message EndCallRequest { string call_id = 1; }
+message EndCallResponse { string call_id = 1; }

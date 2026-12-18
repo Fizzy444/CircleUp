@@ -1,0 +1,14 @@
+syntax = "proto3";
+package expenses.v1;
+import "common/v1/common.proto";
+
+service ExpensesService {
+  rpc CreateExpense(CreateExpenseRequest) returns (CreateExpenseResponse);
+  rpc RecordSettlement(RecordSettlementRequest) returns (RecordSettlementResponse);
+}
+enum SplitType { SPLIT_TYPE_UNSPECIFIED = 0; SPLIT_TYPE_EQUAL = 1; SPLIT_TYPE_EXACT = 2; SPLIT_TYPE_PERCENTAGE = 3; }
+message ExpenseAllocation { string user_id = 1; optional int64 amount_minor = 2; optional uint32 percentage_basis_points = 3; }
+message CreateExpenseRequest { string group_id = 1; common.v1.Money amount = 2; string payer_id = 3; repeated ExpenseAllocation shares = 4; SplitType split_type = 5; string description = 6; }
+message CreateExpenseResponse { string expense_id = 1; }
+message RecordSettlementRequest { string group_id = 1; string recipient_id = 2; common.v1.Money amount = 3; }
+message RecordSettlementResponse { string settlement_id = 1; }

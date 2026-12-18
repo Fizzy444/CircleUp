@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum EventStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+enum RsvpResponse {
+  GOING
+  DECLINED
+  MAYBE
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  CANCELLED
+}
+
+model Event {
+  id String @id @default(uuid()) @db.Uuid
+  groupId String @db.Uuid
+  creatorId String @db.Uuid
+  title String
+  description String?
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  location String?
+  status EventStatus @default(SCHEDULED)
+  cancelledAt DateTime? @db.Timestamptz(3)
+  rsvps EventRSVP[]
+  reminders EventReminder[]
+  @@index([groupId, startsAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model EventRSVP {
+  id String @id @default(uuid()) @db.Uuid
+  eventId String @db.Uuid
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId String @db.Uuid
+  response RsvpResponse
+  @@unique([eventId, userId])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model EventReminder {
+  id String @id @default(uuid()) @db.Uuid
+  eventId String @db.Uuid
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId String @db.Uuid
+  scheduledAt DateTime @db.Timestamptz(3)
+  status ReminderStatus @default(PENDING)
+  @@unique([eventId, userId, scheduledAt])
+  @@index([status, scheduledAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+

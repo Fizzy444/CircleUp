@@ -1,0 +1,12 @@
+syntax = "proto3";
+package media.v1;
+
+service MediaService {
+  rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
+}
+
+message CreateUploadRequest { string group_id = 1; string filename = 2; int64 size_bytes = 3; string content_type = 4; optional string album_id = 5; }
+message CreateUploadResponse { string upload_id = 1; string upload_url = 2; }
+message CompleteUploadRequest { string upload_id = 1; }
+message CompleteUploadResponse { string asset_id = 1; }

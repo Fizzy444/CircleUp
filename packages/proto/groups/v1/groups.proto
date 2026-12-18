@@ -1,0 +1,16 @@
+syntax = "proto3";
+package groups.v1;
+import "google/protobuf/timestamp.proto";
+
+service GroupsService {
+  rpc GetMembership(GetMembershipRequest) returns (GetMembershipResponse);
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
+}
+
+message GetMembershipRequest { string group_id = 1; string user_id = 2; }
+message GetMembershipResponse { string membership_id = 1; string group_role = 2; }
+message CreateGroupRequest { string name = 1; }
+message CreateGroupResponse { string group_id = 1; }
+message InviteMemberRequest { string group_id = 1; uint32 usage_limit = 2; google.protobuf.Timestamp expires_at = 3; }
+message InviteMemberResponse { string invitation_id = 1; }

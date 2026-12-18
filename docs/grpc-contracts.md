@@ -1,0 +1,7 @@
+# gRPC contracts
+
+Each domain has its own `domain.v1` protobuf package. UUIDs are canonical strings, instants use google.protobuf.Timestamp, money is signed int64 minor units plus ISO currency (generated into strings), and zero enum values are UNSPECIFIED. Use explicit optional fields where absence matters. Cursor pagination uses opaque cursors and bounded limits. All calls carry `x-request-id`; authenticated context is trusted metadata, never client-provided actor fields. See authentication standard.
+
+Use environment-configured host:port addresses from service ownership. Local processes use localhost; container deployments use DNS service names. Default deadline is 3 seconds; propagate remaining deadlines. Retry only transient UNAVAILABLE with bounded backoff when the request is read-only or protected by an idempotency key. Mutations require stable `idempotency-key`, persisted with actor and original request fingerprint in the owning service. Duplicate requests replay the same outcome; different payloads with the same key fail. Do not retry validation or permission failures.
+
+`pnpm proto:lint`, `pnpm proto:generate` and `pnpm proto:breaking` are the root commands. Run breaking checks once develop exists. Never reuse deleted numbers or names; reserve them. Prefer optional additive changes; create v2 for breaking changes. Check health via common.v1.HealthService/Check. Business handlers deliberately return UNIMPLEMENTED.

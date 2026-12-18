@@ -1,0 +1,6 @@
+syntax = "proto3";
+package common.v1;
+service HealthService { rpc Check(CheckRequest) returns (CheckResponse); }
+message CheckRequest {}
+message CheckResponse { string service = 1; ServingStatus status = 2; }
+enum ServingStatus { SERVING_STATUS_UNSPECIFIED = 0; SERVING_STATUS_SERVING = 1; }

@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum SplitType {
+  EQUAL
+  EXACT
+  PERCENTAGE
+}
+
+enum RevisionAction {
+  CREATED
+  UPDATED
+  DELETED
+}
+
+model Expense {
+  id String @id @default(uuid()) @db.Uuid
+  groupId String @db.Uuid
+  payerId String @db.Uuid
+  createdById String @db.Uuid
+  description String
+  amountMinor BigInt
+  currency String @db.Char(3)
+  splitType SplitType
+  idempotencyKey String
+  deletedAt DateTime? @db.Timestamptz(3)
+  shares ExpenseShare[]
+  revisions ExpenseRevision[]
+  @@unique([createdById, idempotencyKey])
+  @@index([groupId, createdAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model ExpenseShare {
+  id String @id @default(uuid()) @db.Uuid
+  expenseId String @db.Uuid
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  userId String @db.Uuid
+  amountMinor BigInt
+  percentageBasisPoints Int?
+  @@unique([expenseId, userId])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model ExpenseSettlement {
+  id String @id @default(uuid()) @db.Uuid
+  groupId String @db.Uuid
+  payerId String @db.Uuid
+  recipientId String @db.Uuid
+  amountMinor BigInt
+  currency String @db.Char(3)
+  idempotencyKey String
+  @@unique([payerId, idempotencyKey])
+  @@index([groupId, createdAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model ExpenseRevision {
+  id String @id @default(uuid()) @db.Uuid
+  expenseId String @db.Uuid
+  expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  version Int
+  actorId String @db.Uuid
+  action RevisionAction
+  snapshot Json
+  @@unique([expenseId, version])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+

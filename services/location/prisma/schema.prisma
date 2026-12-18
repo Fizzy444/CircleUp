@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../generated/prisma"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum SharingStatus {
+  ACTIVE
+  STOPPED
+  EXPIRED
+}
+
+model LocationSharingSession {
+  id String @id @default(uuid()) @db.Uuid
+  groupId String @db.Uuid
+  userId String @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  status SharingStatus @default(ACTIVE)
+  current CurrentLocation?
+  @@index([groupId, status, expiresAt])
+  @@index([userId, status])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model CurrentLocation {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @unique @db.Uuid
+  session LocationSharingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  latitude Float
+  longitude Float
+  position Unsupported("geography(Point,4326)")?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model MapPin {
+  id String @id @default(uuid()) @db.Uuid
+  groupId String @db.Uuid
+  creatorId String @db.Uuid
+  label String
+  latitude Float
+  longitude Float
+  position Unsupported("geography(Point,4326)")?
+  expiresAt DateTime @db.Timestamptz(3)
+  @@index([groupId, expiresAt])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+

@@ -1,0 +1,8 @@
+syntax = "proto3";
+package common.v1;
+import "google/protobuf/timestamp.proto";
+message PageRequest { uint32 limit = 1; string cursor = 2; }
+message PageInfo { string next_cursor = 1; }
+message Money { int64 minor_units = 1; string currency = 2; }
+message ResourceReference { string id = 1; }
+message RequestInfo { string request_id = 1; google.protobuf.Timestamp occurred_at = 2; }

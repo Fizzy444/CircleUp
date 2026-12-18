@@ -1,0 +1,9 @@
+version: v2
+plugins:
+  - local: [node, node_modules/ts-proto/protoc-gen-ts_proto]
+    out: packages/generated/src/grpc
+    opt:
+      - outputServices=grpc-js
+      - esModuleInterop=true
+      - forceLong=string
+      - useOptionals=messages

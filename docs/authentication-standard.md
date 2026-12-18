@@ -1,0 +1,5 @@
+# Authentication standard
+
+JWT access claims: `sub` canonical user UUID, `iss`, `aud`, `iat`, `exp`, `jti`, and `roles` array (USER, ADMIN, MODERATOR). Use short-lived signed access tokens, rotate refresh tokens at each use, store only refresh token digests, track expiry and revocation, and revoke the session on refresh reuse. Verification tokens are single-use hashed secrets. Passwords are stored as hashes only.
+
+Group roles OWNER, ADMIN and MEMBER live in identity membership records. The gateway will validate token signatures, expiry and audience, strip external internal metadata, then construct the authenticated ActorContext. Services enforce their own resource authorization and obtain memberships/rules through owning services. Never trust an arbitrary body user ID as the actor. Internal gRPC metadata: `x-actor-id`, `x-actor-roles`, `x-request-id`, `idempotency-key`. Future production deployments use mutually authenticated TLS and service identity authorization; local health traffic is plaintext. No authentication implementation is included.
