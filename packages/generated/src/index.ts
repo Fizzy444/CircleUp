@@ -1,6 +1,7 @@
 export * as Common from './grpc/common/v1/common';
 export * as Health from './grpc/common/v1/health';
 export * as Identity from './grpc/identity/v1/identity';
+export * as Login from './grpc/identity/v1/login';
 export * as EmailVerification from './grpc/identity/v1/verification';
 export * as Groups from './grpc/groups/v1/groups';
 export * as Rules from './grpc/rules/v1/rules';
