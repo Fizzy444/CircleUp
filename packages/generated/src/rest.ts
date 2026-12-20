@@ -423,7 +423,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Planned contract only. */
+        /** @description Create a pending user account. Email verification and login are separate features. */
         post: operations["register"];
         delete?: never;
         options?: never;
@@ -835,6 +835,7 @@ export interface components {
             regionId: string;
             /** Format: uuid */
             organizationId?: string;
+            displayName?: string;
         };
         LoginRequest: {
             /** Format: email */
@@ -1713,7 +1714,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Success */
+            /** @description Pending account created */
             201: {
                 headers: {
                     [name: string]: unknown;
