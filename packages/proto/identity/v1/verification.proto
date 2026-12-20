@@ -1,0 +1,11 @@
+syntax = "proto3";
+package identity.v1;
+
+service EmailVerificationService {
+  rpc RequestVerification(RequestVerificationRequest) returns (RequestVerificationResponse);
+  rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse);
+}
+message RequestVerificationRequest { string email = 1; }
+message RequestVerificationResponse { bool accepted = 1; }
+message VerifyEmailRequest { string token = 1; }
+message VerifyEmailResponse { string user_id = 1; string account_status = 2; }

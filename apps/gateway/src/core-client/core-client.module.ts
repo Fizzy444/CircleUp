@@ -15,6 +15,7 @@ const protoRoot = resolve(__dirname, '../../../../packages/proto');
       protoPath: [
         'common/v1/health.proto',
         'identity/v1/identity.proto',
+        'identity/v1/verification.proto',
         'groups/v1/groups.proto',
         'rules/v1/rules.proto',
         'admin/v1/admin.proto',

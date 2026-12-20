@@ -8,5 +8,6 @@ import { RulesModule } from './rules/rules.module';
 import { AdminModule } from './admin/admin.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { AuditModule } from './audit/audit.module';
-@Module({ imports: [AuthModule, UsersModule, GroupsModule, InvitationsModule, RulesModule, AdminModule, ModerationModule, AuditModule], controllers: [HealthController] })
+import { VerificationModule } from './auth/email-verification/verification.module';
+@Module({ imports: [AuthModule, VerificationModule, UsersModule, GroupsModule, InvitationsModule, RulesModule, AdminModule, ModerationModule, AuditModule], controllers: [HealthController] })
 export class AppModule {}

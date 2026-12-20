@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CoreClientModule } from './core-client/core-client.module';
+import { EmailVerificationModule } from './auth/email-verification.module';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
@@ -12,5 +13,5 @@ import { CallsModule } from './calls/calls.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { MediaModule } from './media/media.module';
 import { EventsModule } from './events/events.module';
-@Module({ imports: [CoreClientModule, AuthModule, AdminModule, UsersModule, GroupsModule, RulesModule, NotificationsModule, LocationModule, CallsModule, ExpensesModule, MediaModule, EventsModule], controllers: [HealthController] })
+@Module({ imports: [CoreClientModule, AuthModule, EmailVerificationModule, AdminModule, UsersModule, GroupsModule, RulesModule, NotificationsModule, LocationModule, CallsModule, ExpensesModule, MediaModule, EventsModule], controllers: [HealthController] })
 export class AppModule {}
