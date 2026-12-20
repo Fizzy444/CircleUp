@@ -1164,7 +1164,7 @@
         "tags": [
           "auth"
         ],
-        "description": "Planned contract only.",
+        "description": "Create a pending user account. Email verification and login are separate features.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1177,7 +1177,7 @@
         },
         "responses": {
           "201": {
-            "description": "Success",
+            "description": "Pending account created",
             "content": {
               "application/json": {
                 "schema": {
@@ -2307,12 +2307,14 @@
         "properties": {
           "email": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "maxLength": 254
           },
           "password": {
             "type": "string",
             "format": "password",
-            "writeOnly": true
+            "writeOnly": true,
+            "minLength": 12
           },
           "dateOfBirth": {
             "type": "string",
@@ -2325,8 +2327,14 @@
           "organizationId": {
             "type": "string",
             "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
           }
-        }
+        },
+        "additionalProperties": false
       },
       "LoginRequest": {
         "type": "object",

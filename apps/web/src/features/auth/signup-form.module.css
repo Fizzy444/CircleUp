@@ -1,0 +1,13 @@
+.page { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; box-sizing: border-box; background: #f4f7f5; color: #172b22; font-family: Arial, sans-serif; }
+.panel { box-sizing: border-box; width: min(100%, 460px); padding: clamp(24px, 6vw, 40px); background: #fff; border: 1px solid #d7e1da; border-radius: 20px; }
+.brand { font-size: 20px; font-weight: 700; color: #17603e; text-decoration: none; }
+.panel h1 { font-size: 28px; line-height: 1.2; margin: 30px 0 8px; letter-spacing: -0.03em; }
+.panel p { line-height: 1.5; margin: 0 0 24px; color: #4e6055; }
+.form { display: grid; gap: 16px; }
+.form label { display: grid; gap: 7px; font-weight: 600; font-size: 14px; }
+.form input { box-sizing: border-box; min-width: 0; width: 100%; border: 1px solid #9caea3; border-radius: 8px; min-height: 48px; padding: 12px; color: #172b22; background: white; font: inherit; font-size: 16px; font-weight: 400; }
+.form small { font-weight: 400; color: #4e6055; line-height: 1.5; }
+.form button { border: 0; min-height: 48px; border-radius: 8px; background: #17603e; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.form button:disabled { opacity: .7; cursor: wait; }
+.form .error { color: #a01e28; margin: 0; }
+.form input:focus-visible, .form button:focus-visible, .brand:focus-visible { outline: 3px solid #17603e; outline-offset: 3px; }
