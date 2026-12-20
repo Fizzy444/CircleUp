@@ -1206,7 +1206,7 @@
         "tags": [
           "auth"
         ],
-        "description": "Planned contract only.",
+        "description": "Authenticate an active account and create an access token and refresh session.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1219,7 +1219,7 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Authenticated",
             "content": {
               "application/json": {
                 "schema": {

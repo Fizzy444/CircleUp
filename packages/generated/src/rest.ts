@@ -440,7 +440,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Planned contract only. */
+        /** @description Authenticate an active account and create an access token and refresh session. */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -1697,7 +1697,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Success */
+            /** @description Authenticated */
             200: {
                 headers: {
                     [name: string]: unknown;
