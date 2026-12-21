@@ -4,7 +4,9 @@ import { status } from '@grpc/grpc-js';
 import { LoginService } from './login.service';
 import { RefreshService } from './refresh.service';
 import { LogoutService } from './logout.service';
+import { PublicRpc } from '../grpc-auth.guard';
 
+@PublicRpc()
 @Controller()
 export class LoginController {
   constructor(
