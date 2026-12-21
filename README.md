@@ -10,6 +10,7 @@ CircleUp is a TypeScript monorepo containing seven independently runnable NestJS
 - [REST contracts](docs/api-contracts.md)
 - [Authentication standard](docs/authentication-standard.md)
 - [Event contracts](docs/event-contracts.md)
+- [Realtime contracts](docs/realtime-contracts.md)
 - [Git workflow](docs/git-workflow.md)
 - [Coding standards](docs/coding-standards.md)
 - [Core consolidation decision](docs/adr/001-core-consolidation.md)

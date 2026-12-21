@@ -802,6 +802,410 @@
         ]
       }
     },
+    "/api/v1/location/groups/{groupId}/locations": {
+      "get": {
+        "operationId": "listVisibleLocations",
+        "tags": [
+          "location"
+        ],
+        "description": "Planned contract; returns currently active authorized locations (and optionally active expiring pins) for reconnect resync.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "includePins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListVisibleLocationsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/groups/{groupId}/sessions/active": {
+      "get": {
+        "operationId": "getActiveSharingSession",
+        "tags": [
+          "location"
+        ],
+        "description": "Planned contract; returns the caller's active sharing session for a group, if any.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetActiveSharingSessionResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/groups/{groupId}/pins": {
+      "get": {
+        "operationId": "listMapPins",
+        "tags": [
+          "location"
+        ],
+        "description": "Planned contract; lists non-expired map pins visible to the group.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListMapPinsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/location/pins/{pinId}": {
+      "delete": {
+        "operationId": "deleteMapPin",
+        "tags": [
+          "location"
+        ],
+        "description": "Planned contract; deletes an expiring map pin created by the caller (or group owner/admin).",
+        "parameters": [
+          {
+            "name": "pinId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteMapPinResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{callId}": {
+      "get": {
+        "operationId": "getCall",
+        "tags": [
+          "calls"
+        ],
+        "description": "Planned contract; fetches call metadata and participant summary.",
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCallResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/groups/{groupId}": {
+      "get": {
+        "operationId": "listCalls",
+        "tags": [
+          "calls"
+        ],
+        "description": "Planned contract; lists call history or active calls for a group.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/CallStatus"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCallsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/calls/{callId}/leave": {
+      "post": {
+        "operationId": "leaveCall",
+        "tags": [
+          "calls"
+        ],
+        "description": "Planned contract; marks the caller as having left the call without ending it for other participants.",
+        "parameters": [
+          {
+            "name": "callId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveCallResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/webhooks/livekit": {
+      "post": {
+        "operationId": "processLiveKitWebhook",
+        "tags": [
+          "calls"
+        ],
+        "security": [],
+        "description": "Planned contract; receives signed LiveKit webhook events forwarded to CallsService for signature verification.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Webhook accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessLiveKitWebhookResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/expenses": {
       "post": {
         "operationId": "createExpense",
@@ -1912,10 +2316,19 @@
           "sessionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SharingStatus"
           }
         },
         "required": [
-          "sessionId"
+          "sessionId",
+          "expiresAt",
+          "status"
         ]
       },
       "StopSharingRequest": {
@@ -1928,20 +2341,33 @@
           "sessionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SharingStatus"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "sessionId"
+          "sessionId",
+          "status",
+          "stoppedAt"
         ]
       },
       "UpdateLocationRequest": {
         "type": "object",
         "properties": {
           "latitude": {
-            "type": "number"
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
           },
           "longitude": {
-            "type": "number"
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
           }
         },
         "required": [
@@ -1955,10 +2381,14 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "stale": {
+            "type": "boolean"
           }
         },
         "required": [
-          "updatedAt"
+          "updatedAt",
+          "stale"
         ]
       },
       "CreateMapPinRequest": {
@@ -1968,11 +2398,20 @@
             "type": "string",
             "format": "uuid"
           },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
           "latitude": {
-            "type": "number"
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
           },
           "longitude": {
-            "type": "number"
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
           },
           "expiresAt": {
             "type": "string",
@@ -1981,6 +2420,7 @@
         },
         "required": [
           "groupId",
+          "label",
           "latitude",
           "longitude",
           "expiresAt"
@@ -1992,10 +2432,352 @@
           "pinId": {
             "type": "string",
             "format": "uuid"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "pinId",
+          "expiresAt",
+          "createdAt"
+        ]
+      },
+      "SharingStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "STOPPED",
+          "EXPIRED"
+        ]
+      },
+      "SharingSession": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SharingStatus"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "sessionId",
+          "groupId",
+          "userId",
+          "status",
+          "expiresAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "VisibleLocation": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stale": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sessionId",
+          "groupId",
+          "userId",
+          "latitude",
+          "longitude",
+          "updatedAt",
+          "expiresAt",
+          "stale"
+        ]
+      },
+      "MapPin": {
+        "type": "object",
+        "properties": {
+          "pinId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "creatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "pinId",
+          "groupId",
+          "creatorId",
+          "label",
+          "latitude",
+          "longitude",
+          "expiresAt",
+          "createdAt"
+        ]
+      },
+      "ListVisibleLocationsResponse": {
+        "type": "object",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisibleLocation"
+            }
+          },
+          "pins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapPin"
+            }
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "locations",
+          "pins",
+          "serverTime"
+        ]
+      },
+      "GetActiveSharingSessionResponse": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/SharingSession"
+          }
+        }
+      },
+      "ListMapPinsResponse": {
+        "type": "object",
+        "properties": {
+          "pins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapPin"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "pins",
+          "page"
+        ]
+      },
+      "DeleteMapPinResponse": {
+        "type": "object",
+        "properties": {
+          "pinId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
           "pinId"
+        ]
+      },
+      "CallStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "ACTIVE",
+          "ENDED",
+          "CANCELLED"
+        ]
+      },
+      "LiveKitConnection": {
+        "type": "object",
+        "properties": {
+          "serverUrl": {
+            "type": "string"
+          },
+          "roomName": {
+            "type": "string"
+          },
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "serverUrl",
+          "roomName",
+          "accessToken",
+          "expiresAt"
+        ]
+      },
+      "CallParticipant": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leftAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "participantId",
+          "userId",
+          "joinedAt"
+        ]
+      },
+      "CallSummary": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdById": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roomId": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CallType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CallStatus"
+          },
+          "maxParticipants": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxDurationSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallParticipant"
+            }
+          }
+        },
+        "required": [
+          "callId",
+          "groupId",
+          "createdById",
+          "roomId",
+          "type",
+          "status",
+          "maxParticipants",
+          "maxDurationSeconds",
+          "createdAt",
+          "participants"
         ]
       },
       "StartCallRequest": {
@@ -2024,10 +2806,33 @@
           "callId": {
             "type": "string",
             "format": "uuid"
+          },
+          "roomId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CallStatus"
+          },
+          "maxParticipants": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxDurationSeconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "callId"
+          "callId",
+          "roomId",
+          "status",
+          "maxParticipants",
+          "maxDurationSeconds",
+          "createdAt"
         ]
       },
       "JoinCallRequest": {
@@ -2040,10 +2845,18 @@
           "participantId": {
             "type": "string",
             "format": "uuid"
+          },
+          "livekit": {
+            "$ref": "#/components/schemas/LiveKitConnection"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CallStatus"
           }
         },
         "required": [
-          "participantId"
+          "participantId",
+          "livekit",
+          "status"
         ]
       },
       "EndCallRequest": {
@@ -2056,10 +2869,85 @@
           "callId": {
             "type": "string",
             "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CallStatus"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
-          "callId"
+          "callId",
+          "status",
+          "endedAt"
+        ]
+      },
+      "LeaveCallResponse": {
+        "type": "object",
+        "properties": {
+          "callId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leftAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "callId",
+          "participantId",
+          "leftAt"
+        ]
+      },
+      "GetCallResponse": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "$ref": "#/components/schemas/CallSummary"
+          }
+        },
+        "required": [
+          "call"
+        ]
+      },
+      "ListCallsResponse": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallSummary"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "calls",
+          "page"
+        ]
+      },
+      "ProcessLiveKitWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "handled": {
+            "type": "boolean"
+          },
+          "eventType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "handled",
+          "eventType"
         ]
       },
       "CreateExpenseRequest": {

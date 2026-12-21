@@ -1,5 +1,6 @@
 syntax = "proto3";
 package location.v1;
+import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
 
 service LocationService {
@@ -7,13 +8,122 @@ service LocationService {
   rpc StopSharing(StopSharingRequest) returns (StopSharingResponse);
   rpc UpdateLocation(UpdateLocationRequest) returns (UpdateLocationResponse);
   rpc CreateMapPin(CreateMapPinRequest) returns (CreateMapPinResponse);
+  rpc ListVisibleLocations(ListVisibleLocationsRequest) returns (ListVisibleLocationsResponse);
+  rpc GetActiveSharingSession(GetActiveSharingSessionRequest) returns (GetActiveSharingSessionResponse);
+  rpc ListMapPins(ListMapPinsRequest) returns (ListMapPinsResponse);
+  rpc DeleteMapPin(DeleteMapPinRequest) returns (DeleteMapPinResponse);
 }
 
-message StartSharingRequest { string group_id = 1; google.protobuf.Timestamp expires_at = 2; }
-message StartSharingResponse { string session_id = 1; }
-message StopSharingRequest { string session_id = 1; }
-message StopSharingResponse { string session_id = 1; }
-message UpdateLocationRequest { string session_id = 1; double latitude = 2; double longitude = 3; }
-message UpdateLocationResponse { google.protobuf.Timestamp updated_at = 1; }
-message CreateMapPinRequest { string group_id = 1; double latitude = 2; double longitude = 3; google.protobuf.Timestamp expires_at = 4; }
-message CreateMapPinResponse { string pin_id = 1; }
+enum SharingStatus {
+  SHARING_STATUS_UNSPECIFIED = 0;
+  SHARING_STATUS_ACTIVE = 1;
+  SHARING_STATUS_STOPPED = 2;
+  SHARING_STATUS_EXPIRED = 3;
+}
+
+message SharingSession {
+  string session_id = 1;
+  string group_id = 2;
+  string user_id = 3;
+  SharingStatus status = 4;
+  google.protobuf.Timestamp expires_at = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message VisibleLocation {
+  string session_id = 1;
+  string group_id = 2;
+  string user_id = 3;
+  double latitude = 4;
+  double longitude = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  bool stale = 8;
+}
+
+message MapPin {
+  string pin_id = 1;
+  string group_id = 2;
+  string creator_id = 3;
+  string label = 4;
+  double latitude = 5;
+  double longitude = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message StartSharingRequest {
+  string group_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+message StartSharingResponse {
+  string session_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  SharingStatus status = 3;
+}
+
+message StopSharingRequest {
+  string session_id = 1;
+}
+message StopSharingResponse {
+  string session_id = 1;
+  SharingStatus status = 2;
+  google.protobuf.Timestamp stopped_at = 3;
+}
+
+message UpdateLocationRequest {
+  string session_id = 1;
+  double latitude = 2;
+  double longitude = 3;
+}
+message UpdateLocationResponse {
+  google.protobuf.Timestamp updated_at = 1;
+  bool stale = 2;
+}
+
+message CreateMapPinRequest {
+  string group_id = 1;
+  double latitude = 2;
+  double longitude = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  string label = 5;
+}
+message CreateMapPinResponse {
+  string pin_id = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message ListVisibleLocationsRequest {
+  string group_id = 1;
+  optional bool include_pins = 2;
+}
+message ListVisibleLocationsResponse {
+  repeated VisibleLocation locations = 1;
+  repeated MapPin pins = 2;
+  google.protobuf.Timestamp server_time = 3;
+}
+
+message GetActiveSharingSessionRequest {
+  string group_id = 1;
+}
+message GetActiveSharingSessionResponse {
+  optional SharingSession session = 1;
+}
+
+message ListMapPinsRequest {
+  string group_id = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListMapPinsResponse {
+  repeated MapPin pins = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message DeleteMapPinRequest {
+  string pin_id = 1;
+}
+message DeleteMapPinResponse {
+  string pin_id = 1;
+}
