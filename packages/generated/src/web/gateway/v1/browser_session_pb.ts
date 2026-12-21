@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file gateway/v1/browser_session.proto.
  */
 export const file_gateway_v1_browser_session: GenFile = /*@__PURE__*/
-  fileDesc("CiBnYXRld2F5L3YxL2Jyb3dzZXJfc2Vzc2lvbi5wcm90bxIKZ2F0ZXdheS52MSIwCg1TaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIiMKDlNpZ25JblJlc3BvbnNlEhEKCXNpZ25lZF9pbhgBIAEoCCIOCgxSZW5ld1JlcXVlc3QiIgoNUmVuZXdSZXNwb25zZRIRCglzaWduZWRfaW4YASABKAgylgEKFUJyb3dzZXJTZXNzaW9uU2VydmljZRI/CgZTaWduSW4SGS5nYXRld2F5LnYxLlNpZ25JblJlcXVlc3QaGi5nYXRld2F5LnYxLlNpZ25JblJlc3BvbnNlEjwKBVJlbmV3EhguZ2F0ZXdheS52MS5SZW5ld1JlcXVlc3QaGS5nYXRld2F5LnYxLlJlbmV3UmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("CiBnYXRld2F5L3YxL2Jyb3dzZXJfc2Vzc2lvbi5wcm90bxIKZ2F0ZXdheS52MSIwCg1TaWduSW5SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJIiMKDlNpZ25JblJlc3BvbnNlEhEKCXNpZ25lZF9pbhgBIAEoCCIOCgxSZW5ld1JlcXVlc3QiIgoNUmVuZXdSZXNwb25zZRIRCglzaWduZWRfaW4YASABKAgiEAoOU2lnbk91dFJlcXVlc3QiJQoPU2lnbk91dFJlc3BvbnNlEhIKCnNpZ25lZF9vdXQYASABKAgy2gEKFUJyb3dzZXJTZXNzaW9uU2VydmljZRI/CgZTaWduSW4SGS5nYXRld2F5LnYxLlNpZ25JblJlcXVlc3QaGi5nYXRld2F5LnYxLlNpZ25JblJlc3BvbnNlEjwKBVJlbmV3EhguZ2F0ZXdheS52MS5SZW5ld1JlcXVlc3QaGS5nYXRld2F5LnYxLlJlbmV3UmVzcG9uc2USQgoHU2lnbk91dBIaLmdhdGV3YXkudjEuU2lnbk91dFJlcXVlc3QaGy5nYXRld2F5LnYxLlNpZ25PdXRSZXNwb25zZWIGcHJvdG8z");
 
 /**
  * @generated from message gateway.v1.SignInRequest
@@ -82,6 +82,36 @@ export const RenewResponseSchema: GenMessage<RenewResponse> = /*@__PURE__*/
   messageDesc(file_gateway_v1_browser_session, 3);
 
 /**
+ * @generated from message gateway.v1.SignOutRequest
+ */
+export type SignOutRequest = Message<"gateway.v1.SignOutRequest"> & {
+};
+
+/**
+ * Describes the message gateway.v1.SignOutRequest.
+ * Use `create(SignOutRequestSchema)` to create a new message.
+ */
+export const SignOutRequestSchema: GenMessage<SignOutRequest> = /*@__PURE__*/
+  messageDesc(file_gateway_v1_browser_session, 4);
+
+/**
+ * @generated from message gateway.v1.SignOutResponse
+ */
+export type SignOutResponse = Message<"gateway.v1.SignOutResponse"> & {
+  /**
+   * @generated from field: bool signed_out = 1;
+   */
+  signedOut: boolean;
+};
+
+/**
+ * Describes the message gateway.v1.SignOutResponse.
+ * Use `create(SignOutResponseSchema)` to create a new message.
+ */
+export const SignOutResponseSchema: GenMessage<SignOutResponse> = /*@__PURE__*/
+  messageDesc(file_gateway_v1_browser_session, 5);
+
+/**
  * @generated from service gateway.v1.BrowserSessionService
  */
 export const BrowserSessionService: GenService<{
@@ -100,6 +130,14 @@ export const BrowserSessionService: GenService<{
     methodKind: "unary";
     input: typeof RenewRequestSchema;
     output: typeof RenewResponseSchema;
+  },
+  /**
+   * @generated from rpc gateway.v1.BrowserSessionService.SignOut
+   */
+  signOut: {
+    methodKind: "unary";
+    input: typeof SignOutRequestSchema;
+    output: typeof SignOutResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_gateway_v1_browser_session, 0);

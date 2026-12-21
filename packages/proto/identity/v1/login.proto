@@ -4,6 +4,7 @@ package identity.v1;
 service LoginService {
   rpc Login(LoginRequest) returns (LoginResponse);
   rpc RefreshSession(RefreshSessionRequest) returns (RefreshSessionResponse);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
 }
 message LoginRequest {
   string email = 1;
@@ -21,3 +22,5 @@ message RefreshSessionResponse {
   uint32 expires_in = 3;
   uint32 refresh_expires_in = 4;
 }
+message LogoutRequest { string refresh_token = 1; }
+message LogoutResponse { bool revoked = 1; }
