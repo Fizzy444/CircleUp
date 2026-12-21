@@ -50,6 +50,7 @@ async function run() {
     const registration=await post('register',{email,password,dateOfBirth:'1990-01-01',regionId:'00000000-0000-4000-8000-000000000001',displayName:'Authentication integration fixture'});
     assert.equal(registration.status,0,JSON.stringify(registration.body));
     assert.equal(registration.body.accountStatus,'PENDING');
+    assert.equal(messages.length,1,'Registration should send the first verification email');
     user=await db.user.findUniqueOrThrow({where:{email}});
     assert.equal((await post('login',{email,password})).status,16);
   }

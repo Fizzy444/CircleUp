@@ -1,0 +1,56 @@
+.messenger { height: 100dvh; display: grid; grid-template-columns: 306px minmax(0, 1fr); background: var(--bg-main); }
+.serverNavigation { min-height: 0; display: grid; grid-template-columns: 66px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.circleRail { background: var(--bg-dock); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; overflow-y: auto; }
+.circleTile {
+  position: relative;
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-main);
+  color: var(--ink);
+  font-size: 14px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  transition: border-radius 160ms ease, background-color 160ms ease;
+}
+.circleTile[aria-current="page"] { border-radius: 16px; background: var(--accent); color: var(--accent-ink); }
+.circleTile[aria-current="page"]::before { content: ""; height: 30px; width: 4px; position: absolute; left: -10px; border-radius: 0 4px 4px 0; background: var(--ink); }
+.circleRailDivider { width: 24px; flex: none; border-top: 1px solid #555863; }
+.createCircle { margin-top: auto; color: #6dd89d; }
+.createCircle:disabled { opacity: .5; cursor: not-allowed; }
+.channelSidebar { background: var(--bg-rail); display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 50px minmax(0, 1fr); }
+.channelHeading, .conversationHeader { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--divider); }
+.channelHeading strong { margin-right: auto; }
+.iconButton { display: inline-grid; place-items: center; flex: none; min-height: 36px; width: 36px; border: 0; border-radius: 8px; padding: 0; background: transparent; color: var(--ink-secondary); cursor: pointer; }
+.iconButton:hover:not(:disabled) { background: var(--bg-selected); color: var(--ink); }
+.iconButton:disabled { opacity: .5; cursor: not-allowed; }
+.channelList { display: flex; flex-direction: column; padding: 10px 8px; gap: 10px; overflow-y: auto; }
+.channelList p { padding: 5px 6px; color: var(--muted); font-size: 13px; }
+.dmSearchWrap { display: flex; align-items: center; gap: 6px; border-radius: 4px; background: var(--bg-dock); color: var(--muted); padding: 4px 8px; }
+.dmSearchWrap input { min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink); font-size: 13px; min-height: 26px; }
+.dmSearchWrap input:disabled { cursor: not-allowed; }
+.railSection { margin: 4px 6px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
+.userDock { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--divider); background: var(--bg-user); }
+.avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--accent); color: white; font-weight: 600; }
+.userMetaText { min-width: 0; }
+.userMetaText strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+.conversationStage { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.conversationHeader { height: 50px; flex: none; background: var(--bg-main); }
+.conversationHeader > svg { color: var(--muted); flex: none; }
+.workspaceEmpty { display: grid; justify-items: center; align-content: center; flex: 1; gap: 8px; padding: 24px; text-align: center; }
+.workspaceEmpty h1 { font-size: 23px; letter-spacing: -0.02em; }
+.workspaceEmpty p { max-width: 48ch; }
+.emptyIcon { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--bg-selected); color: var(--accent); margin-bottom: 6px; }
+.mobileBack, .navigationShade, .closeNavigation { display: none; }
+@media (max-width: 700px) {
+  .messenger { grid-template-columns: minmax(0, 1fr); }
+  .serverNavigation { display: none; position: fixed; inset: 0 auto 0 0; width: min(306px, 88vw); z-index: 3; }
+  .navigationOpen { display: grid; }
+  .navigationShade { display: block; position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #0009; z-index: 2; }
+  .mobileBack, .closeNavigation { display: inline-grid; }
+}
+@media (prefers-reduced-motion: reduce) { .circleTile { transition: none; } }

@@ -1,7 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { ConnectError } from '@connectrpc/connect';
+import Link from 'next/link';
 import { verificationClient } from './grpc';
+import { AuthLayout } from './auth-layout';
+import styles from './signup-form.module.css';
 
 export function VerificationForm({ token }: { token?: string }) {
   const [pending, setPending] = useState(false);
@@ -16,20 +20,25 @@ export function VerificationForm({ token }: { token?: string }) {
       if (token) await verificationClient.verifyEmail({ token });
       else await verificationClient.requestVerification({ email: String(new FormData(event.currentTarget).get('email') ?? '') });
       setComplete(true);
-      if (token) window.history.replaceState(null, '', '/verify-email');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Verification is unavailable. Try again.'); }
+    } catch (err) { setError(err instanceof ConnectError ? err.rawMessage : err instanceof Error ? err.message : 'Verification is unavailable. Try again.'); }
     finally { setPending(false); }
   }
-  return <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: '24px 16px', boxSizing: 'border-box', background: '#f4f7f5', color: '#172b22', fontFamily: 'Arial, sans-serif' }}>
-    <section style={{ width: 'min(100%, 460px)', boxSizing: 'border-box', padding: 32, borderRadius: 20, background: '#fff', border: '1px solid #d7e1da' }}>
-      <a href="/" style={{ color: '#17603e', fontWeight: 700, fontSize: 20 }}>CircleUp</a>
-      <h1 style={{ margin: '24px 0 12px', fontSize: 28 }}>{complete ? (token ? 'Email verified' : 'Check your inbox') : 'Verify your email'}</h1>
-      {complete ? <p role="status" style={{ lineHeight: 1.5 }}>{token ? 'Your account is active.' : 'If your account needs verification, look for a link in your inbox.'}</p> : <form onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
-        {token ? <p style={{ lineHeight: 1.5 }}>Confirm your email address to activate your CircleUp account.</p> : <label style={{ display: 'grid', gap: 8, fontWeight: 600 }}>Email address<input type="email" name="email" autoComplete="email" required maxLength={254} style={{ font: 'inherit', fontSize: 16, padding: 12, border: '1px solid #9caea3', borderRadius: 8, minWidth: 0 }} /></label>}
-        {error && <p role="alert" style={{ color: '#a01e28', lineHeight: 1.5 }}>{error}</p>}
-        <button disabled={pending} type="submit" style={{ minHeight: 48, border: 0, borderRadius: 8, font: 'inherit', fontWeight: 700, color: '#fff', background: '#17603e' }}>{pending ? 'Please wait…' : token ? 'Verify email' : 'Send verification link'}</button>
-        {token && <a href="/verify-email" style={{ color: '#17603e' }}>Request a new link</a>}
-      </form>}
-    </section>
-  </main>;
+  const title = complete ? (token ? 'Email verified' : 'Check your inbox') : 'Verify your email';
+  const description = token
+    ? (complete ? 'You can now sign in to CircleUp.' : 'Confirm your email address to activate your account.')
+    : (complete ? 'Open the verification link when it arrives.' : 'Enter the email address you used to create your account.');
+
+  return <AuthLayout title={title} description={description}>
+    {complete ? <>
+      <p role="status" className={styles.success}>{token ? 'Your account is active.' : 'If your account needs verification, check your inbox for a link.'}</p>
+      {token ? <Link href="/login" replace className={styles.button}>Sign in</Link> : <a href="/login" className={styles.textLink}>Return to sign in</a>}
+    </> : <>
+      <form onSubmit={submit} className={styles.form}>
+        {!token && <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>}
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        <button className={styles.button} disabled={pending} type="submit">{pending ? 'Please wait…' : token ? 'Verify email' : 'Send verification link'}</button>
+      </form>
+      <p className={styles.footer}>{token ? <a href="/verify-email">Request a new link</a> : <a href="/login">Back to sign in</a>}</p>
+    </>}
+  </AuthLayout>;
 }

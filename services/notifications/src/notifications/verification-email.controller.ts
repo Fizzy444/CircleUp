@@ -27,8 +27,10 @@ export class VerificationEmailController {
       const result = await transport.sendMail({ from, to: input.email, subject: 'Verify your CircleUp email', text: `Confirm your email address by opening this link and selecting Verify email:\n\n${link.toString()}\n\nThe link expires in 30 minutes. If you did not request it, ignore this email.` });
       if (!result.accepted.length) throw new Error('Email rejected');
       return { sent: true };
-    } catch {
-      this.logger.warn('SMTP verification email failed');
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error
+        && typeof error.code === 'string' && /^[A-Z0-9_]+$/.test(error.code) ? error.code : 'UNKNOWN';
+      this.logger.warn(`SMTP verification email failed (${code})`);
       throw new RpcException({ code: status.UNAVAILABLE, message: 'Email delivery is unavailable.' });
     } finally { transport.close(); }
   }
