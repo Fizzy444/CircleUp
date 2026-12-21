@@ -457,7 +457,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Planned contract only. */
+        /** @description Rotate a valid refresh token and issue a new access token. Reuse of a consumed refresh token revokes its session. */
         post: operations["refresh"];
         delete?: never;
         options?: never;
@@ -903,6 +903,10 @@ export interface components {
             userId: string;
             /** @enum {string} */
             accountStatus: "ACTIVE";
+        };
+        RefreshResponse: components["schemas"]["TokenResponse"] & {
+            /** @description Seconds remaining in the original session lifetime. */
+            refreshExpiresIn: number;
         };
     };
     responses: never;
@@ -1780,13 +1784,22 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Success */
+            /** @description Session renewed */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TokenResponse"];
+                    "application/json": components["schemas"]["RefreshResponse"];
+                };
+            };
+            /** @description Expired, invalid or revoked session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Error */

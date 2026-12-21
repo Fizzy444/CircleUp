@@ -17,6 +17,7 @@ const children=[],logs=[];
 function start(dir,args,env){ const child=spawn(process.execPath,args,{cwd:resolve(root,dir),env:{...process.env,...env},windowsHide:true});children.push(child);for(const stream of [child.stdout,child.stderr])stream.on('data',data=>logs.push(data.toString())); }
 async function ready(url){for(let i=0;i<120;i++){try{if((await fetch(url)).ok)return;}catch{}await new Promise(resolve=>setTimeout(resolve,250));}throw Error(`Server unavailable: ${url}`);}
 async function post(url,input){const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});return {status:response.status,body:await response.json(),response};}
+const digest=token=>createHash('sha256').update(token).digest('hex');
 async function run(){
   const user=await db.user.create({data:{email,passwordHash:hash,dateOfBirth:new Date('1990-01-01'),status:'ACTIVE'}});
   await db.user.create({data:{email:pendingEmail,passwordHash:hash,dateOfBirth:new Date('1990-01-01'),status:'PENDING'}});
@@ -38,6 +39,42 @@ async function run(){
   assert.equal(wrong.status,401);assert.equal(pending.status,401);assert.equal(unknown.status,401);
   assert.equal(wrong.body.message,pending.body.message);assert.equal(wrong.body.message,unknown.body.message);
   assert.equal(await db.userSession.count({where:{userId:user.id}}),1);
+  const refreshUrl='http://127.0.0.1:53000/api/v1/auth/refresh';
+  const rotate=refreshToken=>post(refreshUrl,{refreshToken});
+  const rotated=await rotate(success.body.refreshToken);
+  assert.equal(rotated.status,200,JSON.stringify(rotated.body));
+  assert.notEqual(rotated.body.refreshToken,success.body.refreshToken);
+  assert.equal(rotated.body.expiresIn,900);
+  assert(rotated.body.refreshExpiresIn>0 && rotated.body.refreshExpiresIn<=30*24*60*60);
+  const renewedClaims=jwt.verify(rotated.body.accessToken,secret,{algorithms:['HS256'],issuer:'test-core',audience:'test-api'});
+  assert.equal(renewedClaims.sub,user.id);assert.notEqual(renewedClaims.jti,claims.jti);
+  const persisted=await db.userSession.findUniqueOrThrow({where:{id:session.id}});
+  assert.equal(persisted.refreshTokenHash,digest(rotated.body.refreshToken));
+  assert.equal(persisted.expiresAt.getTime(),session.expiresAt.getTime());
+  assert.equal((await db.consumedRefreshToken.findUniqueOrThrow({where:{tokenHash:digest(success.body.refreshToken)}})).sessionId,session.id);
+  assert.equal((await rotate(success.body.refreshToken)).status,401);
+  assert((await db.userSession.findUniqueOrThrow({where:{id:session.id}})).revokedAt);
+  assert.equal((await rotate(rotated.body.refreshToken)).status,401);
+  const concurrent=await post(url,{email,password});
+  const outcomes=await Promise.all([rotate(concurrent.body.refreshToken),rotate(concurrent.body.refreshToken)]);
+  assert.deepEqual(outcomes.map(x=>x.status).sort(),[200,401]);
+  assert.equal((await rotate(outcomes.find(x=>x.status===200).body.refreshToken)).status,401);
+  const other=await post(url,{email,password});
+  const otherSession=await db.userSession.findUniqueOrThrow({where:{refreshTokenHash:digest(other.body.refreshToken)}});
+  assert.equal((await rotate(success.body.refreshToken)).status,401);
+  assert.equal((await db.userSession.findUniqueOrThrow({where:{id:otherSession.id}})).revokedAt,null);
+  await db.userSession.update({where:{id:otherSession.id},data:{expiresAt:new Date(Date.now()-1000)}});
+  assert.equal((await rotate(other.body.refreshToken)).status,401);
+  assert.equal((await rotate(randomBytes(32).toString('base64url'))).status,401);
+  const nearExpiry=await post(url,{email,password});
+  await db.userSession.update({where:{refreshTokenHash:digest(nearExpiry.body.refreshToken)},data:{expiresAt:new Date(Date.now()+120000)}});
+  const nearExpiryRotation=await rotate(nearExpiry.body.refreshToken);
+  assert.equal(nearExpiryRotation.status,200);assert(nearExpiryRotation.body.expiresIn<=120);assert.equal(nearExpiryRotation.body.expiresIn,nearExpiryRotation.body.refreshExpiresIn);
+  const suspended=await post(url,{email,password});
+  await db.user.update({where:{id:user.id},data:{status:'SUSPENDED'}});
+  assert.equal((await rotate(suspended.body.refreshToken)).status,401);
+  assert((await db.userSession.findUniqueOrThrow({where:{refreshTokenHash:digest(suspended.body.refreshToken)}})).revokedAt);
+  await db.user.update({where:{id:user.id},data:{status:'ACTIVE'}});
   start('apps/web',['node_modules/next/dist/bin/next','start','-p','53001'],{GATEWAY_API_URL:'http://127.0.0.1:53000/api/v1',AUTH_COOKIE_SECURE:'false'});
   await ready('http://127.0.0.1:53001/login');
   const crossOrigin=await fetch('http://127.0.0.1:53001/api/login',{method:'POST',headers:{'content-type':'application/json',origin:'https://example.invalid'},body:JSON.stringify({email,password})});
@@ -45,6 +82,14 @@ async function run(){
   const web=await post('http://127.0.0.1:53001/api/login',{email,password});
   assert.equal(web.status,200,JSON.stringify(web.body));assert.deepEqual(web.body,{signedIn:true});
   const cookies=web.response.headers.getSetCookie();assert.equal(cookies.length,2);assert(cookies.every(cookie=>cookie.includes('HttpOnly')));
-  console.log('Login integration passed (password verification, JWT, hashed refresh token, inactive account rejection, HttpOnly web cookies).');
+  const originalCookie=cookies.find(cookie=>cookie.startsWith('circleup_refresh=')).split(';')[0];
+  const webRefresh=await fetch('http://127.0.0.1:53001/api/refresh',{method:'POST',headers:{'content-type':'application/json',cookie:originalCookie},body:'{}'});
+  assert.equal(webRefresh.status,200);assert.deepEqual(await webRefresh.json(),{signedIn:true});
+  const replacementCookies=webRefresh.headers.getSetCookie();
+  assert.equal(replacementCookies.length,2);assert(replacementCookies.every(cookie=>cookie.includes('HttpOnly')));
+  assert.notEqual(replacementCookies.find(cookie=>cookie.startsWith('circleup_refresh=')).split(';')[0],originalCookie);
+  const webReplay=await fetch('http://127.0.0.1:53001/api/refresh',{method:'POST',headers:{'content-type':'application/json',cookie:originalCookie},body:'{}'});
+  assert.equal(webReplay.status,401);assert(webReplay.headers.getSetCookie().every(cookie=>cookie.includes('Max-Age=0')));
+  console.log('Login and refresh integration passed (JWTs, rotation, replay revocation, concurrent refresh, expiry, account status and HttpOnly cookies).');
 }
 run().catch(error=>{console.error(error);console.error(logs.join(''));process.exitCode=1;}).finally(async()=>{for(const child of children)child.kill();await db.user.deleteMany({where:{email:{in:[email,pendingEmail]}}});await db.$disconnect();});
