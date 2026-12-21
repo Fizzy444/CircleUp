@@ -3,7 +3,9 @@ import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { LoginService } from './login.service';
 import { RefreshService } from './refresh.service';
+import { PublicRpc } from '../grpc-auth.guard';
 
+@PublicRpc()
 @Controller()
 export class LoginController {
   constructor(@Inject(LoginService) private readonly loginService: LoginService, @Inject(RefreshService) private readonly refreshService: RefreshService) {}
