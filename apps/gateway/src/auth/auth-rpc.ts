@@ -27,7 +27,11 @@ interface IdentityClient {
   registerUser: Rpc<{ email: string; password: string; dateOfBirth: string; regionId: string; organizationId?: string; displayName?: string }, { userId: string; displayName: string; accountStatus: string }>;
   getUser: Rpc<{ userId: string }, { userId: string; displayName: string; accountStatus: string }>;
 }
-interface LoginClient { login: Rpc<Credentials, Tokens>; refreshSession: Rpc<{ refreshToken: string }, Tokens> }
+interface LoginClient {
+  login: Rpc<Credentials, Tokens>;
+  refreshSession: Rpc<{ refreshToken: string }, Tokens>;
+  logout: Rpc<{ refreshToken: string }, { revoked: boolean }>;
+}
 interface VerificationClient { requestVerification: Rpc<{ email: string }, { accepted: boolean }>; verifyEmail: Rpc<{ token: string }, { userId: string; accountStatus: string }> }
 interface HealthClient { check: Rpc<object, { service: string; status: number }> }
 
@@ -95,6 +99,7 @@ export function createAuthRoutes(core: ClientGrpc, allowedOrigins: Set<string>) 
         const tokens = await relay({ refreshToken: request.refreshToken }, ctx, login.refreshSession);
         return { ...tokens, refreshExpiresIn: tokens.refreshExpiresIn ?? 0 };
       },
+      logout: async (request, ctx) => relay({ refreshToken: request.refreshToken }, ctx, login.logout),
     });
     router.service(BrowserSessionService, {
       signIn: async (request, ctx) => {
@@ -120,6 +125,16 @@ export function createAuthRoutes(core: ClientGrpc, allowedOrigins: Set<string>) 
           }
           throw error;
         }
+      },
+      signOut: async (_, ctx) => {
+        browserOnly(ctx);
+        const refreshToken = readCookie(ctx.requestHeader.get('cookie'), refreshCookie);
+        if (refreshToken) {
+          await relay({ refreshToken }, ctx, login.logout);
+        }
+        setCookies(ctx.responseHeader);
+        ctx.responseHeader.set('cache-control', 'no-store');
+        return { signedOut: true };
       },
     });
   };

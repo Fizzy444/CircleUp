@@ -31,8 +31,10 @@ export const DEFAULT_PUBLIC_RPCS: ReadonlySet<string> = new Set([
   'identity.v1.EmailVerificationService/VerifyEmail',
   'identity.v1.LoginService/Login',
   'identity.v1.LoginService/RefreshSession',
+  'identity.v1.LoginService/Logout',
   'gateway.v1.BrowserSessionService/SignIn',
   'gateway.v1.BrowserSessionService/Renew',
+  'gateway.v1.BrowserSessionService/SignOut',
 ]);
 
 export interface AuthInterceptorOptions {

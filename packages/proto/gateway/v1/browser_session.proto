@@ -4,6 +4,7 @@ package gateway.v1;
 service BrowserSessionService {
   rpc SignIn(SignInRequest) returns (SignInResponse);
   rpc Renew(RenewRequest) returns (RenewResponse);
+  rpc SignOut(SignOutRequest) returns (SignOutResponse);
 }
 message SignInRequest {
   string email = 1;
@@ -12,3 +13,5 @@ message SignInRequest {
 message SignInResponse { bool signed_in = 1; }
 message RenewRequest {}
 message RenewResponse { bool signed_in = 1; }
+message SignOutRequest {}
+message SignOutResponse { bool signed_out = 1; }

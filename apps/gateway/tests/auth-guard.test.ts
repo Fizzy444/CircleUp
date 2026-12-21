@@ -42,15 +42,21 @@ const interceptor = createAuthInterceptor({
 });
 
 test('public RPC skips auth but still strips spoofed actor headers and sets x-request-id', async () => {
-  const req = makeRequest('identity.v1.LoginService', 'Login', {
-    [ACTOR_ID_HEADER]: '99999999-9999-4999-8999-999999999999',
-    [ACTOR_ROLES_HEADER]: 'ADMIN',
-  });
-  const res = await interceptor(okNext as never)(req);
-  assert.equal(req.header.get(ACTOR_ID_HEADER), null);
-  assert.equal(req.header.get(ACTOR_ROLES_HEADER), null);
-  assert.match(req.header.get(REQUEST_ID_HEADER) ?? '', /^[0-9a-f-]{36}$/i);
-  assert.equal(res.header.get(REQUEST_ID_HEADER), req.header.get(REQUEST_ID_HEADER));
+  for (const [svc, method] of [
+    ['identity.v1.LoginService', 'Login'],
+    ['identity.v1.LoginService', 'Logout'],
+    ['gateway.v1.BrowserSessionService', 'SignOut'],
+  ]) {
+    const req = makeRequest(svc, method, {
+      [ACTOR_ID_HEADER]: '99999999-9999-4999-8999-999999999999',
+      [ACTOR_ROLES_HEADER]: 'ADMIN',
+    });
+    const res = await interceptor(okNext as never)(req);
+    assert.equal(req.header.get(ACTOR_ID_HEADER), null);
+    assert.equal(req.header.get(ACTOR_ROLES_HEADER), null);
+    assert.match(req.header.get(REQUEST_ID_HEADER) ?? '', /^[0-9a-f-]{36}$/i);
+    assert.equal(res.header.get(REQUEST_ID_HEADER), req.header.get(REQUEST_ID_HEADER));
+  }
 });
 
 test('protected RPC rejects missing credentials with Unauthenticated', async () => {

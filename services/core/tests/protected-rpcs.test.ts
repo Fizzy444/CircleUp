@@ -149,6 +149,7 @@ test('Core controller guard metadata protects all non-public RPCs and enforces r
     [VerificationController, 'verify'],
     [LoginController, 'login'],
     [LoginController, 'refresh'],
+    [LoginController, 'logout'],
   ];
   for (const [cls, method] of publicEndpoints) {
     assert.equal(guard.canActivate(makeRpcContext(cls, method)), true, `${cls.name}.${method} should be public`);
