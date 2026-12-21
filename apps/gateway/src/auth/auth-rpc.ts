@@ -1,13 +1,23 @@
 import { Code, ConnectError, ConnectRouter, HandlerContext } from '@connectrpc/connect';
-import { Metadata, status } from '@grpc/grpc-js';
+import { Metadata } from '@grpc/grpc-js';
 import { ClientGrpc } from '@nestjs/microservices';
 import { randomUUID } from 'node:crypto';
 import { firstValueFrom, Observable } from 'rxjs';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  REQUEST_ID_HEADER,
+  applyActorMetadata,
+  parseActorContext,
+  readIdempotencyKey,
+  readRequestId,
+  toSafeClientError,
+} from '@circleup/common';
 import { IdentityService } from '@circleup/generated/web/identity/v1/identity_pb';
 import { LoginService } from '@circleup/generated/web/identity/v1/login_pb';
 import { EmailVerificationService } from '@circleup/generated/web/identity/v1/verification_pb';
 import { BrowserSessionService } from '@circleup/generated/web/gateway/v1/browser_session_pb';
 import { HealthService, ServingStatus } from '@circleup/generated/web/common/v1/health_pb';
+import { ACCESS_COOKIE_NAME } from './auth-guard';
 
 type Options = { deadline: Date };
 type Rpc<I, O> = (input: I, metadata: Metadata, options: Options) => Observable<O>;
@@ -18,7 +28,7 @@ interface LoginClient { login: Rpc<Credentials, Tokens>; refreshSession: Rpc<{ r
 interface VerificationClient { requestVerification: Rpc<{ email: string }, { accepted: boolean }>; verifyEmail: Rpc<{ token: string }, { userId: string; accountStatus: string }> }
 interface HealthClient { check: Rpc<object, { service: string; status: number }> }
 
-const accessCookie = 'circleup_access';
+const accessCookie = ACCESS_COOKIE_NAME;
 const refreshCookie = 'circleup_refresh';
 const cookieOptions = () => `Path=/; HttpOnly; SameSite=Lax${process.env.AUTH_COOKIE_SECURE === 'false' || process.env.NODE_ENV !== 'production' ? '' : '; Secure'}`;
 function setCookies(headers: Headers, tokens?: Tokens) {
@@ -37,18 +47,24 @@ export function createAuthRoutes(core: ClientGrpc, allowedOrigins: Set<string>) 
   const health = core.getService<HealthClient>('HealthService');
 
   async function relay<I, O>(input: I, ctx: HandlerContext, call: Rpc<I, O>, timeout = 15000): Promise<O> {
-    const requestId = randomUUID();
+    const requestId = readRequestId(ctx.requestHeader) ?? randomUUID();
     const metadata = new Metadata();
-    metadata.set('x-request-id', requestId);
-    ctx.responseHeader.set('x-request-id', requestId);
+    metadata.set(REQUEST_ID_HEADER, requestId);
+    const actor = parseActorContext(ctx.requestHeader, requestId);
+    if (actor) {
+      applyActorMetadata(metadata, actor);
+    }
+    const idempotencyKey = readIdempotencyKey(ctx.requestHeader);
+    if (idempotencyKey) {
+      metadata.set(IDEMPOTENCY_KEY_HEADER, idempotencyKey);
+    }
+    ctx.responseHeader.set(REQUEST_ID_HEADER, requestId);
     ctx.responseHeader.set('cache-control', 'no-store');
     try {
       return await firstValueFrom(call(input, metadata, { deadline: new Date(Date.now() + timeout) }));
     } catch (error) {
-      const rpc = error as { code?: number; details?: string };
-      const code = rpc.code && rpc.code >= status.CANCELLED && rpc.code <= status.UNAUTHENTICATED ? rpc.code as Code : Code.Internal;
-      const safeDetails = [Code.InvalidArgument, Code.AlreadyExists, Code.Unauthenticated, Code.PermissionDenied].includes(code);
-      throw new ConnectError(safeDetails ? rpc.details ?? 'Request rejected.' : 'Service temporarily unavailable.', code, { 'x-request-id': requestId, 'cache-control': 'no-store' });
+      const safe = toSafeClientError(error, requestId);
+      throw new ConnectError(safe.message, safe.code as Code, { [REQUEST_ID_HEADER]: requestId, 'cache-control': 'no-store' });
     }
   }
 

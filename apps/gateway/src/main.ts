@@ -6,23 +6,33 @@ import { connectNodeAdapter } from '@connectrpc/connect-node';
 import { cors } from '@connectrpc/connect';
 import { createServer } from 'node:http2';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { DEFAULT_SERVICE_PORTS, listEnv, portEnv } from '@circleup/config';
+import { REQUEST_ID_HEADER } from '@circleup/common';
 import { AppModule } from './app.module';
 import { CORE_GRPC } from './core-client/core-client.module';
+import { createAuthInterceptor } from './auth/auth-guard';
 import { createAuthRoutes } from './auth/auth-rpc';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
-  const allowedOrigins = new Set((process.env.GATEWAY_ALLOWED_ORIGINS ?? 'http://localhost:3001,http://localhost:3002').split(',').map(origin => origin.trim()).filter(Boolean));
-  app.enableCors({ origin: (origin: string | undefined, callback: (error: Error | null, allowed: boolean) => void) => callback(null, Boolean(origin && allowedOrigins.has(origin))), credentials: true, methods: [...cors.allowedMethods], allowedHeaders: [...cors.allowedHeaders], exposedHeaders: [...cors.exposedHeaders, 'x-request-id'] });
+  const allowedOrigins = new Set(listEnv('GATEWAY_ALLOWED_ORIGINS', ['http://localhost:3001', 'http://localhost:3002']));
+  app.enableCors({ origin: (origin: string | undefined, callback: (error: Error | null, allowed: boolean) => void) => callback(null, Boolean(origin && allowedOrigins.has(origin))), credentials: true, methods: [...cors.allowedMethods], allowedHeaders: [...cors.allowedHeaders, REQUEST_ID_HEADER], exposedHeaders: [...cors.exposedHeaders, REQUEST_ID_HEADER] });
   const core = app.get<ClientGrpc>(CORE_GRPC);
-  const handler = connectNodeAdapter({ routes: createAuthRoutes(core, allowedOrigins), connect: false, grpc: true, grpcWeb: true, readMaxBytes: 64 * 1024 });
+  const handler = connectNodeAdapter({
+    routes: createAuthRoutes(core, allowedOrigins),
+    interceptors: [createAuthInterceptor({ allowedOrigins })],
+    connect: false,
+    grpc: true,
+    grpcWeb: true,
+    readMaxBytes: 64 * 1024,
+  });
   app.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
     if (/^\/(identity|gateway|common)\.v1\./.test(req.url ?? '')) return handler(req, res);
     next();
   });
   const native = createServer(handler);
-  native.listen(Number(process.env.GATEWAY_GRPC_PORT ?? 50050));
+  native.listen(portEnv('GATEWAY_GRPC_PORT', DEFAULT_SERVICE_PORTS.gatewayGrpc));
   app.getHttpServer().once('close', () => native.close());
-  await app.listen(Number(process.env.PORT ?? 3000));
+  await app.listen(portEnv('PORT', DEFAULT_SERVICE_PORTS.gatewayHttp));
 }
 void bootstrap();
