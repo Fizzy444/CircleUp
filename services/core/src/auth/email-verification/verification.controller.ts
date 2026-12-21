@@ -2,7 +2,9 @@ import { Controller, Inject, Logger } from '@nestjs/common';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { VerificationService } from './verification.service';
+import { PublicRpc } from '../grpc-auth.guard';
 
+@PublicRpc()
 @Controller()
 export class VerificationController {
   private readonly logger = new Logger(VerificationController.name);

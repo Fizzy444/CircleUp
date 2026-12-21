@@ -3,6 +3,7 @@ import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
 import { AuthService } from './auth.service';
 import { VerificationService } from './email-verification/verification.service';
+import { PublicRpc } from './grpc-auth.guard';
 
 @Controller()
 export class AuthController {
@@ -12,6 +13,7 @@ export class AuthController {
     @Inject(VerificationService) private readonly verification: VerificationService,
   ) {}
 
+  @PublicRpc()
   @GrpcMethod('IdentityService', 'RegisterUser')
   async register(input: Record<string, unknown>) {
     try {
