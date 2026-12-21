@@ -4,9 +4,19 @@
   "private": true,
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./auth": { "types": "./dist/auth.d.ts", "default": "./dist/auth.js" }
+  },
+  "typesVersions": {
+    "*": {
+      "auth": ["dist/auth.d.ts"]
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

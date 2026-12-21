@@ -4,10 +4,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@circleup/common": "workspace:*",
+    "@circleup/config": "workspace:*",
     "@circleup/generated": "workspace:*",
     "@connectrpc/connect": "^2.4.2",
     "@connectrpc/connect-node": "^2.4.2",
