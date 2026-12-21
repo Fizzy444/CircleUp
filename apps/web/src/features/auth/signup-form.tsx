@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent } from 'react';
 import styles from './signup-form.module.css';
+import { identityClient } from './grpc';
 
-export function SignupForm() {
+export function SignupForm({ regionId }: { regionId: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(false);
@@ -11,14 +12,13 @@ export function SignupForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (!regionId) { setError('Registration is unavailable. Contact the administrator.'); return; }
     setPending(true);
     setError('');
     const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
+    const data = new FormData(form);
     try {
-      const response = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Unable to create your account. Try again.');
+      await identityClient.registerUser({ displayName: String(data.get('displayName') ?? ''), email: String(data.get('email') ?? ''), password: String(data.get('password') ?? ''), dateOfBirth: String(data.get('dateOfBirth') ?? ''), regionId });
       form.reset();
       setCreated(true);
     } catch (err) {

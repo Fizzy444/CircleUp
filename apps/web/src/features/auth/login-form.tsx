@@ -1,14 +1,14 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { browserSessionClient } from './grpc';
 
 let renewal: Promise<boolean> | undefined;
 function renewSession(): Promise<boolean> {
   if (!renewal) {
     const refresh = async () => {
-      const response = await fetch('/api/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      if (response.status === 401) return false;
-      if (!response.ok) throw new Error('Unable to restore your session. Sign in again.');
-      return true;
+      try { return (await browserSessionClient.renew({})).signedIn; }
+      catch (error) { if (ConnectError.from(error).code === Code.Unauthenticated) return false; throw new Error('Unable to restore your session. Sign in again.'); }
     };
     const run = async () => navigator.locks ? await navigator.locks.request('circleup-session-renewal', refresh) : await refresh();
     renewal = run().finally(() => { renewal = undefined; });
@@ -16,25 +16,23 @@ function renewSession(): Promise<boolean> {
   return renewal;
 }
 
-export function LoginForm({ restoreSession = false }: { restoreSession?: boolean }) {
-  const [pending, setPending] = useState(restoreSession);
+export function LoginForm() {
+  const [pending, setPending] = useState(true);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
-    if (!restoreSession) return;
     let mounted = true;
     renewSession().then(active => { if (mounted) setSignedIn(active); }).catch(error => { if (mounted) setError(error instanceof Error ? error.message : 'Unable to restore your session.'); }).finally(() => { if (mounted) setPending(false); });
     return () => { mounted = false; };
-  }, [restoreSession]);
+  }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
     setPending(true); setError('');
     const form = event.currentTarget;
     try {
-      const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Unable to sign in. Try again.');
+      const data = new FormData(form);
+      await browserSessionClient.signIn({ email: String(data.get('email') ?? ''), password: String(data.get('password') ?? '') });
       form.reset(); setSignedIn(true);
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }
     finally { setPending(false); }

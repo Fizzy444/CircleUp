@@ -27,7 +27,7 @@ flowchart TD
   Events -. gRPC .-> Core
 ```
 
-Clients speak versioned REST to the gateway. Seven NestJS services own their persistence and expose gRPC contracts. Core hosts identity, groups, rules and administration RPCs on one address. Core modules use local NestJS dependencies for internal coordination. Other services access Core through gRPC and enforce applicable rules in their own business operations. Redis/BullMQ is reserved for future asynchronous delivery and caching. Object storage and LiveKit remain future integrations. Shared packages contain contracts and infrastructure-neutral types.
+Browser and Expo clients speak binary gRPC-Web to the Gateway, which also exposes native gRPC over HTTP/2. Seven NestJS services own their persistence and expose gRPC contracts. Core hosts identity, groups, rules and administration RPCs on one address. Core modules use local NestJS dependencies for internal coordination. Other services access Core through gRPC and enforce applicable rules in their own business operations. Redis/BullMQ is reserved for future asynchronous delivery and caching. Object storage and LiveKit remain future integrations. Shared packages contain contracts and infrastructure-neutral types.
 
 ## Core module structure
 

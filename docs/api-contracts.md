@@ -1,7 +1,17 @@
-# API contracts
+# Public gRPC contracts
 
-`docs/openapi.yaml` is the versioned REST source of truth. `POST /api/v1/auth/register` creates a pending account. Other domain endpoints remain planned. The auth, users, groups, rules and admin gateway modules share the `CORE_GRPC` client registration, resolving `CORE_GRPC_ADDRESS`. `/api/v1/health` and `/api/v1/health/core` are implemented. The Core health route invokes the Core gRPC server. `/api/v1/health/identity` is retained as a deprecated compatibility alias and returns the new service name `core`. Generate client types with `pnpm api:generate`. Clients import REST types and use configured base URLs. A physical device must use the development host LAN IP.
+Versioned Protocol Buffers under `packages/proto` define the public and internal interfaces. Generate native gRPC and gRPC-Web TypeScript clients together with `pnpm proto:generate`.
 
-Use plural resource names and JSON camelCase fields; path identifiers are UUIDs. Validate bodies, parameter ranges and unknown fields at the gateway. Use 200 for reads/actions, 201 for resource creation and 204 when no response body is defined; maintain the OpenAPI contract when implementing. Paginated reads use opaque `cursor` and `limit` (default 25, max 100). Money int64 values are decimal JSON strings. Mutations accept Idempotency-Key. Every request receives a correlation UUID, propagated internally.
+| Service | Public implemented RPCs |
+|---|---|
+| `common.v1.HealthService` | `Check` |
+| `identity.v1.IdentityService` | `RegisterUser` |
+| `identity.v1.EmailVerificationService` | `RequestVerification`, `VerifyEmail` |
+| `identity.v1.LoginService` | `Login`, `RefreshSession` |
+| `gateway.v1.BrowserSessionService` | `SignIn`, `Renew` (HTTP-only browser cookies) |
 
-Errors use `{ code, message, requestId }`. Map gRPC INVALID_ARGUMENT to 400, UNAUTHENTICATED to 401, PERMISSION_DENIED to 403, NOT_FOUND to 404, ALREADY_EXISTS/ABORTED to 409, RESOURCE_EXHAUSTED to 429, UNIMPLEMENTED to 501, UNAVAILABLE to 503, DEADLINE_EXCEEDED to 504, INTERNAL to 500. Health demo emits Nest's default exception shape until standardized error handling is implemented.
+The Gateway accepts binary gRPC-Web at port 3000 and native gRPC over HTTP/2 at port 50050 in local development. Browser and Expo clients use generated gRPC-Web clients. A physical device uses the host LAN address. Browser cookie RPCs require an allowlisted Origin and return only a sign-in status. Token RPCs return access and refresh tokens for native clients.
+
+The Gateway forwards public operations to their owning service via native gRPC and propagates a generated request ID. Other planned domain RPCs remain unimplemented. Internal notification-delivery RPCs are private to the service network.
+
+Use protocol-native gRPC status codes such as INVALID_ARGUMENT, UNAUTHENTICATED, PERMISSION_DENIED, NOT_FOUND, ALREADY_EXISTS, RESOURCE_EXHAUSTED, UNIMPLEMENTED, UNAVAILABLE and DEADLINE_EXCEEDED. Preserve Protobuf field numbers and use additive changes. For browser CORS configure `GATEWAY_ALLOWED_ORIGINS`. In production, serve the web and Gateway over HTTPS on the same site so same-site cookies can accompany gRPC-Web requests. The existing HTTP health route is retained only as an infrastructure probe.

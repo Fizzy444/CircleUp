@@ -1,4 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { loginClient } from './grpc';
 
 const sessionKey = 'circleup.session';
 interface Session { accessToken: string; refreshToken: string; expiresAt: number }
@@ -28,10 +30,9 @@ async function restore(): Promise<Session | null> {
     return null;
   }
   if (session.expiresAt > Date.now()) return session;
-  const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'}/auth/refresh`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: session.refreshToken }),
-  });
-  if (response.status === 401) { await SecureStore.deleteItemAsync(sessionKey); return null; }
-  if (!response.ok) throw new Error('Unable to renew your session. Sign in again.');
-  return saveSession(await response.json());
+  try { return saveSession(await loginClient.refreshSession({ refreshToken: session.refreshToken })); }
+  catch (error) {
+    if (ConnectError.from(error).code === Code.Unauthenticated) { await SecureStore.deleteItemAsync(sessionKey); return null; }
+    throw new Error('Unable to renew your session. Sign in again.');
+  }
 }

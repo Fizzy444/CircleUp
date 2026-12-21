@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { restoreSession, saveSession } from './session';
+import { loginClient } from './grpc';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -28,9 +29,7 @@ export function LoginScreen() {
     if (!email.trim() || !password) { setError('Enter your email and password.'); return; }
     busy.current = true; setPending(true); setError('');
     try {
-      const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Unable to sign in. Try again.');
+      const result = await loginClient.login({ email, password });
       await saveSession(result);
       setPassword(''); setSignedIn(true);
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }

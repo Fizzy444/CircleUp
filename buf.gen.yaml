@@ -7,3 +7,7 @@ plugins:
       - esModuleInterop=true
       - forceLong=string
       - useOptionals=messages
+  - local: [node, node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es]
+    out: packages/generated/src/web
+    opt:
+      - target=ts
