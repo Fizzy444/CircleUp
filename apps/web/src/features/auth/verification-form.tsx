@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { verificationClient } from './grpc';
 
 export function VerificationForm({ token }: { token?: string }) {
   const [pending, setPending] = useState(false);
@@ -12,10 +13,8 @@ export function VerificationForm({ token }: { token?: string }) {
     setPending(true);
     setError('');
     try {
-      const body = token ? { token } : { email: new FormData(event.currentTarget).get('email') };
-      const response = await fetch('/api/email-verification', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message ?? 'Unable to verify your email. Try again.');
+      if (token) await verificationClient.verifyEmail({ token });
+      else await verificationClient.requestVerification({ email: String(new FormData(event.currentTarget).get('email') ?? '') });
       setComplete(true);
       if (token) window.history.replaceState(null, '', '/verify-email');
     } catch (err) { setError(err instanceof Error ? err.message : 'Verification is unavailable. Try again.'); }

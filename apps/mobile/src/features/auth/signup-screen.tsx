@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { identityClient } from './grpc';
 
 export function SignupScreen() {
   const [displayName, setDisplayName] = useState('');
@@ -21,11 +22,7 @@ export function SignupScreen() {
     if (!regionId) { setError('Registration is unavailable. Contact the administrator.'); return; }
     setPending(true);
     try {
-      const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'}/auth/register`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName, email, dateOfBirth, password, regionId }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Unable to create your account. Try again.');
+      await identityClient.registerUser({ displayName, email, dateOfBirth, password, regionId });
       setPassword('');
       setCreated(true);
     } catch (err) {

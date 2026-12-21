@@ -8,6 +8,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@circleup/generated": "workspace:*",
+    "@connectrpc/connect": "^2.4.2",
+    "@connectrpc/connect-web": "^2.4.2",
     "expo": "~54.0.0",
     "expo-secure-store": "~15.0.8",
     "react": "19.1.0",

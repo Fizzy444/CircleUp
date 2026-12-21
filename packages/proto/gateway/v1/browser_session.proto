@@ -1,0 +1,14 @@
+syntax = "proto3";
+package gateway.v1;
+
+service BrowserSessionService {
+  rpc SignIn(SignInRequest) returns (SignInResponse);
+  rpc Renew(RenewRequest) returns (RenewResponse);
+}
+message SignInRequest {
+  string email = 1;
+  string password = 2;
+}
+message SignInResponse { bool signed_in = 1; }
+message RenewRequest {}
+message RenewResponse { bool signed_in = 1; }

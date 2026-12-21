@@ -13,4 +13,3 @@ export * as Calls from './grpc/calls/v1/calls';
 export * as Expenses from './grpc/expenses/v1/expenses';
 export * as Media from './grpc/media/v1/media';
 export * as Events from './grpc/events/v1/events';
-export type { paths, components, operations } from './rest';
