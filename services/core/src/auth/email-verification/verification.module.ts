@@ -10,6 +10,6 @@ const protoRoot = resolve(__dirname, '../../../../../packages/proto');
   imports: [ClientsModule.register([{ name: VERIFICATION_EMAIL_GRPC, transport: Transport.GRPC, options: {
     url: process.env.NOTIFICATIONS_GRPC_ADDRESS ?? 'localhost:50053', package: 'notifications.v1', protoPath: resolve(protoRoot, 'notifications/v1/verification_email.proto'),
   } }])],
-  controllers: [VerificationController], providers: [PrismaClient, VerificationService],
+  controllers: [VerificationController], providers: [PrismaClient, VerificationService], exports: [VerificationService],
 })
 export class VerificationModule {}

@@ -30,7 +30,10 @@ export function SignupForm({ regionId }: { regionId: string }) {
     <section className={styles.panel} aria-labelledby="signup-title">
       <a href="/" className={styles.brand}>CircleUp</a>
       <h1 id="signup-title">{created ? 'Account created' : 'Create your account'}</h1>
-      {created ? <p role="status">Your account is pending email verification.</p> : <>
+      {created ? <>
+        <p role="status">Your account is pending email verification. Check your inbox for the verification link.</p>
+        <p><a href="/verify-email">Request another verification link</a></p>
+      </> : <>
         <p>Join your circles and stay connected.</p>
         <form onSubmit={submit} className={styles.form}>
           <label>Display name<input name="displayName" autoComplete="nickname" required maxLength={80} /></label>
