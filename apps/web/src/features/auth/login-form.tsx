@@ -2,6 +2,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Code, ConnectError } from '@connectrpc/connect';
 import { browserSessionClient } from './grpc';
+import { AuthLayout } from './auth-layout';
+import styles from './signup-form.module.css';
+import { MemberWorkspace } from '../../components/member-workspace';
 
 let renewal: Promise<boolean> | undefined;
 function renewSession(): Promise<boolean> {
@@ -18,11 +21,13 @@ function renewSession(): Promise<boolean> {
 
 export function LoginForm() {
   const [pending, setPending] = useState(true);
+  const [restoring, setRestoring] = useState(true);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState(false);
+  const [email, setEmail] = useState('');
   useEffect(() => {
     let mounted = true;
-    renewSession().then(active => { if (mounted) setSignedIn(active); }).catch(error => { if (mounted) setError(error instanceof Error ? error.message : 'Unable to restore your session.'); }).finally(() => { if (mounted) setPending(false); });
+    renewSession().then(active => { if (mounted) setSignedIn(active); }).catch(error => { if (mounted) setError(error instanceof Error ? error.message : 'Unable to restore your session.'); }).finally(() => { if (mounted) { setPending(false); setRestoring(false); } });
     return () => { mounted = false; };
   }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -32,22 +37,23 @@ export function LoginForm() {
     const form = event.currentTarget;
     try {
       const data = new FormData(form);
-      await browserSessionClient.signIn({ email: String(data.get('email') ?? ''), password: String(data.get('password') ?? '') });
+      const address = String(data.get('email') ?? '');
+      await browserSessionClient.signIn({ email: address, password: String(data.get('password') ?? '') });
+      setEmail(address);
       form.reset(); setSignedIn(true);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }
+    } catch (err) { setError(err instanceof ConnectError ? err.rawMessage : err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }
     finally { setPending(false); }
   }
-  const field = { boxSizing: 'border-box' as const, minWidth: 0, width: '100%', minHeight: 48, padding: 12, border: '1px solid #9caea3', borderRadius: 8, fontSize: 16 };
-  return <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: '24px 16px', boxSizing: 'border-box', background: '#f4f7f5', color: '#172b22', fontFamily: 'Arial, sans-serif' }}>
-    <section style={{ width: 'min(100%, 460px)', boxSizing: 'border-box', padding: 32, borderRadius: 20, background: '#fff', border: '1px solid #d7e1da' }}>
-      <a href="/" style={{ color: '#17603e', fontWeight: 700, fontSize: 20 }}>CircleUp</a>
-      <h1 style={{ margin: '24px 0 12px', fontSize: 28 }}>{signedIn ? 'Signed in' : 'Sign in to CircleUp'}</h1>
-      {signedIn ? <p role="status" style={{ lineHeight: 1.5 }}>Your session is active.</p> : <form onSubmit={submit} style={{ display: 'grid', gap: 16 }}>
-        <label style={{ display: 'grid', gap: 8, fontWeight: 600 }}>Email address<input type="email" name="email" autoComplete="email" required maxLength={254} style={field} /></label>
-        <label style={{ display: 'grid', gap: 8, fontWeight: 600 }}>Password<input type="password" name="password" autoComplete="current-password" required maxLength={256} style={field} /></label>
-        {error && <p role="alert" style={{ color: '#a01e28' }}>{error}</p>}
-        <button type="submit" disabled={pending} style={{ minHeight: 48, border: 0, borderRadius: 8, background: '#17603e', color: '#fff', font: 'inherit', fontWeight: 700 }}>{pending ? 'Signing in…' : 'Sign in'}</button>
-      </form>}
-    </section>
-  </main>;
+  if (signedIn) return <MemberWorkspace email={email} />;
+
+  return <AuthLayout title="Sign in to CircleUp">
+      <form onSubmit={submit} className={styles.form}>
+        <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+        <label>Password<input type="password" name="password" autoComplete="current-password" required maxLength={256} /></label>
+        {error && <p role="alert" className={styles.error}>{error}</p>}
+        <button className={styles.button} type="submit" disabled={pending}>{restoring ? 'Checking session…' : pending ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+      <p className={styles.footer}><a href="/sign-up">Create an account</a></p>
+      <p className={styles.footer}><a href="/verify-email">Verify your email</a></p>
+  </AuthLayout>;
 }
