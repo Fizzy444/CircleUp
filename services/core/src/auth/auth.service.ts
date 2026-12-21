@@ -1,8 +1,8 @@
 import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
-import { randomBytes, scrypt } from 'node:crypto';
 import { Prisma, PrismaClient } from '../../generated/prisma';
+import { hashPassword, isValidPassword } from './password';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +15,7 @@ function invalid(message: string): never {
 function parseRegistration(input: Record<string, unknown>) {
   const { email, password, dateOfBirth, regionId, organizationId, displayName } = input;
   if (typeof email !== 'string' || email.length > 254 || !emailPattern.test(email.trim())) invalid('Enter a valid email address.');
-  if (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 256) invalid('Password must contain at least 12 characters and at most 256 bytes.');
+  if (!isValidPassword(password)) invalid('Password must contain at least 12 characters and at most 256 bytes.');
   if (typeof dateOfBirth !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) invalid('Enter a valid birth date.');
   const birthDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
   if (!Number.isFinite(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== dateOfBirth || birthDate >= new Date()) invalid('Enter a valid birth date.');
@@ -23,16 +23,6 @@ function parseRegistration(input: Record<string, unknown>) {
   if (organizationId !== undefined && (typeof organizationId !== 'string' || !uuid.test(organizationId))) invalid('Invalid organization ID.');
   if (displayName !== undefined && (typeof displayName !== 'string' || !displayName.trim() || displayName.trim().length > 80)) invalid('Display name must contain 1–80 characters.');
   return { email: email.trim().toLowerCase(), password, birthDate, regionId: regionId.toLowerCase(), organizationId: organizationId?.toLowerCase(), displayName: displayName?.trim() ?? 'CircleUp user' };
-}
-
-function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16);
-  return new Promise((resolve, reject) => {
-    scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 }, (error, key) => {
-      if (error) reject(error);
-      else resolve(`scrypt$32768$8$3$${salt.toString('hex')}$${key.toString('hex')}`);
-    });
-  });
 }
 
 @Injectable()

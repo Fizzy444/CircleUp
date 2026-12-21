@@ -29,6 +29,8 @@ export const DEFAULT_PUBLIC_RPCS: ReadonlySet<string> = new Set([
   'identity.v1.IdentityService/RegisterUser',
   'identity.v1.EmailVerificationService/RequestVerification',
   'identity.v1.EmailVerificationService/VerifyEmail',
+  'identity.v1.EmailVerificationService/RequestPasswordReset',
+  'identity.v1.EmailVerificationService/ResetPassword',
   'identity.v1.LoginService/Login',
   'identity.v1.LoginService/RefreshSession',
   'identity.v1.LoginService/Logout',

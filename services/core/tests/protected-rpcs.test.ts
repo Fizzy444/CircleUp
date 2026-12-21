@@ -147,6 +147,8 @@ test('Core controller guard metadata protects all non-public RPCs and enforces r
     [AuthController, 'register'],
     [VerificationController, 'request'],
     [VerificationController, 'verify'],
+    [VerificationController, 'requestPasswordReset'],
+    [VerificationController, 'resetPassword'],
     [LoginController, 'login'],
     [LoginController, 'refresh'],
     [LoginController, 'logout'],
