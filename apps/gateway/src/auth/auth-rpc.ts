@@ -23,9 +23,15 @@ type Options = { deadline: Date };
 type Rpc<I, O> = (input: I, metadata: Metadata, options: Options) => Observable<O>;
 type Tokens = { accessToken: string; refreshToken: string; expiresIn: number; refreshExpiresIn?: number };
 type Credentials = { email: string; password: string };
+type RawTimestamp = { seconds?: string | number; nanos?: number };
 interface IdentityClient {
   registerUser: Rpc<{ email: string; password: string; dateOfBirth: string; regionId: string; organizationId?: string; displayName?: string }, { userId: string; displayName: string; accountStatus: string }>;
   getUser: Rpc<{ userId: string }, { userId: string; displayName: string; accountStatus: string }>;
+  getMe: Rpc<object, { userId: string; email: string; displayName: string; avatarKey?: string; accountStatus: string; accountRole: string; dateOfBirth: string; regionId?: string; organizationId?: string; createdAt?: RawTimestamp }>;
+  updateProfile: Rpc<{ displayName?: string; avatarKey?: string; clearAvatar?: boolean }, { userId: string; displayName: string; avatarKey?: string; updatedAt?: RawTimestamp }>;
+}
+function toProtoTimestamp(ts?: RawTimestamp) {
+  return ts ? { seconds: BigInt(ts.seconds ?? 0), nanos: Number(ts.nanos ?? 0) } : undefined;
 }
 interface LoginClient {
   login: Rpc<Credentials, Tokens>;
@@ -88,6 +94,14 @@ export function createAuthRoutes(core: ClientGrpc, allowedOrigins: Set<string>) 
     router.service(IdentityService, {
       registerUser: (request, ctx) => relay({ email: request.email, password: request.password, dateOfBirth: request.dateOfBirth, regionId: request.regionId, organizationId: request.organizationId, displayName: request.displayName }, ctx, identity.registerUser),
       getUser: (request, ctx) => relay({ userId: request.userId }, ctx, identity.getUser),
+      getMe: async (_, ctx) => {
+        const me = await relay({}, ctx, identity.getMe);
+        return { ...me, createdAt: toProtoTimestamp(me.createdAt) };
+      },
+      updateProfile: async (request, ctx) => {
+        const updated = await relay({ displayName: request.displayName, avatarKey: request.avatarKey, clearAvatar: request.clearAvatar }, ctx, identity.updateProfile);
+        return { ...updated, updatedAt: toProtoTimestamp(updated.updatedAt) };
+      },
     });
     router.service(EmailVerificationService, {
       requestVerification: (request, ctx) => relay({ email: request.email }, ctx, verification.requestVerification),
