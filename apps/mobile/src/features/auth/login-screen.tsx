@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { restoreSession, saveSession } from './session';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -8,19 +8,33 @@ export function LoginScreen() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState(false);
+  const busy = useRef(false);
+  useEffect(() => {
+    let mounted = true;
+    const restore = async (initial = false) => {
+      if (busy.current && !initial) return;
+      busy.current = true;
+      setPending(true);
+      try { const session = await restoreSession(); if (mounted) { setSignedIn(Boolean(session)); setError(''); } }
+      catch { if (mounted) { setSignedIn(false); setError('Unable to restore your session. Sign in again.'); } }
+      finally { busy.current = false; if (mounted) setPending(false); }
+    };
+    void restore(true);
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') void restore(); });
+    return () => { mounted = false; listener.remove(); };
+  }, []);
   async function submit() {
-    if (pending) return;
+    if (busy.current) return;
     if (!email.trim() || !password) { setError('Enter your email and password.'); return; }
-    setPending(true); setError('');
+    busy.current = true; setPending(true); setError('');
     try {
       const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1'}/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Unable to sign in. Try again.');
-      if (typeof result.accessToken !== 'string' || typeof result.refreshToken !== 'string' || !Number.isInteger(result.expiresIn)) throw new Error('Invalid login response. Try again.');
-      await SecureStore.setItemAsync('circleup.session', JSON.stringify({ accessToken: result.accessToken, refreshToken: result.refreshToken, expiresAt: Date.now() + result.expiresIn * 1000 }));
+      await saveSession(result);
       setPassword(''); setSignedIn(true);
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }
-    finally { setPending(false); }
+    finally { busy.current = false; setPending(false); }
   }
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.panel}>

@@ -1,10 +1,31 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
-export function LoginForm() {
-  const [pending, setPending] = useState(false);
+let renewal: Promise<boolean> | undefined;
+function renewSession(): Promise<boolean> {
+  if (!renewal) {
+    const refresh = async () => {
+      const response = await fetch('/api/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (response.status === 401) return false;
+      if (!response.ok) throw new Error('Unable to restore your session. Sign in again.');
+      return true;
+    };
+    const run = async () => navigator.locks ? await navigator.locks.request('circleup-session-renewal', refresh) : await refresh();
+    renewal = run().finally(() => { renewal = undefined; });
+  }
+  return renewal;
+}
+
+export function LoginForm({ restoreSession = false }: { restoreSession?: boolean }) {
+  const [pending, setPending] = useState(restoreSession);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!restoreSession) return;
+    let mounted = true;
+    renewSession().then(active => { if (mounted) setSignedIn(active); }).catch(error => { if (mounted) setError(error instanceof Error ? error.message : 'Unable to restore your session.'); }).finally(() => { if (mounted) setPending(false); });
+    return () => { mounted = false; };
+  }, [restoreSession]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;

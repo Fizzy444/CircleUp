@@ -1248,7 +1248,7 @@
         "tags": [
           "auth"
         ],
-        "description": "Planned contract only.",
+        "description": "Rotate a valid refresh token and issue a new access token. Reuse of a consumed refresh token revokes its session.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1261,17 +1261,27 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Session renewed",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenResponse"
+                  "$ref": "#/components/schemas/RefreshResponse"
                 }
               }
             }
           },
           "default": {
             "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Expired, invalid or revoked session",
             "content": {
               "application/json": {
                 "schema": {
@@ -2446,9 +2456,12 @@
         "properties": {
           "refreshToken": {
             "type": "string",
-            "writeOnly": true
+            "writeOnly": true,
+            "minLength": 43,
+            "maxLength": 43
           }
-        }
+        },
+        "additionalProperties": false
       },
       "TokenResponse": {
         "type": "object",
@@ -2660,6 +2673,26 @@
             ]
           }
         }
+      },
+      "RefreshResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TokenResponse"
+          },
+          {
+            "type": "object",
+            "required": [
+              "refreshExpiresIn"
+            ],
+            "properties": {
+              "refreshExpiresIn": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Seconds remaining in the original session lifetime."
+              }
+            }
+          }
+        ]
       }
     }
   }
