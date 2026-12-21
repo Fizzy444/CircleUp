@@ -23,7 +23,10 @@ type Options = { deadline: Date };
 type Rpc<I, O> = (input: I, metadata: Metadata, options: Options) => Observable<O>;
 type Tokens = { accessToken: string; refreshToken: string; expiresIn: number; refreshExpiresIn?: number };
 type Credentials = { email: string; password: string };
-interface IdentityClient { registerUser: Rpc<{ email: string; password: string; dateOfBirth: string; regionId: string; organizationId?: string; displayName?: string }, { userId: string; displayName: string; accountStatus: string }> }
+interface IdentityClient {
+  registerUser: Rpc<{ email: string; password: string; dateOfBirth: string; regionId: string; organizationId?: string; displayName?: string }, { userId: string; displayName: string; accountStatus: string }>;
+  getUser: Rpc<{ userId: string }, { userId: string; displayName: string; accountStatus: string }>;
+}
 interface LoginClient { login: Rpc<Credentials, Tokens>; refreshSession: Rpc<{ refreshToken: string }, Tokens> }
 interface VerificationClient { requestVerification: Rpc<{ email: string }, { accepted: boolean }>; verifyEmail: Rpc<{ token: string }, { userId: string; accountStatus: string }> }
 interface HealthClient { check: Rpc<object, { service: string; status: number }> }
@@ -78,7 +81,10 @@ export function createAuthRoutes(core: ClientGrpc, allowedOrigins: Set<string>) 
       const result = await relay({}, ctx, health.check, 3000);
       return { service: result.service, status: result.status as ServingStatus };
     } });
-    router.service(IdentityService, { registerUser: (request, ctx) => relay({ email: request.email, password: request.password, dateOfBirth: request.dateOfBirth, regionId: request.regionId, organizationId: request.organizationId, displayName: request.displayName }, ctx, identity.registerUser) });
+    router.service(IdentityService, {
+      registerUser: (request, ctx) => relay({ email: request.email, password: request.password, dateOfBirth: request.dateOfBirth, regionId: request.regionId, organizationId: request.organizationId, displayName: request.displayName }, ctx, identity.registerUser),
+      getUser: (request, ctx) => relay({ userId: request.userId }, ctx, identity.getUser),
+    });
     router.service(EmailVerificationService, {
       requestVerification: (request, ctx) => relay({ email: request.email }, ctx, verification.requestVerification),
       verifyEmail: (request, ctx) => relay({ token: request.token }, ctx, verification.verifyEmail),
