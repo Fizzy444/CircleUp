@@ -18,11 +18,89 @@ import {
   type ServiceError,
   type UntypedServiceImplementation,
 } from "@grpc/grpc-js";
+import { PageInfo, PageRequest } from "../../common/v1/common";
 import { Timestamp } from "../../google/protobuf/timestamp";
 
 export const protobufPackage = "location.v1";
 
 export const protobufFileName = "location/v1/location.proto";
+
+export enum SharingStatus {
+  SHARING_STATUS_UNSPECIFIED = 0,
+  SHARING_STATUS_ACTIVE = 1,
+  SHARING_STATUS_STOPPED = 2,
+  SHARING_STATUS_EXPIRED = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function sharingStatusFromJSON(object: any): SharingStatus {
+  switch (object) {
+    case 0:
+    case "SHARING_STATUS_UNSPECIFIED":
+      return SharingStatus.SHARING_STATUS_UNSPECIFIED;
+    case 1:
+    case "SHARING_STATUS_ACTIVE":
+      return SharingStatus.SHARING_STATUS_ACTIVE;
+    case 2:
+    case "SHARING_STATUS_STOPPED":
+      return SharingStatus.SHARING_STATUS_STOPPED;
+    case 3:
+    case "SHARING_STATUS_EXPIRED":
+      return SharingStatus.SHARING_STATUS_EXPIRED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return SharingStatus.UNRECOGNIZED;
+  }
+}
+
+export function sharingStatusToJSON(object: SharingStatus): string {
+  switch (object) {
+    case SharingStatus.SHARING_STATUS_UNSPECIFIED:
+      return "SHARING_STATUS_UNSPECIFIED";
+    case SharingStatus.SHARING_STATUS_ACTIVE:
+      return "SHARING_STATUS_ACTIVE";
+    case SharingStatus.SHARING_STATUS_STOPPED:
+      return "SHARING_STATUS_STOPPED";
+    case SharingStatus.SHARING_STATUS_EXPIRED:
+      return "SHARING_STATUS_EXPIRED";
+    case SharingStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export interface SharingSession {
+  sessionId: string;
+  groupId: string;
+  userId: string;
+  status: SharingStatus;
+  expiresAt?: Date | undefined;
+  createdAt?: Date | undefined;
+  updatedAt?: Date | undefined;
+}
+
+export interface VisibleLocation {
+  sessionId: string;
+  groupId: string;
+  userId: string;
+  latitude: number;
+  longitude: number;
+  updatedAt?: Date | undefined;
+  expiresAt?: Date | undefined;
+  stale: boolean;
+}
+
+export interface MapPin {
+  pinId: string;
+  groupId: string;
+  creatorId: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  expiresAt?: Date | undefined;
+  createdAt?: Date | undefined;
+}
 
 export interface StartSharingRequest {
   groupId: string;
@@ -31,6 +109,8 @@ export interface StartSharingRequest {
 
 export interface StartSharingResponse {
   sessionId: string;
+  expiresAt?: Date | undefined;
+  status: SharingStatus;
 }
 
 export interface StopSharingRequest {
@@ -39,6 +119,8 @@ export interface StopSharingRequest {
 
 export interface StopSharingResponse {
   sessionId: string;
+  status: SharingStatus;
+  stoppedAt?: Date | undefined;
 }
 
 export interface UpdateLocationRequest {
@@ -49,6 +131,7 @@ export interface UpdateLocationRequest {
 
 export interface UpdateLocationResponse {
   updatedAt?: Date | undefined;
+  stale: boolean;
 }
 
 export interface CreateMapPinRequest {
@@ -56,11 +139,668 @@ export interface CreateMapPinRequest {
   latitude: number;
   longitude: number;
   expiresAt?: Date | undefined;
+  label: string;
 }
 
 export interface CreateMapPinResponse {
   pinId: string;
+  expiresAt?: Date | undefined;
+  createdAt?: Date | undefined;
 }
+
+export interface ListVisibleLocationsRequest {
+  groupId: string;
+  includePins?: boolean | undefined;
+}
+
+export interface ListVisibleLocationsResponse {
+  locations: VisibleLocation[];
+  pins: MapPin[];
+  serverTime?: Date | undefined;
+}
+
+export interface GetActiveSharingSessionRequest {
+  groupId: string;
+}
+
+export interface GetActiveSharingSessionResponse {
+  session?: SharingSession | undefined;
+}
+
+export interface ListMapPinsRequest {
+  groupId: string;
+  page?: PageRequest | undefined;
+}
+
+export interface ListMapPinsResponse {
+  pins: MapPin[];
+  page?: PageInfo | undefined;
+}
+
+export interface DeleteMapPinRequest {
+  pinId: string;
+}
+
+export interface DeleteMapPinResponse {
+  pinId: string;
+}
+
+function createBaseSharingSession(): SharingSession {
+  return {
+    sessionId: "",
+    groupId: "",
+    userId: "",
+    status: 0,
+    expiresAt: undefined,
+    createdAt: undefined,
+    updatedAt: undefined,
+  };
+}
+
+export const SharingSession: MessageFns<SharingSession> = {
+  encode(message: SharingSession, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    if (message.groupId !== "") {
+      writer.uint32(18).string(message.groupId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(26).string(message.userId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(32).int32(message.status);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(42).fork()).join();
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(50).fork()).join();
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(58).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SharingSession {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSharingSession();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sessionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SharingSession {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      status: isSet(object.status) ? sharingStatusFromJSON(object.status) : 0,
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: SharingSession): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.status !== 0) {
+      obj.status = sharingStatusToJSON(message.status);
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SharingSession>, I>>(base?: I): SharingSession {
+    return SharingSession.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SharingSession>, I>>(object: I): SharingSession {
+    const message = createBaseSharingSession();
+    message.sessionId = object.sessionId ?? "";
+    message.groupId = object.groupId ?? "";
+    message.userId = object.userId ?? "";
+    message.status = object.status ?? 0;
+    message.expiresAt = object.expiresAt ?? undefined;
+    message.createdAt = object.createdAt ?? undefined;
+    message.updatedAt = object.updatedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseVisibleLocation(): VisibleLocation {
+  return {
+    sessionId: "",
+    groupId: "",
+    userId: "",
+    latitude: 0,
+    longitude: 0,
+    updatedAt: undefined,
+    expiresAt: undefined,
+    stale: false,
+  };
+}
+
+export const VisibleLocation: MessageFns<VisibleLocation> = {
+  encode(message: VisibleLocation, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sessionId !== "") {
+      writer.uint32(10).string(message.sessionId);
+    }
+    if (message.groupId !== "") {
+      writer.uint32(18).string(message.groupId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(26).string(message.userId);
+    }
+    if (message.latitude !== 0) {
+      writer.uint32(33).double(message.latitude);
+    }
+    if (message.longitude !== 0) {
+      writer.uint32(41).double(message.longitude);
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(50).fork()).join();
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(58).fork()).join();
+    }
+    if (message.stale !== false) {
+      writer.uint32(64).bool(message.stale);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): VisibleLocation {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseVisibleLocation();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.sessionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 33) {
+              break;
+            }
+
+            message.latitude = reader.double();
+            continue;
+          }
+          case 5: {
+            if (tag !== 41) {
+              break;
+            }
+
+            message.longitude = reader.double();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.stale = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): VisibleLocation {
+    return {
+      sessionId: isSet(object.sessionId)
+        ? globalThis.String(object.sessionId)
+        : isSet(object.session_id)
+        ? globalThis.String(object.session_id)
+        : "",
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      latitude: isSet(object.latitude) ? globalThis.Number(object.latitude) : 0,
+      longitude: isSet(object.longitude) ? globalThis.Number(object.longitude) : 0,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+      stale: isSet(object.stale) ? globalThis.Boolean(object.stale) : false,
+    };
+  },
+
+  toJSON(message: VisibleLocation): unknown {
+    const obj: any = {};
+    if (message.sessionId !== "") {
+      obj.sessionId = message.sessionId;
+    }
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.latitude !== 0) {
+      obj.latitude = floatToJson(message.latitude);
+    }
+    if (message.longitude !== 0) {
+      obj.longitude = floatToJson(message.longitude);
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    if (message.stale !== false) {
+      obj.stale = message.stale;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VisibleLocation>, I>>(base?: I): VisibleLocation {
+    return VisibleLocation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VisibleLocation>, I>>(object: I): VisibleLocation {
+    const message = createBaseVisibleLocation();
+    message.sessionId = object.sessionId ?? "";
+    message.groupId = object.groupId ?? "";
+    message.userId = object.userId ?? "";
+    message.latitude = object.latitude ?? 0;
+    message.longitude = object.longitude ?? 0;
+    message.updatedAt = object.updatedAt ?? undefined;
+    message.expiresAt = object.expiresAt ?? undefined;
+    message.stale = object.stale ?? false;
+    return message;
+  },
+};
+
+function createBaseMapPin(): MapPin {
+  return {
+    pinId: "",
+    groupId: "",
+    creatorId: "",
+    label: "",
+    latitude: 0,
+    longitude: 0,
+    expiresAt: undefined,
+    createdAt: undefined,
+  };
+}
+
+export const MapPin: MessageFns<MapPin> = {
+  encode(message: MapPin, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pinId !== "") {
+      writer.uint32(10).string(message.pinId);
+    }
+    if (message.groupId !== "") {
+      writer.uint32(18).string(message.groupId);
+    }
+    if (message.creatorId !== "") {
+      writer.uint32(26).string(message.creatorId);
+    }
+    if (message.label !== "") {
+      writer.uint32(34).string(message.label);
+    }
+    if (message.latitude !== 0) {
+      writer.uint32(41).double(message.latitude);
+    }
+    if (message.longitude !== 0) {
+      writer.uint32(49).double(message.longitude);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(58).fork()).join();
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(66).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MapPin {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseMapPin();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pinId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.creatorId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 41) {
+              break;
+            }
+
+            message.latitude = reader.double();
+            continue;
+          }
+          case 6: {
+            if (tag !== 49) {
+              break;
+            }
+
+            message.longitude = reader.double();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): MapPin {
+    return {
+      pinId: isSet(object.pinId)
+        ? globalThis.String(object.pinId)
+        : isSet(object.pin_id)
+        ? globalThis.String(object.pin_id)
+        : "",
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      creatorId: isSet(object.creatorId)
+        ? globalThis.String(object.creatorId)
+        : isSet(object.creator_id)
+        ? globalThis.String(object.creator_id)
+        : "",
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
+      latitude: isSet(object.latitude) ? globalThis.Number(object.latitude) : 0,
+      longitude: isSet(object.longitude) ? globalThis.Number(object.longitude) : 0,
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: MapPin): unknown {
+    const obj: any = {};
+    if (message.pinId !== "") {
+      obj.pinId = message.pinId;
+    }
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.creatorId !== "") {
+      obj.creatorId = message.creatorId;
+    }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
+    if (message.latitude !== 0) {
+      obj.latitude = floatToJson(message.latitude);
+    }
+    if (message.longitude !== 0) {
+      obj.longitude = floatToJson(message.longitude);
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MapPin>, I>>(base?: I): MapPin {
+    return MapPin.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MapPin>, I>>(object: I): MapPin {
+    const message = createBaseMapPin();
+    message.pinId = object.pinId ?? "";
+    message.groupId = object.groupId ?? "";
+    message.creatorId = object.creatorId ?? "";
+    message.label = object.label ?? "";
+    message.latitude = object.latitude ?? 0;
+    message.longitude = object.longitude ?? 0;
+    message.expiresAt = object.expiresAt ?? undefined;
+    message.createdAt = object.createdAt ?? undefined;
+    return message;
+  },
+};
 
 function createBaseStartSharingRequest(): StartSharingRequest {
   return { groupId: "", expiresAt: undefined };
@@ -156,13 +896,19 @@ export const StartSharingRequest: MessageFns<StartSharingRequest> = {
 };
 
 function createBaseStartSharingResponse(): StartSharingResponse {
-  return { sessionId: "" };
+  return { sessionId: "", expiresAt: undefined, status: 0 };
 }
 
 export const StartSharingResponse: MessageFns<StartSharingResponse> = {
   encode(message: StartSharingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.sessionId !== "") {
       writer.uint32(10).string(message.sessionId);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(18).fork()).join();
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
     }
     return writer;
   },
@@ -188,6 +934,22 @@ export const StartSharingResponse: MessageFns<StartSharingResponse> = {
             message.sessionId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -207,6 +969,12 @@ export const StartSharingResponse: MessageFns<StartSharingResponse> = {
         : isSet(object.session_id)
         ? globalThis.String(object.session_id)
         : "",
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+      status: isSet(object.status) ? sharingStatusFromJSON(object.status) : 0,
     };
   },
 
@@ -214,6 +982,12 @@ export const StartSharingResponse: MessageFns<StartSharingResponse> = {
     const obj: any = {};
     if (message.sessionId !== "") {
       obj.sessionId = message.sessionId;
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    if (message.status !== 0) {
+      obj.status = sharingStatusToJSON(message.status);
     }
     return obj;
   },
@@ -224,6 +998,8 @@ export const StartSharingResponse: MessageFns<StartSharingResponse> = {
   fromPartial<I extends Exact<DeepPartial<StartSharingResponse>, I>>(object: I): StartSharingResponse {
     const message = createBaseStartSharingResponse();
     message.sessionId = object.sessionId ?? "";
+    message.expiresAt = object.expiresAt ?? undefined;
+    message.status = object.status ?? 0;
     return message;
   },
 };
@@ -302,13 +1078,19 @@ export const StopSharingRequest: MessageFns<StopSharingRequest> = {
 };
 
 function createBaseStopSharingResponse(): StopSharingResponse {
-  return { sessionId: "" };
+  return { sessionId: "", status: 0, stoppedAt: undefined };
 }
 
 export const StopSharingResponse: MessageFns<StopSharingResponse> = {
   encode(message: StopSharingResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.sessionId !== "") {
       writer.uint32(10).string(message.sessionId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    if (message.stoppedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.stoppedAt), writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -334,6 +1116,22 @@ export const StopSharingResponse: MessageFns<StopSharingResponse> = {
             message.sessionId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.stoppedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -353,6 +1151,12 @@ export const StopSharingResponse: MessageFns<StopSharingResponse> = {
         : isSet(object.session_id)
         ? globalThis.String(object.session_id)
         : "",
+      status: isSet(object.status) ? sharingStatusFromJSON(object.status) : 0,
+      stoppedAt: isSet(object.stoppedAt)
+        ? fromJsonTimestamp(object.stoppedAt)
+        : isSet(object.stopped_at)
+        ? fromJsonTimestamp(object.stopped_at)
+        : undefined,
     };
   },
 
@@ -360,6 +1164,12 @@ export const StopSharingResponse: MessageFns<StopSharingResponse> = {
     const obj: any = {};
     if (message.sessionId !== "") {
       obj.sessionId = message.sessionId;
+    }
+    if (message.status !== 0) {
+      obj.status = sharingStatusToJSON(message.status);
+    }
+    if (message.stoppedAt !== undefined) {
+      obj.stoppedAt = message.stoppedAt.toISOString();
     }
     return obj;
   },
@@ -370,6 +1180,8 @@ export const StopSharingResponse: MessageFns<StopSharingResponse> = {
   fromPartial<I extends Exact<DeepPartial<StopSharingResponse>, I>>(object: I): StopSharingResponse {
     const message = createBaseStopSharingResponse();
     message.sessionId = object.sessionId ?? "";
+    message.status = object.status ?? 0;
+    message.stoppedAt = object.stoppedAt ?? undefined;
     return message;
   },
 };
@@ -480,13 +1292,16 @@ export const UpdateLocationRequest: MessageFns<UpdateLocationRequest> = {
 };
 
 function createBaseUpdateLocationResponse(): UpdateLocationResponse {
-  return { updatedAt: undefined };
+  return { updatedAt: undefined, stale: false };
 }
 
 export const UpdateLocationResponse: MessageFns<UpdateLocationResponse> = {
   encode(message: UpdateLocationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.updatedAt !== undefined) {
       Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(10).fork()).join();
+    }
+    if (message.stale !== false) {
+      writer.uint32(16).bool(message.stale);
     }
     return writer;
   },
@@ -512,6 +1327,14 @@ export const UpdateLocationResponse: MessageFns<UpdateLocationResponse> = {
             message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.stale = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -531,6 +1354,7 @@ export const UpdateLocationResponse: MessageFns<UpdateLocationResponse> = {
         : isSet(object.updated_at)
         ? fromJsonTimestamp(object.updated_at)
         : undefined,
+      stale: isSet(object.stale) ? globalThis.Boolean(object.stale) : false,
     };
   },
 
@@ -538,6 +1362,9 @@ export const UpdateLocationResponse: MessageFns<UpdateLocationResponse> = {
     const obj: any = {};
     if (message.updatedAt !== undefined) {
       obj.updatedAt = message.updatedAt.toISOString();
+    }
+    if (message.stale !== false) {
+      obj.stale = message.stale;
     }
     return obj;
   },
@@ -548,12 +1375,13 @@ export const UpdateLocationResponse: MessageFns<UpdateLocationResponse> = {
   fromPartial<I extends Exact<DeepPartial<UpdateLocationResponse>, I>>(object: I): UpdateLocationResponse {
     const message = createBaseUpdateLocationResponse();
     message.updatedAt = object.updatedAt ?? undefined;
+    message.stale = object.stale ?? false;
     return message;
   },
 };
 
 function createBaseCreateMapPinRequest(): CreateMapPinRequest {
-  return { groupId: "", latitude: 0, longitude: 0, expiresAt: undefined };
+  return { groupId: "", latitude: 0, longitude: 0, expiresAt: undefined, label: "" };
 }
 
 export const CreateMapPinRequest: MessageFns<CreateMapPinRequest> = {
@@ -569,6 +1397,9 @@ export const CreateMapPinRequest: MessageFns<CreateMapPinRequest> = {
     }
     if (message.expiresAt !== undefined) {
       Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(34).fork()).join();
+    }
+    if (message.label !== "") {
+      writer.uint32(42).string(message.label);
     }
     return writer;
   },
@@ -618,6 +1449,14 @@ export const CreateMapPinRequest: MessageFns<CreateMapPinRequest> = {
             message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
             continue;
           }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.label = reader.string();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -644,6 +1483,7 @@ export const CreateMapPinRequest: MessageFns<CreateMapPinRequest> = {
         : isSet(object.expires_at)
         ? fromJsonTimestamp(object.expires_at)
         : undefined,
+      label: isSet(object.label) ? globalThis.String(object.label) : "",
     };
   },
 
@@ -661,6 +1501,9 @@ export const CreateMapPinRequest: MessageFns<CreateMapPinRequest> = {
     if (message.expiresAt !== undefined) {
       obj.expiresAt = message.expiresAt.toISOString();
     }
+    if (message.label !== "") {
+      obj.label = message.label;
+    }
     return obj;
   },
 
@@ -673,18 +1516,25 @@ export const CreateMapPinRequest: MessageFns<CreateMapPinRequest> = {
     message.latitude = object.latitude ?? 0;
     message.longitude = object.longitude ?? 0;
     message.expiresAt = object.expiresAt ?? undefined;
+    message.label = object.label ?? "";
     return message;
   },
 };
 
 function createBaseCreateMapPinResponse(): CreateMapPinResponse {
-  return { pinId: "" };
+  return { pinId: "", expiresAt: undefined, createdAt: undefined };
 }
 
 export const CreateMapPinResponse: MessageFns<CreateMapPinResponse> = {
   encode(message: CreateMapPinResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.pinId !== "") {
       writer.uint32(10).string(message.pinId);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(18).fork()).join();
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -710,6 +1560,22 @@ export const CreateMapPinResponse: MessageFns<CreateMapPinResponse> = {
             message.pinId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -729,6 +1595,16 @@ export const CreateMapPinResponse: MessageFns<CreateMapPinResponse> = {
         : isSet(object.pin_id)
         ? globalThis.String(object.pin_id)
         : "",
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
     };
   },
 
@@ -736,6 +1612,12 @@ export const CreateMapPinResponse: MessageFns<CreateMapPinResponse> = {
     const obj: any = {};
     if (message.pinId !== "") {
       obj.pinId = message.pinId;
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
     }
     return obj;
   },
@@ -745,6 +1627,676 @@ export const CreateMapPinResponse: MessageFns<CreateMapPinResponse> = {
   },
   fromPartial<I extends Exact<DeepPartial<CreateMapPinResponse>, I>>(object: I): CreateMapPinResponse {
     const message = createBaseCreateMapPinResponse();
+    message.pinId = object.pinId ?? "";
+    message.expiresAt = object.expiresAt ?? undefined;
+    message.createdAt = object.createdAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListVisibleLocationsRequest(): ListVisibleLocationsRequest {
+  return { groupId: "", includePins: undefined };
+}
+
+export const ListVisibleLocationsRequest: MessageFns<ListVisibleLocationsRequest> = {
+  encode(message: ListVisibleLocationsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.includePins !== undefined) {
+      writer.uint32(16).bool(message.includePins);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListVisibleLocationsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListVisibleLocationsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.includePins = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListVisibleLocationsRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      includePins: isSet(object.includePins)
+        ? globalThis.Boolean(object.includePins)
+        : isSet(object.include_pins)
+        ? globalThis.Boolean(object.include_pins)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ListVisibleLocationsRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.includePins !== undefined) {
+      obj.includePins = message.includePins;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListVisibleLocationsRequest>, I>>(base?: I): ListVisibleLocationsRequest {
+    return ListVisibleLocationsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListVisibleLocationsRequest>, I>>(object: I): ListVisibleLocationsRequest {
+    const message = createBaseListVisibleLocationsRequest();
+    message.groupId = object.groupId ?? "";
+    message.includePins = object.includePins ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListVisibleLocationsResponse(): ListVisibleLocationsResponse {
+  return { locations: [], pins: [], serverTime: undefined };
+}
+
+export const ListVisibleLocationsResponse: MessageFns<ListVisibleLocationsResponse> = {
+  encode(message: ListVisibleLocationsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.locations) {
+      VisibleLocation.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.pins) {
+      MapPin.encode(v!, writer.uint32(18).fork()).join();
+    }
+    if (message.serverTime !== undefined) {
+      Timestamp.encode(toTimestamp(message.serverTime), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListVisibleLocationsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListVisibleLocationsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.locations.push(VisibleLocation.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.pins.push(MapPin.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.serverTime = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListVisibleLocationsResponse {
+    return {
+      locations: globalThis.Array.isArray(object?.locations)
+        ? object.locations.map((e: any) => VisibleLocation.fromJSON(e))
+        : [],
+      pins: globalThis.Array.isArray(object?.pins) ? object.pins.map((e: any) => MapPin.fromJSON(e)) : [],
+      serverTime: isSet(object.serverTime)
+        ? fromJsonTimestamp(object.serverTime)
+        : isSet(object.server_time)
+        ? fromJsonTimestamp(object.server_time)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ListVisibleLocationsResponse): unknown {
+    const obj: any = {};
+    if (message.locations?.length) {
+      obj.locations = message.locations.map((e) => VisibleLocation.toJSON(e));
+    }
+    if (message.pins?.length) {
+      obj.pins = message.pins.map((e) => MapPin.toJSON(e));
+    }
+    if (message.serverTime !== undefined) {
+      obj.serverTime = message.serverTime.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListVisibleLocationsResponse>, I>>(base?: I): ListVisibleLocationsResponse {
+    return ListVisibleLocationsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListVisibleLocationsResponse>, I>>(object: I): ListVisibleLocationsResponse {
+    const message = createBaseListVisibleLocationsResponse();
+    message.locations = object.locations?.map((e) => VisibleLocation.fromPartial(e)) || [];
+    message.pins = object.pins?.map((e) => MapPin.fromPartial(e)) || [];
+    message.serverTime = object.serverTime ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetActiveSharingSessionRequest(): GetActiveSharingSessionRequest {
+  return { groupId: "" };
+}
+
+export const GetActiveSharingSessionRequest: MessageFns<GetActiveSharingSessionRequest> = {
+  encode(message: GetActiveSharingSessionRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetActiveSharingSessionRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetActiveSharingSessionRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetActiveSharingSessionRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetActiveSharingSessionRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetActiveSharingSessionRequest>, I>>(base?: I): GetActiveSharingSessionRequest {
+    return GetActiveSharingSessionRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetActiveSharingSessionRequest>, I>>(
+    object: I,
+  ): GetActiveSharingSessionRequest {
+    const message = createBaseGetActiveSharingSessionRequest();
+    message.groupId = object.groupId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetActiveSharingSessionResponse(): GetActiveSharingSessionResponse {
+  return { session: undefined };
+}
+
+export const GetActiveSharingSessionResponse: MessageFns<GetActiveSharingSessionResponse> = {
+  encode(message: GetActiveSharingSessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.session !== undefined) {
+      SharingSession.encode(message.session, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetActiveSharingSessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetActiveSharingSessionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.session = SharingSession.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetActiveSharingSessionResponse {
+    return { session: isSet(object.session) ? SharingSession.fromJSON(object.session) : undefined };
+  },
+
+  toJSON(message: GetActiveSharingSessionResponse): unknown {
+    const obj: any = {};
+    if (message.session !== undefined) {
+      obj.session = SharingSession.toJSON(message.session);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetActiveSharingSessionResponse>, I>>(base?: I): GetActiveSharingSessionResponse {
+    return GetActiveSharingSessionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetActiveSharingSessionResponse>, I>>(
+    object: I,
+  ): GetActiveSharingSessionResponse {
+    const message = createBaseGetActiveSharingSessionResponse();
+    message.session = (object.session !== undefined && object.session !== null)
+      ? SharingSession.fromPartial(object.session)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListMapPinsRequest(): ListMapPinsRequest {
+  return { groupId: "", page: undefined };
+}
+
+export const ListMapPinsRequest: MessageFns<ListMapPinsRequest> = {
+  encode(message: ListMapPinsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.page !== undefined) {
+      PageRequest.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMapPinsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMapPinsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMapPinsRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      page: isSet(object.page) ? PageRequest.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListMapPinsRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.page !== undefined) {
+      obj.page = PageRequest.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMapPinsRequest>, I>>(base?: I): ListMapPinsRequest {
+    return ListMapPinsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMapPinsRequest>, I>>(object: I): ListMapPinsRequest {
+    const message = createBaseListMapPinsRequest();
+    message.groupId = object.groupId ?? "";
+    message.page = (object.page !== undefined && object.page !== null)
+      ? PageRequest.fromPartial(object.page)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListMapPinsResponse(): ListMapPinsResponse {
+  return { pins: [], page: undefined };
+}
+
+export const ListMapPinsResponse: MessageFns<ListMapPinsResponse> = {
+  encode(message: ListMapPinsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.pins) {
+      MapPin.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.page !== undefined) {
+      PageInfo.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMapPinsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMapPinsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pins.push(MapPin.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageInfo.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMapPinsResponse {
+    return {
+      pins: globalThis.Array.isArray(object?.pins) ? object.pins.map((e: any) => MapPin.fromJSON(e)) : [],
+      page: isSet(object.page) ? PageInfo.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListMapPinsResponse): unknown {
+    const obj: any = {};
+    if (message.pins?.length) {
+      obj.pins = message.pins.map((e) => MapPin.toJSON(e));
+    }
+    if (message.page !== undefined) {
+      obj.page = PageInfo.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMapPinsResponse>, I>>(base?: I): ListMapPinsResponse {
+    return ListMapPinsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMapPinsResponse>, I>>(object: I): ListMapPinsResponse {
+    const message = createBaseListMapPinsResponse();
+    message.pins = object.pins?.map((e) => MapPin.fromPartial(e)) || [];
+    message.page = (object.page !== undefined && object.page !== null) ? PageInfo.fromPartial(object.page) : undefined;
+    return message;
+  },
+};
+
+function createBaseDeleteMapPinRequest(): DeleteMapPinRequest {
+  return { pinId: "" };
+}
+
+export const DeleteMapPinRequest: MessageFns<DeleteMapPinRequest> = {
+  encode(message: DeleteMapPinRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pinId !== "") {
+      writer.uint32(10).string(message.pinId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteMapPinRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteMapPinRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pinId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteMapPinRequest {
+    return {
+      pinId: isSet(object.pinId)
+        ? globalThis.String(object.pinId)
+        : isSet(object.pin_id)
+        ? globalThis.String(object.pin_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteMapPinRequest): unknown {
+    const obj: any = {};
+    if (message.pinId !== "") {
+      obj.pinId = message.pinId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteMapPinRequest>, I>>(base?: I): DeleteMapPinRequest {
+    return DeleteMapPinRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteMapPinRequest>, I>>(object: I): DeleteMapPinRequest {
+    const message = createBaseDeleteMapPinRequest();
+    message.pinId = object.pinId ?? "";
+    return message;
+  },
+};
+
+function createBaseDeleteMapPinResponse(): DeleteMapPinResponse {
+  return { pinId: "" };
+}
+
+export const DeleteMapPinResponse: MessageFns<DeleteMapPinResponse> = {
+  encode(message: DeleteMapPinResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.pinId !== "") {
+      writer.uint32(10).string(message.pinId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeleteMapPinResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeleteMapPinResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.pinId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeleteMapPinResponse {
+    return {
+      pinId: isSet(object.pinId)
+        ? globalThis.String(object.pinId)
+        : isSet(object.pin_id)
+        ? globalThis.String(object.pin_id)
+        : "",
+    };
+  },
+
+  toJSON(message: DeleteMapPinResponse): unknown {
+    const obj: any = {};
+    if (message.pinId !== "") {
+      obj.pinId = message.pinId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeleteMapPinResponse>, I>>(base?: I): DeleteMapPinResponse {
+    return DeleteMapPinResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeleteMapPinResponse>, I>>(object: I): DeleteMapPinResponse {
+    const message = createBaseDeleteMapPinResponse();
     message.pinId = object.pinId ?? "";
     return message;
   },
@@ -792,6 +2344,48 @@ export const LocationServiceService = {
       Buffer.from(CreateMapPinResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): CreateMapPinResponse => CreateMapPinResponse.decode(value),
   },
+  listVisibleLocations: {
+    path: "/location.v1.LocationService/ListVisibleLocations" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListVisibleLocationsRequest): Buffer =>
+      Buffer.from(ListVisibleLocationsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListVisibleLocationsRequest => ListVisibleLocationsRequest.decode(value),
+    responseSerialize: (value: ListVisibleLocationsResponse): Buffer =>
+      Buffer.from(ListVisibleLocationsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListVisibleLocationsResponse => ListVisibleLocationsResponse.decode(value),
+  },
+  getActiveSharingSession: {
+    path: "/location.v1.LocationService/GetActiveSharingSession" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetActiveSharingSessionRequest): Buffer =>
+      Buffer.from(GetActiveSharingSessionRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetActiveSharingSessionRequest => GetActiveSharingSessionRequest.decode(value),
+    responseSerialize: (value: GetActiveSharingSessionResponse): Buffer =>
+      Buffer.from(GetActiveSharingSessionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetActiveSharingSessionResponse =>
+      GetActiveSharingSessionResponse.decode(value),
+  },
+  listMapPins: {
+    path: "/location.v1.LocationService/ListMapPins" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListMapPinsRequest): Buffer => Buffer.from(ListMapPinsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListMapPinsRequest => ListMapPinsRequest.decode(value),
+    responseSerialize: (value: ListMapPinsResponse): Buffer => Buffer.from(ListMapPinsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListMapPinsResponse => ListMapPinsResponse.decode(value),
+  },
+  deleteMapPin: {
+    path: "/location.v1.LocationService/DeleteMapPin" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DeleteMapPinRequest): Buffer => Buffer.from(DeleteMapPinRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DeleteMapPinRequest => DeleteMapPinRequest.decode(value),
+    responseSerialize: (value: DeleteMapPinResponse): Buffer =>
+      Buffer.from(DeleteMapPinResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): DeleteMapPinResponse => DeleteMapPinResponse.decode(value),
+  },
 } as const;
 
 export interface LocationServiceServer extends UntypedServiceImplementation {
@@ -799,6 +2393,10 @@ export interface LocationServiceServer extends UntypedServiceImplementation {
   stopSharing: handleUnaryCall<StopSharingRequest, StopSharingResponse>;
   updateLocation: handleUnaryCall<UpdateLocationRequest, UpdateLocationResponse>;
   createMapPin: handleUnaryCall<CreateMapPinRequest, CreateMapPinResponse>;
+  listVisibleLocations: handleUnaryCall<ListVisibleLocationsRequest, ListVisibleLocationsResponse>;
+  getActiveSharingSession: handleUnaryCall<GetActiveSharingSessionRequest, GetActiveSharingSessionResponse>;
+  listMapPins: handleUnaryCall<ListMapPinsRequest, ListMapPinsResponse>;
+  deleteMapPin: handleUnaryCall<DeleteMapPinRequest, DeleteMapPinResponse>;
 }
 
 export interface LocationServiceClient extends Client {
@@ -861,6 +2459,66 @@ export interface LocationServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: CreateMapPinResponse) => void,
+  ): ClientUnaryCall;
+  listVisibleLocations(
+    request: ListVisibleLocationsRequest,
+    callback: (error: ServiceError | null, response: ListVisibleLocationsResponse) => void,
+  ): ClientUnaryCall;
+  listVisibleLocations(
+    request: ListVisibleLocationsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListVisibleLocationsResponse) => void,
+  ): ClientUnaryCall;
+  listVisibleLocations(
+    request: ListVisibleLocationsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListVisibleLocationsResponse) => void,
+  ): ClientUnaryCall;
+  getActiveSharingSession(
+    request: GetActiveSharingSessionRequest,
+    callback: (error: ServiceError | null, response: GetActiveSharingSessionResponse) => void,
+  ): ClientUnaryCall;
+  getActiveSharingSession(
+    request: GetActiveSharingSessionRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetActiveSharingSessionResponse) => void,
+  ): ClientUnaryCall;
+  getActiveSharingSession(
+    request: GetActiveSharingSessionRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetActiveSharingSessionResponse) => void,
+  ): ClientUnaryCall;
+  listMapPins(
+    request: ListMapPinsRequest,
+    callback: (error: ServiceError | null, response: ListMapPinsResponse) => void,
+  ): ClientUnaryCall;
+  listMapPins(
+    request: ListMapPinsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListMapPinsResponse) => void,
+  ): ClientUnaryCall;
+  listMapPins(
+    request: ListMapPinsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListMapPinsResponse) => void,
+  ): ClientUnaryCall;
+  deleteMapPin(
+    request: DeleteMapPinRequest,
+    callback: (error: ServiceError | null, response: DeleteMapPinResponse) => void,
+  ): ClientUnaryCall;
+  deleteMapPin(
+    request: DeleteMapPinRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: DeleteMapPinResponse) => void,
+  ): ClientUnaryCall;
+  deleteMapPin(
+    request: DeleteMapPinRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: DeleteMapPinResponse) => void,
   ): ClientUnaryCall;
 }
 

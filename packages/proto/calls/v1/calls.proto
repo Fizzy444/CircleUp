@@ -1,15 +1,124 @@
 syntax = "proto3";
 package calls.v1;
+import "common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
 
 service CallsService {
   rpc StartCall(StartCallRequest) returns (StartCallResponse);
   rpc JoinCall(JoinCallRequest) returns (JoinCallResponse);
   rpc EndCall(EndCallRequest) returns (EndCallResponse);
+  rpc LeaveCall(LeaveCallRequest) returns (LeaveCallResponse);
+  rpc GetCall(GetCallRequest) returns (GetCallResponse);
+  rpc ListCalls(ListCallsRequest) returns (ListCallsResponse);
+  rpc ProcessLiveKitWebhook(ProcessLiveKitWebhookRequest) returns (ProcessLiveKitWebhookResponse);
 }
-enum CallType { CALL_TYPE_UNSPECIFIED = 0; CALL_TYPE_AUDIO = 1; CALL_TYPE_VIDEO = 2; }
-message StartCallRequest { string group_id = 1; optional string event_id = 2; CallType type = 3; }
-message StartCallResponse { string call_id = 1; }
-message JoinCallRequest { string call_id = 1; }
-message JoinCallResponse { string participant_id = 1; }
-message EndCallRequest { string call_id = 1; }
-message EndCallResponse { string call_id = 1; }
+
+enum CallType {
+  CALL_TYPE_UNSPECIFIED = 0;
+  CALL_TYPE_AUDIO = 1;
+  CALL_TYPE_VIDEO = 2;
+}
+
+enum CallStatus {
+  CALL_STATUS_UNSPECIFIED = 0;
+  CALL_STATUS_PENDING = 1;
+  CALL_STATUS_ACTIVE = 2;
+  CALL_STATUS_ENDED = 3;
+  CALL_STATUS_CANCELLED = 4;
+}
+
+message LiveKitConnection {
+  string server_url = 1;
+  string room_name = 2;
+  string access_token = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message CallParticipant {
+  string participant_id = 1;
+  string user_id = 2;
+  google.protobuf.Timestamp joined_at = 3;
+  optional google.protobuf.Timestamp left_at = 4;
+}
+
+message CallSummary {
+  string call_id = 1;
+  string group_id = 2;
+  optional string event_id = 3;
+  string created_by_id = 4;
+  string room_id = 5;
+  CallType type = 6;
+  CallStatus status = 7;
+  uint32 max_participants = 8;
+  uint32 max_duration_seconds = 9;
+  google.protobuf.Timestamp created_at = 10;
+  optional google.protobuf.Timestamp ended_at = 11;
+  repeated CallParticipant participants = 12;
+}
+
+message StartCallRequest {
+  string group_id = 1;
+  optional string event_id = 2;
+  CallType type = 3;
+}
+message StartCallResponse {
+  string call_id = 1;
+  string room_id = 2;
+  CallStatus status = 3;
+  uint32 max_participants = 4;
+  uint32 max_duration_seconds = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message JoinCallRequest {
+  string call_id = 1;
+}
+message JoinCallResponse {
+  string participant_id = 1;
+  LiveKitConnection livekit = 2;
+  CallStatus status = 3;
+}
+
+message EndCallRequest {
+  string call_id = 1;
+}
+message EndCallResponse {
+  string call_id = 1;
+  CallStatus status = 2;
+  google.protobuf.Timestamp ended_at = 3;
+}
+
+message LeaveCallRequest {
+  string call_id = 1;
+}
+message LeaveCallResponse {
+  string call_id = 1;
+  string participant_id = 2;
+  google.protobuf.Timestamp left_at = 3;
+}
+
+message GetCallRequest {
+  string call_id = 1;
+}
+message GetCallResponse {
+  CallSummary call = 1;
+}
+
+message ListCallsRequest {
+  string group_id = 1;
+  optional CallStatus status = 2;
+  common.v1.PageRequest page = 3;
+}
+message ListCallsResponse {
+  repeated CallSummary calls = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message ProcessLiveKitWebhookRequest {
+  bytes raw_body = 1;
+  string authorization_header = 2;
+}
+message ProcessLiveKitWebhookResponse {
+  bool handled = 1;
+  string event_type = 2;
+}
