@@ -18,6 +18,8 @@ import {
   type ServiceError,
   type UntypedServiceImplementation,
 } from "@grpc/grpc-js";
+import { PageInfo, PageRequest } from "../../common/v1/common";
+import { Timestamp } from "../../google/protobuf/timestamp";
 
 export const protobufPackage = "calls.v1";
 
@@ -62,6 +64,86 @@ export function callTypeToJSON(object: CallType): string {
   }
 }
 
+export enum CallStatus {
+  CALL_STATUS_UNSPECIFIED = 0,
+  CALL_STATUS_PENDING = 1,
+  CALL_STATUS_ACTIVE = 2,
+  CALL_STATUS_ENDED = 3,
+  CALL_STATUS_CANCELLED = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function callStatusFromJSON(object: any): CallStatus {
+  switch (object) {
+    case 0:
+    case "CALL_STATUS_UNSPECIFIED":
+      return CallStatus.CALL_STATUS_UNSPECIFIED;
+    case 1:
+    case "CALL_STATUS_PENDING":
+      return CallStatus.CALL_STATUS_PENDING;
+    case 2:
+    case "CALL_STATUS_ACTIVE":
+      return CallStatus.CALL_STATUS_ACTIVE;
+    case 3:
+    case "CALL_STATUS_ENDED":
+      return CallStatus.CALL_STATUS_ENDED;
+    case 4:
+    case "CALL_STATUS_CANCELLED":
+      return CallStatus.CALL_STATUS_CANCELLED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return CallStatus.UNRECOGNIZED;
+  }
+}
+
+export function callStatusToJSON(object: CallStatus): string {
+  switch (object) {
+    case CallStatus.CALL_STATUS_UNSPECIFIED:
+      return "CALL_STATUS_UNSPECIFIED";
+    case CallStatus.CALL_STATUS_PENDING:
+      return "CALL_STATUS_PENDING";
+    case CallStatus.CALL_STATUS_ACTIVE:
+      return "CALL_STATUS_ACTIVE";
+    case CallStatus.CALL_STATUS_ENDED:
+      return "CALL_STATUS_ENDED";
+    case CallStatus.CALL_STATUS_CANCELLED:
+      return "CALL_STATUS_CANCELLED";
+    case CallStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export interface LiveKitConnection {
+  serverUrl: string;
+  roomName: string;
+  accessToken: string;
+  expiresAt?: Date | undefined;
+}
+
+export interface CallParticipant {
+  participantId: string;
+  userId: string;
+  joinedAt?: Date | undefined;
+  leftAt?: Date | undefined;
+}
+
+export interface CallSummary {
+  callId: string;
+  groupId: string;
+  eventId?: string | undefined;
+  createdById: string;
+  roomId: string;
+  type: CallType;
+  status: CallStatus;
+  maxParticipants: number;
+  maxDurationSeconds: number;
+  createdAt?: Date | undefined;
+  endedAt?: Date | undefined;
+  participants: CallParticipant[];
+}
+
 export interface StartCallRequest {
   groupId: string;
   eventId?: string | undefined;
@@ -70,6 +152,11 @@ export interface StartCallRequest {
 
 export interface StartCallResponse {
   callId: string;
+  roomId: string;
+  status: CallStatus;
+  maxParticipants: number;
+  maxDurationSeconds: number;
+  createdAt?: Date | undefined;
 }
 
 export interface JoinCallRequest {
@@ -78,6 +165,8 @@ export interface JoinCallRequest {
 
 export interface JoinCallResponse {
   participantId: string;
+  livekit?: LiveKitConnection | undefined;
+  status: CallStatus;
 }
 
 export interface EndCallRequest {
@@ -86,7 +175,610 @@ export interface EndCallRequest {
 
 export interface EndCallResponse {
   callId: string;
+  status: CallStatus;
+  endedAt?: Date | undefined;
 }
+
+export interface LeaveCallRequest {
+  callId: string;
+}
+
+export interface LeaveCallResponse {
+  callId: string;
+  participantId: string;
+  leftAt?: Date | undefined;
+}
+
+export interface GetCallRequest {
+  callId: string;
+}
+
+export interface GetCallResponse {
+  call?: CallSummary | undefined;
+}
+
+export interface ListCallsRequest {
+  groupId: string;
+  status?: CallStatus | undefined;
+  page?: PageRequest | undefined;
+}
+
+export interface ListCallsResponse {
+  calls: CallSummary[];
+  page?: PageInfo | undefined;
+}
+
+export interface ProcessLiveKitWebhookRequest {
+  rawBody: Uint8Array;
+  authorizationHeader: string;
+}
+
+export interface ProcessLiveKitWebhookResponse {
+  handled: boolean;
+  eventType: string;
+}
+
+function createBaseLiveKitConnection(): LiveKitConnection {
+  return { serverUrl: "", roomName: "", accessToken: "", expiresAt: undefined };
+}
+
+export const LiveKitConnection: MessageFns<LiveKitConnection> = {
+  encode(message: LiveKitConnection, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.serverUrl !== "") {
+      writer.uint32(10).string(message.serverUrl);
+    }
+    if (message.roomName !== "") {
+      writer.uint32(18).string(message.roomName);
+    }
+    if (message.accessToken !== "") {
+      writer.uint32(26).string(message.accessToken);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LiveKitConnection {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLiveKitConnection();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.serverUrl = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.roomName = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.accessToken = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LiveKitConnection {
+    return {
+      serverUrl: isSet(object.serverUrl)
+        ? globalThis.String(object.serverUrl)
+        : isSet(object.server_url)
+        ? globalThis.String(object.server_url)
+        : "",
+      roomName: isSet(object.roomName)
+        ? globalThis.String(object.roomName)
+        : isSet(object.room_name)
+        ? globalThis.String(object.room_name)
+        : "",
+      accessToken: isSet(object.accessToken)
+        ? globalThis.String(object.accessToken)
+        : isSet(object.access_token)
+        ? globalThis.String(object.access_token)
+        : "",
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: LiveKitConnection): unknown {
+    const obj: any = {};
+    if (message.serverUrl !== "") {
+      obj.serverUrl = message.serverUrl;
+    }
+    if (message.roomName !== "") {
+      obj.roomName = message.roomName;
+    }
+    if (message.accessToken !== "") {
+      obj.accessToken = message.accessToken;
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LiveKitConnection>, I>>(base?: I): LiveKitConnection {
+    return LiveKitConnection.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LiveKitConnection>, I>>(object: I): LiveKitConnection {
+    const message = createBaseLiveKitConnection();
+    message.serverUrl = object.serverUrl ?? "";
+    message.roomName = object.roomName ?? "";
+    message.accessToken = object.accessToken ?? "";
+    message.expiresAt = object.expiresAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCallParticipant(): CallParticipant {
+  return { participantId: "", userId: "", joinedAt: undefined, leftAt: undefined };
+}
+
+export const CallParticipant: MessageFns<CallParticipant> = {
+  encode(message: CallParticipant, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.participantId !== "") {
+      writer.uint32(10).string(message.participantId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.joinedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.joinedAt), writer.uint32(26).fork()).join();
+    }
+    if (message.leftAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.leftAt), writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CallParticipant {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCallParticipant();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.participantId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.joinedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.leftAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CallParticipant {
+    return {
+      participantId: isSet(object.participantId)
+        ? globalThis.String(object.participantId)
+        : isSet(object.participant_id)
+        ? globalThis.String(object.participant_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      joinedAt: isSet(object.joinedAt)
+        ? fromJsonTimestamp(object.joinedAt)
+        : isSet(object.joined_at)
+        ? fromJsonTimestamp(object.joined_at)
+        : undefined,
+      leftAt: isSet(object.leftAt)
+        ? fromJsonTimestamp(object.leftAt)
+        : isSet(object.left_at)
+        ? fromJsonTimestamp(object.left_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: CallParticipant): unknown {
+    const obj: any = {};
+    if (message.participantId !== "") {
+      obj.participantId = message.participantId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.joinedAt !== undefined) {
+      obj.joinedAt = message.joinedAt.toISOString();
+    }
+    if (message.leftAt !== undefined) {
+      obj.leftAt = message.leftAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CallParticipant>, I>>(base?: I): CallParticipant {
+    return CallParticipant.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CallParticipant>, I>>(object: I): CallParticipant {
+    const message = createBaseCallParticipant();
+    message.participantId = object.participantId ?? "";
+    message.userId = object.userId ?? "";
+    message.joinedAt = object.joinedAt ?? undefined;
+    message.leftAt = object.leftAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseCallSummary(): CallSummary {
+  return {
+    callId: "",
+    groupId: "",
+    eventId: undefined,
+    createdById: "",
+    roomId: "",
+    type: 0,
+    status: 0,
+    maxParticipants: 0,
+    maxDurationSeconds: 0,
+    createdAt: undefined,
+    endedAt: undefined,
+    participants: [],
+  };
+}
+
+export const CallSummary: MessageFns<CallSummary> = {
+  encode(message: CallSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.callId !== "") {
+      writer.uint32(10).string(message.callId);
+    }
+    if (message.groupId !== "") {
+      writer.uint32(18).string(message.groupId);
+    }
+    if (message.eventId !== undefined) {
+      writer.uint32(26).string(message.eventId);
+    }
+    if (message.createdById !== "") {
+      writer.uint32(34).string(message.createdById);
+    }
+    if (message.roomId !== "") {
+      writer.uint32(42).string(message.roomId);
+    }
+    if (message.type !== 0) {
+      writer.uint32(48).int32(message.type);
+    }
+    if (message.status !== 0) {
+      writer.uint32(56).int32(message.status);
+    }
+    if (message.maxParticipants !== 0) {
+      writer.uint32(64).uint32(message.maxParticipants);
+    }
+    if (message.maxDurationSeconds !== 0) {
+      writer.uint32(72).uint32(message.maxDurationSeconds);
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(82).fork()).join();
+    }
+    if (message.endedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.endedAt), writer.uint32(90).fork()).join();
+    }
+    for (const v of message.participants) {
+      CallParticipant.encode(v!, writer.uint32(98).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CallSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCallSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.callId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.eventId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.createdById = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.roomId = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.type = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 8: {
+            if (tag !== 64) {
+              break;
+            }
+
+            message.maxParticipants = reader.uint32();
+            continue;
+          }
+          case 9: {
+            if (tag !== 72) {
+              break;
+            }
+
+            message.maxDurationSeconds = reader.uint32();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 11: {
+            if (tag !== 90) {
+              break;
+            }
+
+            message.endedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 12: {
+            if (tag !== 98) {
+              break;
+            }
+
+            message.participants.push(CallParticipant.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CallSummary {
+    return {
+      callId: isSet(object.callId)
+        ? globalThis.String(object.callId)
+        : isSet(object.call_id)
+        ? globalThis.String(object.call_id)
+        : "",
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      eventId: isSet(object.eventId)
+        ? globalThis.String(object.eventId)
+        : isSet(object.event_id)
+        ? globalThis.String(object.event_id)
+        : undefined,
+      createdById: isSet(object.createdById)
+        ? globalThis.String(object.createdById)
+        : isSet(object.created_by_id)
+        ? globalThis.String(object.created_by_id)
+        : "",
+      roomId: isSet(object.roomId)
+        ? globalThis.String(object.roomId)
+        : isSet(object.room_id)
+        ? globalThis.String(object.room_id)
+        : "",
+      type: isSet(object.type) ? callTypeFromJSON(object.type) : 0,
+      status: isSet(object.status) ? callStatusFromJSON(object.status) : 0,
+      maxParticipants: isSet(object.maxParticipants)
+        ? globalThis.Number(object.maxParticipants)
+        : isSet(object.max_participants)
+        ? globalThis.Number(object.max_participants)
+        : 0,
+      maxDurationSeconds: isSet(object.maxDurationSeconds)
+        ? globalThis.Number(object.maxDurationSeconds)
+        : isSet(object.max_duration_seconds)
+        ? globalThis.Number(object.max_duration_seconds)
+        : 0,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+      endedAt: isSet(object.endedAt)
+        ? fromJsonTimestamp(object.endedAt)
+        : isSet(object.ended_at)
+        ? fromJsonTimestamp(object.ended_at)
+        : undefined,
+      participants: globalThis.Array.isArray(object?.participants)
+        ? object.participants.map((e: any) => CallParticipant.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: CallSummary): unknown {
+    const obj: any = {};
+    if (message.callId !== "") {
+      obj.callId = message.callId;
+    }
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.eventId !== undefined) {
+      obj.eventId = message.eventId;
+    }
+    if (message.createdById !== "") {
+      obj.createdById = message.createdById;
+    }
+    if (message.roomId !== "") {
+      obj.roomId = message.roomId;
+    }
+    if (message.type !== 0) {
+      obj.type = callTypeToJSON(message.type);
+    }
+    if (message.status !== 0) {
+      obj.status = callStatusToJSON(message.status);
+    }
+    if (message.maxParticipants !== 0) {
+      obj.maxParticipants = Math.round(message.maxParticipants);
+    }
+    if (message.maxDurationSeconds !== 0) {
+      obj.maxDurationSeconds = Math.round(message.maxDurationSeconds);
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    if (message.endedAt !== undefined) {
+      obj.endedAt = message.endedAt.toISOString();
+    }
+    if (message.participants?.length) {
+      obj.participants = message.participants.map((e) => CallParticipant.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CallSummary>, I>>(base?: I): CallSummary {
+    return CallSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CallSummary>, I>>(object: I): CallSummary {
+    const message = createBaseCallSummary();
+    message.callId = object.callId ?? "";
+    message.groupId = object.groupId ?? "";
+    message.eventId = object.eventId ?? undefined;
+    message.createdById = object.createdById ?? "";
+    message.roomId = object.roomId ?? "";
+    message.type = object.type ?? 0;
+    message.status = object.status ?? 0;
+    message.maxParticipants = object.maxParticipants ?? 0;
+    message.maxDurationSeconds = object.maxDurationSeconds ?? 0;
+    message.createdAt = object.createdAt ?? undefined;
+    message.endedAt = object.endedAt ?? undefined;
+    message.participants = object.participants?.map((e) => CallParticipant.fromPartial(e)) || [];
+    return message;
+  },
+};
 
 function createBaseStartCallRequest(): StartCallRequest {
   return { groupId: "", eventId: undefined, type: 0 };
@@ -198,13 +890,28 @@ export const StartCallRequest: MessageFns<StartCallRequest> = {
 };
 
 function createBaseStartCallResponse(): StartCallResponse {
-  return { callId: "" };
+  return { callId: "", roomId: "", status: 0, maxParticipants: 0, maxDurationSeconds: 0, createdAt: undefined };
 }
 
 export const StartCallResponse: MessageFns<StartCallResponse> = {
   encode(message: StartCallResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.callId !== "") {
       writer.uint32(10).string(message.callId);
+    }
+    if (message.roomId !== "") {
+      writer.uint32(18).string(message.roomId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
+    }
+    if (message.maxParticipants !== 0) {
+      writer.uint32(32).uint32(message.maxParticipants);
+    }
+    if (message.maxDurationSeconds !== 0) {
+      writer.uint32(40).uint32(message.maxDurationSeconds);
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(50).fork()).join();
     }
     return writer;
   },
@@ -230,6 +937,46 @@ export const StartCallResponse: MessageFns<StartCallResponse> = {
             message.callId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.roomId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.maxParticipants = reader.uint32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.maxDurationSeconds = reader.uint32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -249,6 +996,27 @@ export const StartCallResponse: MessageFns<StartCallResponse> = {
         : isSet(object.call_id)
         ? globalThis.String(object.call_id)
         : "",
+      roomId: isSet(object.roomId)
+        ? globalThis.String(object.roomId)
+        : isSet(object.room_id)
+        ? globalThis.String(object.room_id)
+        : "",
+      status: isSet(object.status) ? callStatusFromJSON(object.status) : 0,
+      maxParticipants: isSet(object.maxParticipants)
+        ? globalThis.Number(object.maxParticipants)
+        : isSet(object.max_participants)
+        ? globalThis.Number(object.max_participants)
+        : 0,
+      maxDurationSeconds: isSet(object.maxDurationSeconds)
+        ? globalThis.Number(object.maxDurationSeconds)
+        : isSet(object.max_duration_seconds)
+        ? globalThis.Number(object.max_duration_seconds)
+        : 0,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
     };
   },
 
@@ -256,6 +1024,21 @@ export const StartCallResponse: MessageFns<StartCallResponse> = {
     const obj: any = {};
     if (message.callId !== "") {
       obj.callId = message.callId;
+    }
+    if (message.roomId !== "") {
+      obj.roomId = message.roomId;
+    }
+    if (message.status !== 0) {
+      obj.status = callStatusToJSON(message.status);
+    }
+    if (message.maxParticipants !== 0) {
+      obj.maxParticipants = Math.round(message.maxParticipants);
+    }
+    if (message.maxDurationSeconds !== 0) {
+      obj.maxDurationSeconds = Math.round(message.maxDurationSeconds);
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
     }
     return obj;
   },
@@ -266,6 +1049,11 @@ export const StartCallResponse: MessageFns<StartCallResponse> = {
   fromPartial<I extends Exact<DeepPartial<StartCallResponse>, I>>(object: I): StartCallResponse {
     const message = createBaseStartCallResponse();
     message.callId = object.callId ?? "";
+    message.roomId = object.roomId ?? "";
+    message.status = object.status ?? 0;
+    message.maxParticipants = object.maxParticipants ?? 0;
+    message.maxDurationSeconds = object.maxDurationSeconds ?? 0;
+    message.createdAt = object.createdAt ?? undefined;
     return message;
   },
 };
@@ -344,13 +1132,19 @@ export const JoinCallRequest: MessageFns<JoinCallRequest> = {
 };
 
 function createBaseJoinCallResponse(): JoinCallResponse {
-  return { participantId: "" };
+  return { participantId: "", livekit: undefined, status: 0 };
 }
 
 export const JoinCallResponse: MessageFns<JoinCallResponse> = {
   encode(message: JoinCallResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.participantId !== "") {
       writer.uint32(10).string(message.participantId);
+    }
+    if (message.livekit !== undefined) {
+      LiveKitConnection.encode(message.livekit, writer.uint32(18).fork()).join();
+    }
+    if (message.status !== 0) {
+      writer.uint32(24).int32(message.status);
     }
     return writer;
   },
@@ -376,6 +1170,22 @@ export const JoinCallResponse: MessageFns<JoinCallResponse> = {
             message.participantId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.livekit = LiveKitConnection.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -395,6 +1205,8 @@ export const JoinCallResponse: MessageFns<JoinCallResponse> = {
         : isSet(object.participant_id)
         ? globalThis.String(object.participant_id)
         : "",
+      livekit: isSet(object.livekit) ? LiveKitConnection.fromJSON(object.livekit) : undefined,
+      status: isSet(object.status) ? callStatusFromJSON(object.status) : 0,
     };
   },
 
@@ -402,6 +1214,12 @@ export const JoinCallResponse: MessageFns<JoinCallResponse> = {
     const obj: any = {};
     if (message.participantId !== "") {
       obj.participantId = message.participantId;
+    }
+    if (message.livekit !== undefined) {
+      obj.livekit = LiveKitConnection.toJSON(message.livekit);
+    }
+    if (message.status !== 0) {
+      obj.status = callStatusToJSON(message.status);
     }
     return obj;
   },
@@ -412,6 +1230,10 @@ export const JoinCallResponse: MessageFns<JoinCallResponse> = {
   fromPartial<I extends Exact<DeepPartial<JoinCallResponse>, I>>(object: I): JoinCallResponse {
     const message = createBaseJoinCallResponse();
     message.participantId = object.participantId ?? "";
+    message.livekit = (object.livekit !== undefined && object.livekit !== null)
+      ? LiveKitConnection.fromPartial(object.livekit)
+      : undefined;
+    message.status = object.status ?? 0;
     return message;
   },
 };
@@ -490,13 +1312,19 @@ export const EndCallRequest: MessageFns<EndCallRequest> = {
 };
 
 function createBaseEndCallResponse(): EndCallResponse {
-  return { callId: "" };
+  return { callId: "", status: 0, endedAt: undefined };
 }
 
 export const EndCallResponse: MessageFns<EndCallResponse> = {
   encode(message: EndCallResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.callId !== "") {
       writer.uint32(10).string(message.callId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    if (message.endedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.endedAt), writer.uint32(26).fork()).join();
     }
     return writer;
   },
@@ -522,6 +1350,22 @@ export const EndCallResponse: MessageFns<EndCallResponse> = {
             message.callId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.endedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -541,6 +1385,12 @@ export const EndCallResponse: MessageFns<EndCallResponse> = {
         : isSet(object.call_id)
         ? globalThis.String(object.call_id)
         : "",
+      status: isSet(object.status) ? callStatusFromJSON(object.status) : 0,
+      endedAt: isSet(object.endedAt)
+        ? fromJsonTimestamp(object.endedAt)
+        : isSet(object.ended_at)
+        ? fromJsonTimestamp(object.ended_at)
+        : undefined,
     };
   },
 
@@ -548,6 +1398,12 @@ export const EndCallResponse: MessageFns<EndCallResponse> = {
     const obj: any = {};
     if (message.callId !== "") {
       obj.callId = message.callId;
+    }
+    if (message.status !== 0) {
+      obj.status = callStatusToJSON(message.status);
+    }
+    if (message.endedAt !== undefined) {
+      obj.endedAt = message.endedAt.toISOString();
     }
     return obj;
   },
@@ -558,6 +1414,712 @@ export const EndCallResponse: MessageFns<EndCallResponse> = {
   fromPartial<I extends Exact<DeepPartial<EndCallResponse>, I>>(object: I): EndCallResponse {
     const message = createBaseEndCallResponse();
     message.callId = object.callId ?? "";
+    message.status = object.status ?? 0;
+    message.endedAt = object.endedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseLeaveCallRequest(): LeaveCallRequest {
+  return { callId: "" };
+}
+
+export const LeaveCallRequest: MessageFns<LeaveCallRequest> = {
+  encode(message: LeaveCallRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.callId !== "") {
+      writer.uint32(10).string(message.callId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LeaveCallRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLeaveCallRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.callId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LeaveCallRequest {
+    return {
+      callId: isSet(object.callId)
+        ? globalThis.String(object.callId)
+        : isSet(object.call_id)
+        ? globalThis.String(object.call_id)
+        : "",
+    };
+  },
+
+  toJSON(message: LeaveCallRequest): unknown {
+    const obj: any = {};
+    if (message.callId !== "") {
+      obj.callId = message.callId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LeaveCallRequest>, I>>(base?: I): LeaveCallRequest {
+    return LeaveCallRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LeaveCallRequest>, I>>(object: I): LeaveCallRequest {
+    const message = createBaseLeaveCallRequest();
+    message.callId = object.callId ?? "";
+    return message;
+  },
+};
+
+function createBaseLeaveCallResponse(): LeaveCallResponse {
+  return { callId: "", participantId: "", leftAt: undefined };
+}
+
+export const LeaveCallResponse: MessageFns<LeaveCallResponse> = {
+  encode(message: LeaveCallResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.callId !== "") {
+      writer.uint32(10).string(message.callId);
+    }
+    if (message.participantId !== "") {
+      writer.uint32(18).string(message.participantId);
+    }
+    if (message.leftAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.leftAt), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): LeaveCallResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseLeaveCallResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.callId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.participantId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.leftAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): LeaveCallResponse {
+    return {
+      callId: isSet(object.callId)
+        ? globalThis.String(object.callId)
+        : isSet(object.call_id)
+        ? globalThis.String(object.call_id)
+        : "",
+      participantId: isSet(object.participantId)
+        ? globalThis.String(object.participantId)
+        : isSet(object.participant_id)
+        ? globalThis.String(object.participant_id)
+        : "",
+      leftAt: isSet(object.leftAt)
+        ? fromJsonTimestamp(object.leftAt)
+        : isSet(object.left_at)
+        ? fromJsonTimestamp(object.left_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: LeaveCallResponse): unknown {
+    const obj: any = {};
+    if (message.callId !== "") {
+      obj.callId = message.callId;
+    }
+    if (message.participantId !== "") {
+      obj.participantId = message.participantId;
+    }
+    if (message.leftAt !== undefined) {
+      obj.leftAt = message.leftAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<LeaveCallResponse>, I>>(base?: I): LeaveCallResponse {
+    return LeaveCallResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<LeaveCallResponse>, I>>(object: I): LeaveCallResponse {
+    const message = createBaseLeaveCallResponse();
+    message.callId = object.callId ?? "";
+    message.participantId = object.participantId ?? "";
+    message.leftAt = object.leftAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetCallRequest(): GetCallRequest {
+  return { callId: "" };
+}
+
+export const GetCallRequest: MessageFns<GetCallRequest> = {
+  encode(message: GetCallRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.callId !== "") {
+      writer.uint32(10).string(message.callId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCallRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCallRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.callId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCallRequest {
+    return {
+      callId: isSet(object.callId)
+        ? globalThis.String(object.callId)
+        : isSet(object.call_id)
+        ? globalThis.String(object.call_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetCallRequest): unknown {
+    const obj: any = {};
+    if (message.callId !== "") {
+      obj.callId = message.callId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCallRequest>, I>>(base?: I): GetCallRequest {
+    return GetCallRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCallRequest>, I>>(object: I): GetCallRequest {
+    const message = createBaseGetCallRequest();
+    message.callId = object.callId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetCallResponse(): GetCallResponse {
+  return { call: undefined };
+}
+
+export const GetCallResponse: MessageFns<GetCallResponse> = {
+  encode(message: GetCallResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.call !== undefined) {
+      CallSummary.encode(message.call, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetCallResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetCallResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.call = CallSummary.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetCallResponse {
+    return { call: isSet(object.call) ? CallSummary.fromJSON(object.call) : undefined };
+  },
+
+  toJSON(message: GetCallResponse): unknown {
+    const obj: any = {};
+    if (message.call !== undefined) {
+      obj.call = CallSummary.toJSON(message.call);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetCallResponse>, I>>(base?: I): GetCallResponse {
+    return GetCallResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetCallResponse>, I>>(object: I): GetCallResponse {
+    const message = createBaseGetCallResponse();
+    message.call = (object.call !== undefined && object.call !== null)
+      ? CallSummary.fromPartial(object.call)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListCallsRequest(): ListCallsRequest {
+  return { groupId: "", status: undefined, page: undefined };
+}
+
+export const ListCallsRequest: MessageFns<ListCallsRequest> = {
+  encode(message: ListCallsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.status !== undefined) {
+      writer.uint32(16).int32(message.status);
+    }
+    if (message.page !== undefined) {
+      PageRequest.encode(message.page, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCallsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCallsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.page = PageRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCallsRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      status: isSet(object.status) ? callStatusFromJSON(object.status) : undefined,
+      page: isSet(object.page) ? PageRequest.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListCallsRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.status !== undefined) {
+      obj.status = callStatusToJSON(message.status);
+    }
+    if (message.page !== undefined) {
+      obj.page = PageRequest.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCallsRequest>, I>>(base?: I): ListCallsRequest {
+    return ListCallsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCallsRequest>, I>>(object: I): ListCallsRequest {
+    const message = createBaseListCallsRequest();
+    message.groupId = object.groupId ?? "";
+    message.status = object.status ?? undefined;
+    message.page = (object.page !== undefined && object.page !== null)
+      ? PageRequest.fromPartial(object.page)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListCallsResponse(): ListCallsResponse {
+  return { calls: [], page: undefined };
+}
+
+export const ListCallsResponse: MessageFns<ListCallsResponse> = {
+  encode(message: ListCallsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.calls) {
+      CallSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.page !== undefined) {
+      PageInfo.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListCallsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListCallsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.calls.push(CallSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageInfo.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListCallsResponse {
+    return {
+      calls: globalThis.Array.isArray(object?.calls) ? object.calls.map((e: any) => CallSummary.fromJSON(e)) : [],
+      page: isSet(object.page) ? PageInfo.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListCallsResponse): unknown {
+    const obj: any = {};
+    if (message.calls?.length) {
+      obj.calls = message.calls.map((e) => CallSummary.toJSON(e));
+    }
+    if (message.page !== undefined) {
+      obj.page = PageInfo.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListCallsResponse>, I>>(base?: I): ListCallsResponse {
+    return ListCallsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListCallsResponse>, I>>(object: I): ListCallsResponse {
+    const message = createBaseListCallsResponse();
+    message.calls = object.calls?.map((e) => CallSummary.fromPartial(e)) || [];
+    message.page = (object.page !== undefined && object.page !== null) ? PageInfo.fromPartial(object.page) : undefined;
+    return message;
+  },
+};
+
+function createBaseProcessLiveKitWebhookRequest(): ProcessLiveKitWebhookRequest {
+  return { rawBody: new Uint8Array(0), authorizationHeader: "" };
+}
+
+export const ProcessLiveKitWebhookRequest: MessageFns<ProcessLiveKitWebhookRequest> = {
+  encode(message: ProcessLiveKitWebhookRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.rawBody.length !== 0) {
+      writer.uint32(10).bytes(message.rawBody);
+    }
+    if (message.authorizationHeader !== "") {
+      writer.uint32(18).string(message.authorizationHeader);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ProcessLiveKitWebhookRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseProcessLiveKitWebhookRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.rawBody = reader.bytes();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.authorizationHeader = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ProcessLiveKitWebhookRequest {
+    return {
+      rawBody: isSet(object.rawBody)
+        ? bytesFromBase64(object.rawBody)
+        : isSet(object.raw_body)
+        ? bytesFromBase64(object.raw_body)
+        : new Uint8Array(0),
+      authorizationHeader: isSet(object.authorizationHeader)
+        ? globalThis.String(object.authorizationHeader)
+        : isSet(object.authorization_header)
+        ? globalThis.String(object.authorization_header)
+        : "",
+    };
+  },
+
+  toJSON(message: ProcessLiveKitWebhookRequest): unknown {
+    const obj: any = {};
+    if (message.rawBody.length !== 0) {
+      obj.rawBody = base64FromBytes(message.rawBody);
+    }
+    if (message.authorizationHeader !== "") {
+      obj.authorizationHeader = message.authorizationHeader;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ProcessLiveKitWebhookRequest>, I>>(base?: I): ProcessLiveKitWebhookRequest {
+    return ProcessLiveKitWebhookRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ProcessLiveKitWebhookRequest>, I>>(object: I): ProcessLiveKitWebhookRequest {
+    const message = createBaseProcessLiveKitWebhookRequest();
+    message.rawBody = object.rawBody ?? new Uint8Array(0);
+    message.authorizationHeader = object.authorizationHeader ?? "";
+    return message;
+  },
+};
+
+function createBaseProcessLiveKitWebhookResponse(): ProcessLiveKitWebhookResponse {
+  return { handled: false, eventType: "" };
+}
+
+export const ProcessLiveKitWebhookResponse: MessageFns<ProcessLiveKitWebhookResponse> = {
+  encode(message: ProcessLiveKitWebhookResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.handled !== false) {
+      writer.uint32(8).bool(message.handled);
+    }
+    if (message.eventType !== "") {
+      writer.uint32(18).string(message.eventType);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ProcessLiveKitWebhookResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseProcessLiveKitWebhookResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.handled = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.eventType = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ProcessLiveKitWebhookResponse {
+    return {
+      handled: isSet(object.handled) ? globalThis.Boolean(object.handled) : false,
+      eventType: isSet(object.eventType)
+        ? globalThis.String(object.eventType)
+        : isSet(object.event_type)
+        ? globalThis.String(object.event_type)
+        : "",
+    };
+  },
+
+  toJSON(message: ProcessLiveKitWebhookResponse): unknown {
+    const obj: any = {};
+    if (message.handled !== false) {
+      obj.handled = message.handled;
+    }
+    if (message.eventType !== "") {
+      obj.eventType = message.eventType;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ProcessLiveKitWebhookResponse>, I>>(base?: I): ProcessLiveKitWebhookResponse {
+    return ProcessLiveKitWebhookResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ProcessLiveKitWebhookResponse>, I>>(
+    object: I,
+  ): ProcessLiveKitWebhookResponse {
+    const message = createBaseProcessLiveKitWebhookResponse();
+    message.handled = object.handled ?? false;
+    message.eventType = object.eventType ?? "";
     return message;
   },
 };
@@ -591,12 +2153,54 @@ export const CallsServiceService = {
     responseSerialize: (value: EndCallResponse): Buffer => Buffer.from(EndCallResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): EndCallResponse => EndCallResponse.decode(value),
   },
+  leaveCall: {
+    path: "/calls.v1.CallsService/LeaveCall" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: LeaveCallRequest): Buffer => Buffer.from(LeaveCallRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): LeaveCallRequest => LeaveCallRequest.decode(value),
+    responseSerialize: (value: LeaveCallResponse): Buffer => Buffer.from(LeaveCallResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): LeaveCallResponse => LeaveCallResponse.decode(value),
+  },
+  getCall: {
+    path: "/calls.v1.CallsService/GetCall" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetCallRequest): Buffer => Buffer.from(GetCallRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetCallRequest => GetCallRequest.decode(value),
+    responseSerialize: (value: GetCallResponse): Buffer => Buffer.from(GetCallResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetCallResponse => GetCallResponse.decode(value),
+  },
+  listCalls: {
+    path: "/calls.v1.CallsService/ListCalls" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListCallsRequest): Buffer => Buffer.from(ListCallsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListCallsRequest => ListCallsRequest.decode(value),
+    responseSerialize: (value: ListCallsResponse): Buffer => Buffer.from(ListCallsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListCallsResponse => ListCallsResponse.decode(value),
+  },
+  processLiveKitWebhook: {
+    path: "/calls.v1.CallsService/ProcessLiveKitWebhook" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ProcessLiveKitWebhookRequest): Buffer =>
+      Buffer.from(ProcessLiveKitWebhookRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ProcessLiveKitWebhookRequest => ProcessLiveKitWebhookRequest.decode(value),
+    responseSerialize: (value: ProcessLiveKitWebhookResponse): Buffer =>
+      Buffer.from(ProcessLiveKitWebhookResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ProcessLiveKitWebhookResponse => ProcessLiveKitWebhookResponse.decode(value),
+  },
 } as const;
 
 export interface CallsServiceServer extends UntypedServiceImplementation {
   startCall: handleUnaryCall<StartCallRequest, StartCallResponse>;
   joinCall: handleUnaryCall<JoinCallRequest, JoinCallResponse>;
   endCall: handleUnaryCall<EndCallRequest, EndCallResponse>;
+  leaveCall: handleUnaryCall<LeaveCallRequest, LeaveCallResponse>;
+  getCall: handleUnaryCall<GetCallRequest, GetCallResponse>;
+  listCalls: handleUnaryCall<ListCallsRequest, ListCallsResponse>;
+  processLiveKitWebhook: handleUnaryCall<ProcessLiveKitWebhookRequest, ProcessLiveKitWebhookResponse>;
 }
 
 export interface CallsServiceClient extends Client {
@@ -645,6 +2249,66 @@ export interface CallsServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: EndCallResponse) => void,
   ): ClientUnaryCall;
+  leaveCall(
+    request: LeaveCallRequest,
+    callback: (error: ServiceError | null, response: LeaveCallResponse) => void,
+  ): ClientUnaryCall;
+  leaveCall(
+    request: LeaveCallRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: LeaveCallResponse) => void,
+  ): ClientUnaryCall;
+  leaveCall(
+    request: LeaveCallRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: LeaveCallResponse) => void,
+  ): ClientUnaryCall;
+  getCall(
+    request: GetCallRequest,
+    callback: (error: ServiceError | null, response: GetCallResponse) => void,
+  ): ClientUnaryCall;
+  getCall(
+    request: GetCallRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetCallResponse) => void,
+  ): ClientUnaryCall;
+  getCall(
+    request: GetCallRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetCallResponse) => void,
+  ): ClientUnaryCall;
+  listCalls(
+    request: ListCallsRequest,
+    callback: (error: ServiceError | null, response: ListCallsResponse) => void,
+  ): ClientUnaryCall;
+  listCalls(
+    request: ListCallsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListCallsResponse) => void,
+  ): ClientUnaryCall;
+  listCalls(
+    request: ListCallsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListCallsResponse) => void,
+  ): ClientUnaryCall;
+  processLiveKitWebhook(
+    request: ProcessLiveKitWebhookRequest,
+    callback: (error: ServiceError | null, response: ProcessLiveKitWebhookResponse) => void,
+  ): ClientUnaryCall;
+  processLiveKitWebhook(
+    request: ProcessLiveKitWebhookRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ProcessLiveKitWebhookResponse) => void,
+  ): ClientUnaryCall;
+  processLiveKitWebhook(
+    request: ProcessLiveKitWebhookRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ProcessLiveKitWebhookResponse) => void,
+  ): ClientUnaryCall;
 }
 
 export const CallsServiceClient = makeGenericClientConstructor(
@@ -655,6 +2319,31 @@ export const CallsServiceClient = makeGenericClientConstructor(
   service: typeof CallsServiceService;
   serviceName: string;
 };
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from((globalThis as any).Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return (globalThis as any).Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
@@ -670,6 +2359,28 @@ export type Exact<P, I> = P extends Builtin ? P
     & P
     & { [K in keyof P as Extract<K, keyof I>]: Exact<P[K], I[K & keyof I]> }
     & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.floor(date.getTime() / 1_000).toString();
+  const nanos = (((date.getTime() % 1_000) + 1_000) % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (globalThis.Number(t.seconds) || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;
