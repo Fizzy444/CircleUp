@@ -38,7 +38,12 @@ interface LoginClient {
   refreshSession: Rpc<{ refreshToken: string }, Tokens>;
   logout: Rpc<{ refreshToken: string }, { revoked: boolean }>;
 }
-interface VerificationClient { requestVerification: Rpc<{ email: string }, { accepted: boolean }>; verifyEmail: Rpc<{ token: string }, { userId: string; accountStatus: string }> }
+interface VerificationClient {
+  requestVerification: Rpc<{ email: string }, { accepted: boolean }>;
+  verifyEmail: Rpc<{ token: string }, { userId: string; accountStatus: string }>;
+  requestPasswordReset: Rpc<{ email: string }, { accepted: boolean }>;
+  resetPassword: Rpc<{ token: string; newPassword: string }, { reset: boolean }>;
+}
 interface HealthClient { check: Rpc<object, { service: string; status: number }> }
 
 const accessCookie = ACCESS_COOKIE_NAME;
@@ -106,6 +111,8 @@ export function createAuthRoutes(core: ClientGrpc, allowedOrigins: Set<string>) 
     router.service(EmailVerificationService, {
       requestVerification: (request, ctx) => relay({ email: request.email }, ctx, verification.requestVerification),
       verifyEmail: (request, ctx) => relay({ token: request.token }, ctx, verification.verifyEmail),
+      requestPasswordReset: (request, ctx) => relay({ email: request.email }, ctx, verification.requestPasswordReset),
+      resetPassword: (request, ctx) => relay({ token: request.token, newPassword: request.newPassword }, ctx, verification.resetPassword),
     });
     router.service(LoginService, {
       login: async (request, ctx) => relay({ email: request.email, password: request.password }, ctx, login.login),
