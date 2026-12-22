@@ -99,6 +99,7 @@ export const ACTIVE_GATEWAY_PACKAGES: readonly string[] = [
   'identity.v1',
   'gateway.v1',
   'common.v1',
+  'notifications.v1',
 ];
 
 function buildPackagePrefixPattern(packages: readonly string[]): RegExp {

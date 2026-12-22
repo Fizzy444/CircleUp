@@ -1,7 +1,9 @@
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { status } from '@grpc/grpc-js';
+import { createDomainEvent, isUuid, type EventPublisher, type UUID } from '@circleup/common';
 import { Prisma, PrismaClient } from '../../generated/prisma';
+import { EVENT_PUBLISHER } from '../events/events.module';
 import { hashPassword, isValidPassword } from './password';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,11 +29,16 @@ function parseRegistration(input: Record<string, unknown>) {
 
 @Injectable()
 export class AuthService implements OnModuleDestroy {
-  constructor(@Inject(PrismaClient) private readonly db: PrismaClient) {}
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    @Inject(PrismaClient) private readonly db: PrismaClient,
+    @Optional() @Inject(EVENT_PUBLISHER) private readonly events?: EventPublisher,
+  ) {}
 
   async onModuleDestroy() { await this.db.$disconnect(); }
 
-  async register(input: Record<string, unknown>) {
+  async register(input: Record<string, unknown>, requestId?: UUID) {
     const registration = parseRegistration(input);
     const candidates = await this.db.ruleValue.findMany({ where: { definition: { key: 'registration.minAge' }, OR: [
       { scope: 'GLOBAL', scopeKey: 'global' },
@@ -57,6 +64,19 @@ export class AuthService implements OnModuleDestroy {
         organizationId: registration.organizationId, status: 'PENDING', role: 'USER',
         profile: { create: { displayName: registration.displayName } },
       }, select: { id: true, status: true, profile: { select: { displayName: true } } } });
+      if (this.events) {
+        const event = createDomainEvent(
+          'user.created',
+          { userId: user.id },
+          { requestId: isUuid(requestId) ? requestId.toLowerCase() : undefined },
+        );
+        try {
+          await this.events.publish(event);
+        } catch {
+          // Registration has already committed; do not fail sign-up if event publishing is unavailable.
+          this.logger.warn(JSON.stringify({ msg: 'user_created_event_publish_failed', eventId: event.eventId }));
+        }
+      }
       return { userId: user.id, displayName: user.profile!.displayName, accountStatus: user.status };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

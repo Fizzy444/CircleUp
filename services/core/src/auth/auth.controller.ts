@@ -1,6 +1,7 @@
 import { Controller, Inject, Logger } from '@nestjs/common';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
-import { status } from '@grpc/grpc-js';
+import { Metadata, status } from '@grpc/grpc-js';
+import { readRequestId } from '@circleup/common';
 import { AuthService } from './auth.service';
 import { VerificationService } from './email-verification/verification.service';
 import { PublicRpc } from './grpc-auth.guard';
@@ -15,9 +16,10 @@ export class AuthController {
 
   @PublicRpc()
   @GrpcMethod('IdentityService', 'RegisterUser')
-  async register(input: Record<string, unknown>) {
+  async register(input: Record<string, unknown>, metadata?: Metadata) {
     try {
-      const account = await this.auth.register(input);
+      const requestId = metadata ? readRequestId(metadata) : undefined;
+      const account = await this.auth.register(input, requestId);
       try {
         await this.verification.request(input.email);
       } catch {
