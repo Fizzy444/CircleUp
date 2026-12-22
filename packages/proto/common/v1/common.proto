@@ -6,3 +6,13 @@ message PageInfo { string next_cursor = 1; }
 message Money { int64 minor_units = 1; string currency = 2; }
 message ResourceReference { string id = 1; }
 message RequestInfo { string request_id = 1; google.protobuf.Timestamp occurred_at = 2; }
+message ResourceVersion {
+  string version = 1;
+  string etag = 2;
+  google.protobuf.Timestamp updated_at = 3;
+}
+message ConditionalRequest {
+  optional string if_none_match = 1;
+  optional string if_version = 2;
+  google.protobuf.Timestamp if_modified_since = 3;
+}

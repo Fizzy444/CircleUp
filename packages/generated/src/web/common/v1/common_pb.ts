@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file common/v1/common.proto.
  */
 export const file_common_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("ChZjb21tb24vdjEvY29tbW9uLnByb3RvEgljb21tb24udjEiLAoLUGFnZVJlcXVlc3QSDQoFbGltaXQYASABKA0SDgoGY3Vyc29yGAIgASgJIh8KCFBhZ2VJbmZvEhMKC25leHRfY3Vyc29yGAEgASgJIi4KBU1vbmV5EhMKC21pbm9yX3VuaXRzGAEgASgDEhAKCGN1cnJlbmN5GAIgASgJIh8KEVJlc291cmNlUmVmZXJlbmNlEgoKAmlkGAEgASgJIlIKC1JlcXVlc3RJbmZvEhIKCnJlcXVlc3RfaWQYASABKAkSLwoLb2NjdXJyZWRfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChZjb21tb24vdjEvY29tbW9uLnByb3RvEgljb21tb24udjEiLAoLUGFnZVJlcXVlc3QSDQoFbGltaXQYASABKA0SDgoGY3Vyc29yGAIgASgJIh8KCFBhZ2VJbmZvEhMKC25leHRfY3Vyc29yGAEgASgJIi4KBU1vbmV5EhMKC21pbm9yX3VuaXRzGAEgASgDEhAKCGN1cnJlbmN5GAIgASgJIh8KEVJlc291cmNlUmVmZXJlbmNlEgoKAmlkGAEgASgJIlIKC1JlcXVlc3RJbmZvEhIKCnJlcXVlc3RfaWQYASABKAkSLwoLb2NjdXJyZWRfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImAKD1Jlc291cmNlVmVyc2lvbhIPCgd2ZXJzaW9uGAEgASgJEgwKBGV0YWcYAiABKAkSLgoKdXBkYXRlZF9hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAioQEKEkNvbmRpdGlvbmFsUmVxdWVzdBIaCg1pZl9ub25lX21hdGNoGAEgASgJSACIAQESFwoKaWZfdmVyc2lvbhgCIAEoCUgBiAEBEjUKEWlmX21vZGlmaWVkX3NpbmNlGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIQCg5faWZfbm9uZV9tYXRjaEINCgtfaWZfdmVyc2lvbmIGcHJvdG8z", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message common.v1.PageRequest
@@ -113,4 +113,58 @@ export type RequestInfo = Message<"common.v1.RequestInfo"> & {
  */
 export const RequestInfoSchema: GenMessage<RequestInfo> = /*@__PURE__*/
   messageDesc(file_common_v1_common, 4);
+
+/**
+ * @generated from message common.v1.ResourceVersion
+ */
+export type ResourceVersion = Message<"common.v1.ResourceVersion"> & {
+  /**
+   * @generated from field: string version = 1;
+   */
+  version: string;
+
+  /**
+   * @generated from field: string etag = 2;
+   */
+  etag: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 3;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message common.v1.ResourceVersion.
+ * Use `create(ResourceVersionSchema)` to create a new message.
+ */
+export const ResourceVersionSchema: GenMessage<ResourceVersion> = /*@__PURE__*/
+  messageDesc(file_common_v1_common, 5);
+
+/**
+ * @generated from message common.v1.ConditionalRequest
+ */
+export type ConditionalRequest = Message<"common.v1.ConditionalRequest"> & {
+  /**
+   * @generated from field: optional string if_none_match = 1;
+   */
+  ifNoneMatch?: string | undefined;
+
+  /**
+   * @generated from field: optional string if_version = 2;
+   */
+  ifVersion?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp if_modified_since = 3;
+   */
+  ifModifiedSince?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message common.v1.ConditionalRequest.
+ * Use `create(ConditionalRequestSchema)` to create a new message.
+ */
+export const ConditionalRequestSchema: GenMessage<ConditionalRequest> = /*@__PURE__*/
+  messageDesc(file_common_v1_common, 6);
 
