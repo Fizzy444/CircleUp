@@ -4,6 +4,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "db:validate": "prisma validate",
@@ -11,6 +12,8 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@circleup/common": "workspace:*",
+    "@circleup/config": "workspace:*",
     "@grpc/grpc-js": "^1.13.0",
     "@grpc/proto-loader": "^0.7.15",
     "@nestjs/common": "^11.1.0",
