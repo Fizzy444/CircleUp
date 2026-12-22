@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GrpcAppError, GrpcStatusCode, type ActorContext, type DomainEvent, type EventPublisher } from '@circleup/common';
 import { PrismaClient } from '../generated/prisma';
+import { RulesCacheService } from '../src/rules/rules-cache.service';
 import { RULE_CATALOGUE, RULE_CATALOGUE_BY_KEY } from '../src/rules/rules.catalogue';
 import { RulesService, validateRuleValue } from '../src/rules/rules.service';
 
@@ -183,4 +184,96 @@ test('updateRule rejects stale expectedVersion with ABORTED', async () => {
     ),
     error => appErrorCode(error, GrpcStatusCode.ABORTED),
   );
+});
+
+test('RulesCacheService invalidates strictly by scope hierarchy', () => {
+  const cache = new RulesCacheService();
+  cache.set(new Map([['calls.maxParticipants', 8]]), undefined, undefined, 1000);
+  cache.set(new Map([['calls.maxParticipants', 10]]), REGION_ID, undefined, 1000);
+  cache.set(new Map([['calls.maxParticipants', 12]]), REGION_ID, ORG_ID, 1000);
+
+  cache.invalidate('ORGANIZATION', ORG_ID);
+  assert.equal(cache.get(REGION_ID, ORG_ID, 2000), undefined);
+  assert.equal(cache.get(REGION_ID, undefined, 2000)?.get('calls.maxParticipants'), 10);
+  assert.equal(cache.get(undefined, undefined, 2000)?.get('calls.maxParticipants'), 8);
+
+  cache.invalidate('REGION', REGION_ID);
+  assert.equal(cache.get(REGION_ID, undefined, 2000), undefined);
+  assert.equal(cache.get(undefined, undefined, 2000)?.get('calls.maxParticipants'), 8);
+
+  cache.invalidate('GLOBAL', 'global');
+  assert.equal(cache.get(undefined, undefined, 2000), undefined);
+});
+
+test('listRuleVersions enforces RBAC and paginates version history descending', async () => {
+  const { publisher } = createFakePublisher();
+  const now = new Date('2026-12-22T06:00:00.000Z');
+  const db = {
+    ruleValue: { findFirst: async () => ({ id: RULE_VALUE_ID }) },
+    ruleVersion: {
+      findMany: async () => [
+        { id: 'v3', ruleValueId: RULE_VALUE_ID, version: 3, value: 16, changedById: ADMIN_ID, createdAt: now },
+        { id: 'v2', ruleValueId: RULE_VALUE_ID, version: 2, value: 12, changedById: ADMIN_ID, createdAt: now },
+      ],
+    },
+  } as unknown as PrismaClient;
+
+  const service = new RulesService(db, publisher);
+
+  await assert.rejects(
+    service.listRuleVersions({ key: 'calls.maxParticipants', scope: 'GLOBAL', scopeKey: 'global' }, userActor),
+    error => appErrorCode(error, GrpcStatusCode.PERMISSION_DENIED),
+  );
+
+  const page = await service.listRuleVersions(
+    { key: 'calls.maxParticipants', scope: 'GLOBAL', scopeKey: 'global', page: { limit: 1 } },
+    adminActor,
+  );
+  assert.equal(page.versions.length, 1);
+  assert.equal(page.versions[0].version, 3);
+  assert.ok(page.page.nextCursor.length > 0);
+});
+
+test('rollbackRule appends immutable version, writes audit log, invalidates cache, and publishes event', async () => {
+  const { publisher, published } = createFakePublisher();
+  const cache = new RulesCacheService();
+  cache.set(new Map([['calls.maxParticipants', 16]]), undefined, undefined);
+
+  let auditAction = '';
+  let createdVersionNumber = 0;
+  const tx = {
+    ruleValue: {
+      findFirst: async () => ({ id: RULE_VALUE_ID, versions: [{ version: 2 }] }),
+      update: async () => ({ id: RULE_VALUE_ID }),
+    },
+    ruleVersion: {
+      findUnique: async () => ({ id: 'v1', ruleValueId: RULE_VALUE_ID, version: 1, value: 8 }),
+      create: async ({ data }: { data: { version: number } }) => {
+        createdVersionNumber = data.version;
+        return { id: RULE_VERSION_ID, version: data.version };
+      },
+    },
+    auditLog: {
+      create: async ({ data }: { data: { action: string } }) => {
+        auditAction = data.action;
+        return { id: 'audit-1' };
+      },
+    },
+  };
+  const db = {
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  } as unknown as PrismaClient;
+
+  const result = await new RulesService(db, publisher, cache).rollbackRule(
+    { key: 'calls.maxParticipants', scope: 'GLOBAL', scopeKey: 'global', targetVersion: 1, expectedVersion: 2 },
+    adminActor,
+  );
+
+  assert.equal(createdVersionNumber, 3);
+  assert.equal(result.version, 3);
+  assert.equal(result.rolledBackFromVersion, 2);
+  assert.equal(result.valueJson, '8');
+  assert.equal(auditAction, 'RULE_ROLLED_BACK');
+  assert.equal(cache.get(), undefined);
+  assert.equal(published[0].name, 'rules.updated');
 });

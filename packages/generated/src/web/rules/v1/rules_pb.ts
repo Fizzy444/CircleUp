@@ -4,13 +4,17 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { PageInfo, PageRequest } from "../../common/v1/common_pb";
+import { file_common_v1_common } from "../../common/v1/common_pb";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file rules/v1/rules.proto.
  */
 export const file_rules_v1_rules: GenFile = /*@__PURE__*/
-  fileDesc("ChRydWxlcy92MS9ydWxlcy5wcm90bxIIcnVsZXMudjEiLAoJUnVsZUVudHJ5EgsKA2tleRgBIAEoCRISCgp2YWx1ZV9qc29uGAIgASgJIkYKGEdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBIRCglyZWdpb25faWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJIj8KGUdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USIgoFcnVsZXMYASADKAsyEy5ydWxlcy52MS5SdWxlRW50cnkiYwoQQ2hlY2tSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSEQoJcmVnaW9uX2lkGAIgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgDIAEoCRIWCg5jYW5kaWRhdGVfanNvbhgEIAEoCSIkChFDaGVja1J1bGVSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIIp8BChFVcGRhdGVSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEhIKCnZhbHVlX2pzb24YBCABKAkSHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIlUKElVwZGF0ZVJ1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNKnIKCVJ1bGVTY29wZRIaChZSVUxFX1NDT1BFX1VOU1BFQ0lGSUVEEAASFQoRUlVMRV9TQ09QRV9HTE9CQUwQARIVChFSVUxFX1NDT1BFX1JFR0lPThACEhsKF1JVTEVfU0NPUEVfT1JHQU5JWkFUSU9OEAMy+wEKDFJ1bGVzU2VydmljZRJcChFHZXRFZmZlY3RpdmVSdWxlcxIiLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBojLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USRAoJQ2hlY2tSdWxlEhoucnVsZXMudjEuQ2hlY2tSdWxlUmVxdWVzdBobLnJ1bGVzLnYxLkNoZWNrUnVsZVJlc3BvbnNlEkcKClVwZGF0ZVJ1bGUSGy5ydWxlcy52MS5VcGRhdGVSdWxlUmVxdWVzdBocLnJ1bGVzLnYxLlVwZGF0ZVJ1bGVSZXNwb25zZWIGcHJvdG8z");
+  fileDesc("ChRydWxlcy92MS9ydWxlcy5wcm90bxIIcnVsZXMudjEiLAoJUnVsZUVudHJ5EgsKA2tleRgBIAEoCRISCgp2YWx1ZV9qc29uGAIgASgJIkYKGEdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBIRCglyZWdpb25faWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJIj8KGUdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USIgoFcnVsZXMYASADKAsyEy5ydWxlcy52MS5SdWxlRW50cnkiYwoQQ2hlY2tSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSEQoJcmVnaW9uX2lkGAIgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgDIAEoCRIWCg5jYW5kaWRhdGVfanNvbhgEIAEoCSIkChFDaGVja1J1bGVSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIIp8BChFVcGRhdGVSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEhIKCnZhbHVlX2pzb24YBCABKAkSHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIlUKElVwZGF0ZVJ1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNIq4BChBSdWxlVmVyc2lvbkVudHJ5EhcKD3J1bGVfdmVyc2lvbl9pZBgBIAEoCRIVCg1ydWxlX3ZhbHVlX2lkGAIgASgJEg8KB3ZlcnNpb24YAyABKA0SEgoKdmFsdWVfanNvbhgEIAEoCRIVCg1jaGFuZ2VkX2J5X2lkGAUgASgJEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIoMBChdMaXN0UnVsZVZlcnNpb25zUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEiQKBHBhZ2UYBCABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3QiawoYTGlzdFJ1bGVWZXJzaW9uc1Jlc3BvbnNlEiwKCHZlcnNpb25zGAEgAygLMhoucnVsZXMudjEuUnVsZVZlcnNpb25FbnRyeRIhCgRwYWdlGAIgASgLMhMuY29tbW9uLnYxLlBhZ2VJbmZvIqUBChNSb2xsYmFja1J1bGVSZXF1ZXN0EgsKA2tleRgBIAEoCRIiCgVzY29wZRgCIAEoDjITLnJ1bGVzLnYxLlJ1bGVTY29wZRIRCglzY29wZV9rZXkYAyABKAkSFgoOdGFyZ2V0X3ZlcnNpb24YBCABKA0SHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIo0BChRSb2xsYmFja1J1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNEiAKGHJvbGxlZF9iYWNrX2Zyb21fdmVyc2lvbhgEIAEoDRISCgp2YWx1ZV9qc29uGAUgASgJKnIKCVJ1bGVTY29wZRIaChZSVUxFX1NDT1BFX1VOU1BFQ0lGSUVEEAASFQoRUlVMRV9TQ09QRV9HTE9CQUwQARIVChFSVUxFX1NDT1BFX1JFR0lPThACEhsKF1JVTEVfU0NPUEVfT1JHQU5JWkFUSU9OEAMypQMKDFJ1bGVzU2VydmljZRJcChFHZXRFZmZlY3RpdmVSdWxlcxIiLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBojLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USRAoJQ2hlY2tSdWxlEhoucnVsZXMudjEuQ2hlY2tSdWxlUmVxdWVzdBobLnJ1bGVzLnYxLkNoZWNrUnVsZVJlc3BvbnNlEkcKClVwZGF0ZVJ1bGUSGy5ydWxlcy52MS5VcGRhdGVSdWxlUmVxdWVzdBocLnJ1bGVzLnYxLlVwZGF0ZVJ1bGVSZXNwb25zZRJZChBMaXN0UnVsZVZlcnNpb25zEiEucnVsZXMudjEuTGlzdFJ1bGVWZXJzaW9uc1JlcXVlc3QaIi5ydWxlcy52MS5MaXN0UnVsZVZlcnNpb25zUmVzcG9uc2USTQoMUm9sbGJhY2tSdWxlEh0ucnVsZXMudjEuUm9sbGJhY2tSdWxlUmVxdWVzdBoeLnJ1bGVzLnYxLlJvbGxiYWNrUnVsZVJlc3BvbnNlYgZwcm90bzM", [file_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message rules.v1.RuleEntry
@@ -187,6 +191,176 @@ export const UpdateRuleResponseSchema: GenMessage<UpdateRuleResponse> = /*@__PUR
   messageDesc(file_rules_v1_rules, 6);
 
 /**
+ * @generated from message rules.v1.RuleVersionEntry
+ */
+export type RuleVersionEntry = Message<"rules.v1.RuleVersionEntry"> & {
+  /**
+   * @generated from field: string rule_version_id = 1;
+   */
+  ruleVersionId: string;
+
+  /**
+   * @generated from field: string rule_value_id = 2;
+   */
+  ruleValueId: string;
+
+  /**
+   * @generated from field: uint32 version = 3;
+   */
+  version: number;
+
+  /**
+   * @generated from field: string value_json = 4;
+   */
+  valueJson: string;
+
+  /**
+   * @generated from field: string changed_by_id = 5;
+   */
+  changedById: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 6;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message rules.v1.RuleVersionEntry.
+ * Use `create(RuleVersionEntrySchema)` to create a new message.
+ */
+export const RuleVersionEntrySchema: GenMessage<RuleVersionEntry> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 7);
+
+/**
+ * @generated from message rules.v1.ListRuleVersionsRequest
+ */
+export type ListRuleVersionsRequest = Message<"rules.v1.ListRuleVersionsRequest"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: rules.v1.RuleScope scope = 2;
+   */
+  scope: RuleScope;
+
+  /**
+   * @generated from field: string scope_key = 3;
+   */
+  scopeKey: string;
+
+  /**
+   * @generated from field: common.v1.PageRequest page = 4;
+   */
+  page?: PageRequest | undefined;
+};
+
+/**
+ * Describes the message rules.v1.ListRuleVersionsRequest.
+ * Use `create(ListRuleVersionsRequestSchema)` to create a new message.
+ */
+export const ListRuleVersionsRequestSchema: GenMessage<ListRuleVersionsRequest> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 8);
+
+/**
+ * @generated from message rules.v1.ListRuleVersionsResponse
+ */
+export type ListRuleVersionsResponse = Message<"rules.v1.ListRuleVersionsResponse"> & {
+  /**
+   * @generated from field: repeated rules.v1.RuleVersionEntry versions = 1;
+   */
+  versions: RuleVersionEntry[];
+
+  /**
+   * @generated from field: common.v1.PageInfo page = 2;
+   */
+  page?: PageInfo | undefined;
+};
+
+/**
+ * Describes the message rules.v1.ListRuleVersionsResponse.
+ * Use `create(ListRuleVersionsResponseSchema)` to create a new message.
+ */
+export const ListRuleVersionsResponseSchema: GenMessage<ListRuleVersionsResponse> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 9);
+
+/**
+ * @generated from message rules.v1.RollbackRuleRequest
+ */
+export type RollbackRuleRequest = Message<"rules.v1.RollbackRuleRequest"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: rules.v1.RuleScope scope = 2;
+   */
+  scope: RuleScope;
+
+  /**
+   * @generated from field: string scope_key = 3;
+   */
+  scopeKey: string;
+
+  /**
+   * @generated from field: uint32 target_version = 4;
+   */
+  targetVersion: number;
+
+  /**
+   * @generated from field: optional uint32 expected_version = 5;
+   */
+  expectedVersion?: number | undefined;
+};
+
+/**
+ * Describes the message rules.v1.RollbackRuleRequest.
+ * Use `create(RollbackRuleRequestSchema)` to create a new message.
+ */
+export const RollbackRuleRequestSchema: GenMessage<RollbackRuleRequest> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 10);
+
+/**
+ * @generated from message rules.v1.RollbackRuleResponse
+ */
+export type RollbackRuleResponse = Message<"rules.v1.RollbackRuleResponse"> & {
+  /**
+   * @generated from field: string rule_value_id = 1;
+   */
+  ruleValueId: string;
+
+  /**
+   * @generated from field: string rule_version_id = 2;
+   */
+  ruleVersionId: string;
+
+  /**
+   * @generated from field: uint32 version = 3;
+   */
+  version: number;
+
+  /**
+   * @generated from field: uint32 rolled_back_from_version = 4;
+   */
+  rolledBackFromVersion: number;
+
+  /**
+   * @generated from field: string value_json = 5;
+   */
+  valueJson: string;
+};
+
+/**
+ * Describes the message rules.v1.RollbackRuleResponse.
+ * Use `create(RollbackRuleResponseSchema)` to create a new message.
+ */
+export const RollbackRuleResponseSchema: GenMessage<RollbackRuleResponse> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 11);
+
+/**
  * @generated from enum rules.v1.RuleScope
  */
 export enum RuleScope {
@@ -244,6 +418,22 @@ export const RulesService: GenService<{
     methodKind: "unary";
     input: typeof UpdateRuleRequestSchema;
     output: typeof UpdateRuleResponseSchema;
+  },
+  /**
+   * @generated from rpc rules.v1.RulesService.ListRuleVersions
+   */
+  listRuleVersions: {
+    methodKind: "unary";
+    input: typeof ListRuleVersionsRequestSchema;
+    output: typeof ListRuleVersionsResponseSchema;
+  },
+  /**
+   * @generated from rpc rules.v1.RulesService.RollbackRule
+   */
+  rollbackRule: {
+    methodKind: "unary";
+    input: typeof RollbackRuleRequestSchema;
+    output: typeof RollbackRuleResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_rules_v1_rules, 0);

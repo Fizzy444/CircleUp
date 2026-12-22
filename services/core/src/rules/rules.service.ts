@@ -1,14 +1,17 @@
-import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import {
   assertHasRole,
   createDomainEvent,
+  DEFAULT_PAGE_SIZE,
   GrpcAppError,
   isUuid,
+  MAX_PAGE_SIZE,
   type ActorContext,
   type EventPublisher,
 } from '@circleup/common';
 import { Prisma, PrismaClient } from '../../generated/prisma';
 import { EVENT_PUBLISHER } from '../events/events.module';
+import { RulesCacheService } from './rules-cache.service';
 import {
   getRuleCatalogueEntry,
   PAIRED_MIN_MAX_RULES,
@@ -146,6 +149,41 @@ function evaluateCandidate(
   }
 }
 
+function toProtoTimestamp(date: Date): { seconds: number; nanos: number } {
+  const ms = date.getTime();
+  return {
+    seconds: Math.floor(ms / 1000),
+    nanos: (ms % 1000) * 1_000_000,
+  };
+}
+
+function parsePageLimit(input: unknown, requestId: string): number {
+  if (input === undefined || input === null || input === 0) return DEFAULT_PAGE_SIZE;
+  if (typeof input !== 'number' || !Number.isInteger(input) || input < 1 || input > MAX_PAGE_SIZE) {
+    throw GrpcAppError.invalidArgument(`Page limit must be an integer between 1 and ${MAX_PAGE_SIZE}.`, requestId);
+  }
+  return input;
+}
+
+function encodeVersionCursor(version: number): string {
+  return Buffer.from(JSON.stringify({ v: version }), 'utf8').toString('base64url');
+}
+
+function decodeVersionCursor(raw: unknown, requestId: string): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  if (typeof raw !== 'string') throw GrpcAppError.invalidArgument('Invalid pagination cursor.', requestId);
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { v?: unknown };
+    if (typeof parsed.v !== 'number' || !Number.isInteger(parsed.v) || parsed.v < 1) {
+      throw GrpcAppError.invalidArgument('Invalid pagination cursor.', requestId);
+    }
+    return parsed.v;
+  } catch (error) {
+    if (error instanceof GrpcAppError) throw error;
+    throw GrpcAppError.invalidArgument('Invalid pagination cursor.', requestId);
+  }
+}
+
 @Injectable()
 export class RulesService implements OnModuleDestroy {
   private readonly logger = new Logger(RulesService.name);
@@ -153,6 +191,7 @@ export class RulesService implements OnModuleDestroy {
   constructor(
     @Inject(PrismaClient) private readonly db: PrismaClient,
     @Inject(EVENT_PUBLISHER) private readonly events: EventPublisher,
+    @Optional() @Inject(RulesCacheService) private readonly cache?: RulesCacheService,
   ) {}
 
   async onModuleDestroy(): Promise<void> {
@@ -160,6 +199,9 @@ export class RulesService implements OnModuleDestroy {
   }
 
   async resolveEffectiveMap(regionId?: string, organizationId?: string): Promise<Map<string, Prisma.JsonValue>> {
+    const cached = this.cache?.get(regionId, organizationId);
+    if (cached) return cached;
+
     const resolved = new Map<string, Prisma.JsonValue>();
     for (const entry of RULE_CATALOGUE) {
       resolved.set(entry.key, entry.defaultValue as Prisma.JsonValue);
@@ -189,6 +231,7 @@ export class RulesService implements OnModuleDestroy {
     if (regionId) applyScope('REGION', regionId);
     if (organizationId) applyScope('ORGANIZATION', organizationId);
 
+    this.cache?.set(resolved, regionId, organizationId);
     return resolved;
   }
 
@@ -364,6 +407,8 @@ export class RulesService implements OnModuleDestroy {
       };
     });
 
+    this.cache?.invalidate(scope, scopeKey);
+
     const event = createDomainEvent(
       'rules.updated',
       { ruleId: result.ruleValueId, versionId: result.ruleVersionId },
@@ -382,6 +427,174 @@ export class RulesService implements OnModuleDestroy {
         scope,
         scopeKey,
         version: result.version,
+        requestId: actor.requestId,
+      }),
+    );
+
+    return result;
+  }
+
+  async listRuleVersions(input: Record<string, unknown>, actor: ActorContext) {
+    assertHasRole(actor, 'ADMIN', 'MODERATOR');
+
+    const key = typeof input.key === 'string' ? input.key.trim() : '';
+    const entry = getRuleCatalogueEntry(key);
+    if (!entry) {
+      throw GrpcAppError.notFound(`Unknown rule key "${key}".`, actor.requestId);
+    }
+    const scope = parseRuleScope(input.scope, actor.requestId);
+    const scopeKey = parseScopeKey(scope, input.scopeKey, actor.requestId);
+    const page = (input.page && typeof input.page === 'object' ? input.page : {}) as { limit?: unknown; cursor?: unknown };
+    const limit = parsePageLimit(page.limit, actor.requestId);
+    const cursorVersion = decodeVersionCursor(page.cursor, actor.requestId);
+
+    const ruleValue = await this.db.ruleValue.findFirst({
+      where: { definition: { key: entry.key }, scope, scopeKey },
+      select: { id: true },
+    });
+    if (!ruleValue) {
+      return { versions: [], page: { nextCursor: '' } };
+    }
+
+    const rows = await this.db.ruleVersion.findMany({
+      where: {
+        ruleValueId: ruleValue.id,
+        ...(cursorVersion !== undefined ? { version: { lt: cursorVersion } } : {}),
+      },
+      orderBy: { version: 'desc' },
+      take: limit + 1,
+    });
+
+    const hasMore = rows.length > limit;
+    const items = hasMore ? rows.slice(0, limit) : rows;
+    const last = items[items.length - 1];
+
+    return {
+      versions: items.map(row => ({
+        ruleVersionId: row.id,
+        ruleValueId: row.ruleValueId,
+        version: row.version,
+        valueJson: JSON.stringify(row.value),
+        changedById: row.changedById,
+        createdAt: toProtoTimestamp(row.createdAt),
+      })),
+      page: {
+        nextCursor: hasMore && last ? encodeVersionCursor(last.version) : '',
+      },
+    };
+  }
+
+  async rollbackRule(input: Record<string, unknown>, actor: ActorContext) {
+    assertHasRole(actor, 'ADMIN');
+
+    const key = typeof input.key === 'string' ? input.key.trim() : '';
+    const entry = getRuleCatalogueEntry(key);
+    if (!entry) {
+      throw GrpcAppError.notFound(`Unknown rule key "${key}".`, actor.requestId);
+    }
+    const scope = parseRuleScope(input.scope, actor.requestId);
+    const scopeKey = parseScopeKey(scope, input.scopeKey, actor.requestId);
+    const targetVersion = Number(input.targetVersion);
+    if (!Number.isInteger(targetVersion) || targetVersion < 1) {
+      throw GrpcAppError.invalidArgument('targetVersion must be a positive integer.', actor.requestId);
+    }
+    const expectedVersion =
+      input.expectedVersion !== undefined && input.expectedVersion !== null ? Number(input.expectedVersion) : undefined;
+    if (expectedVersion !== undefined && (!Number.isInteger(expectedVersion) || expectedVersion < 1)) {
+      throw GrpcAppError.invalidArgument('expectedVersion must be a positive integer.', actor.requestId);
+    }
+
+    const result = await this.db.$transaction(async tx => {
+      const ruleValue = await tx.ruleValue.findFirst({
+        where: { definition: { key: entry.key }, scope, scopeKey },
+        include: { versions: { orderBy: { version: 'desc' }, take: 1 } },
+      });
+      if (!ruleValue) {
+        throw GrpcAppError.notFound(`No overrides found for rule "${entry.key}" in scope ${scope}:${scopeKey}.`, actor.requestId);
+      }
+
+      const currentVersion = ruleValue.versions[0]?.version ?? 0;
+      if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
+        throw GrpcAppError.aborted(
+          `Rule version conflict: expected ${expectedVersion}, current is ${currentVersion}.`,
+          actor.requestId,
+        );
+      }
+
+      const targetRecord = await tx.ruleVersion.findUnique({
+        where: { ruleValueId_version: { ruleValueId: ruleValue.id, version: targetVersion } },
+      });
+      if (!targetRecord) {
+        throw GrpcAppError.notFound(`Version ${targetVersion} not found for rule "${entry.key}".`, actor.requestId);
+      }
+
+      validateRuleValue(entry, targetRecord.value, actor.requestId);
+      const nextVersion = currentVersion + 1;
+
+      await tx.ruleValue.update({
+        where: { id: ruleValue.id },
+        data: { value: targetRecord.value as Prisma.InputJsonValue },
+      });
+
+      const createdVersion = await tx.ruleVersion.create({
+        data: {
+          ruleValueId: ruleValue.id,
+          version: nextVersion,
+          value: targetRecord.value as Prisma.InputJsonValue,
+          changedById: actor.userId,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.userId,
+          action: 'RULE_ROLLED_BACK',
+          resourceType: 'RuleValue',
+          resourceId: ruleValue.id,
+          details: {
+            key: entry.key,
+            code: entry.code,
+            scope,
+            scopeKey,
+            version: nextVersion,
+            rolledBackToVersion: targetVersion,
+            rolledBackFromVersion: currentVersion,
+            value: targetRecord.value,
+          } as Prisma.InputJsonValue,
+        },
+      });
+
+      return {
+        ruleValueId: ruleValue.id,
+        ruleVersionId: createdVersion.id,
+        version: nextVersion,
+        rolledBackFromVersion: currentVersion,
+        valueJson: JSON.stringify(targetRecord.value),
+      };
+    });
+
+    this.cache?.invalidate(scope, scopeKey);
+
+    const event = createDomainEvent(
+      'rules.updated',
+      { ruleId: result.ruleValueId, versionId: result.ruleVersionId },
+      { requestId: actor.requestId },
+    );
+    await this.events.publish(event).catch(err => {
+      const message = err instanceof Error ? err.message : 'unknown error';
+      this.logger.warn(JSON.stringify({ msg: 'rules_rollback_publish_failed', ruleValueId: result.ruleValueId, error: message }));
+    });
+
+    this.logger.log(
+      JSON.stringify({
+        msg: 'rule_rolled_back',
+        key: entry.key,
+        code: entry.code,
+        scope,
+        scopeKey,
+        fromVersion: result.rolledBackFromVersion,
+        toVersion: targetVersion,
+        newVersion: result.version,
         requestId: actor.requestId,
       }),
     );

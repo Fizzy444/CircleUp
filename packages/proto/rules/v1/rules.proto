@@ -1,10 +1,14 @@
 syntax = "proto3";
 package rules.v1;
+import "common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
 
 service RulesService {
   rpc GetEffectiveRules(GetEffectiveRulesRequest) returns (GetEffectiveRulesResponse);
   rpc CheckRule(CheckRuleRequest) returns (CheckRuleResponse);
   rpc UpdateRule(UpdateRuleRequest) returns (UpdateRuleResponse);
+  rpc ListRuleVersions(ListRuleVersionsRequest) returns (ListRuleVersionsResponse);
+  rpc RollbackRule(RollbackRuleRequest) returns (RollbackRuleResponse);
 }
 message RuleEntry { string key = 1; string value_json = 2; }
 message GetEffectiveRulesRequest { string region_id = 1; string organization_id = 2; }
@@ -30,4 +34,39 @@ message UpdateRuleResponse {
   string rule_value_id = 1;
   string rule_version_id = 2;
   uint32 version = 3;
+}
+
+message RuleVersionEntry {
+  string rule_version_id = 1;
+  string rule_value_id = 2;
+  uint32 version = 3;
+  string value_json = 4;
+  string changed_by_id = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ListRuleVersionsRequest {
+  string key = 1;
+  RuleScope scope = 2;
+  string scope_key = 3;
+  common.v1.PageRequest page = 4;
+}
+message ListRuleVersionsResponse {
+  repeated RuleVersionEntry versions = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message RollbackRuleRequest {
+  string key = 1;
+  RuleScope scope = 2;
+  string scope_key = 3;
+  uint32 target_version = 4;
+  optional uint32 expected_version = 5;
+}
+message RollbackRuleResponse {
+  string rule_value_id = 1;
+  string rule_version_id = 2;
+  uint32 version = 3;
+  uint32 rolled_back_from_version = 4;
+  string value_json = 5;
 }

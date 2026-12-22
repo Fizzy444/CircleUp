@@ -9,3 +9,4 @@ export * from './events';
 export * from './errors';
 export * from './metadata';
 export * from './polling';
+export * from './rules-client';

@@ -31,4 +31,16 @@ export class RulesController {
   checkRule(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.checkRule(input, actor));
   }
+
+  @Roles('ADMIN', 'MODERATOR')
+  @GrpcMethod('RulesService', 'ListRuleVersions')
+  listRuleVersions(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.rules.listRuleVersions(input, actor));
+  }
+
+  @Roles('ADMIN')
+  @GrpcMethod('RulesService', 'RollbackRule')
+  rollbackRule(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.rules.rollbackRule(input, actor));
+  }
 }
