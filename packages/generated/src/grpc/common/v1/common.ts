@@ -35,6 +35,18 @@ export interface RequestInfo {
   occurredAt?: Date | undefined;
 }
 
+export interface ResourceVersion {
+  version: string;
+  etag: string;
+  updatedAt?: Date | undefined;
+}
+
+export interface ConditionalRequest {
+  ifNoneMatch?: string | undefined;
+  ifVersion?: string | undefined;
+  ifModifiedSince?: Date | undefined;
+}
+
 function createBasePageRequest(): PageRequest {
   return { limit: 0, cursor: "" };
 }
@@ -438,6 +450,224 @@ export const RequestInfo: MessageFns<RequestInfo> = {
     const message = createBaseRequestInfo();
     message.requestId = object.requestId ?? "";
     message.occurredAt = object.occurredAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseResourceVersion(): ResourceVersion {
+  return { version: "", etag: "", updatedAt: undefined };
+}
+
+export const ResourceVersion: MessageFns<ResourceVersion> = {
+  encode(message: ResourceVersion, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.version !== "") {
+      writer.uint32(10).string(message.version);
+    }
+    if (message.etag !== "") {
+      writer.uint32(18).string(message.etag);
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ResourceVersion {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseResourceVersion();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.version = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.etag = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ResourceVersion {
+    return {
+      version: isSet(object.version) ? globalThis.String(object.version) : "",
+      etag: isSet(object.etag) ? globalThis.String(object.etag) : "",
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ResourceVersion): unknown {
+    const obj: any = {};
+    if (message.version !== "") {
+      obj.version = message.version;
+    }
+    if (message.etag !== "") {
+      obj.etag = message.etag;
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ResourceVersion>, I>>(base?: I): ResourceVersion {
+    return ResourceVersion.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ResourceVersion>, I>>(object: I): ResourceVersion {
+    const message = createBaseResourceVersion();
+    message.version = object.version ?? "";
+    message.etag = object.etag ?? "";
+    message.updatedAt = object.updatedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseConditionalRequest(): ConditionalRequest {
+  return { ifNoneMatch: undefined, ifVersion: undefined, ifModifiedSince: undefined };
+}
+
+export const ConditionalRequest: MessageFns<ConditionalRequest> = {
+  encode(message: ConditionalRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.ifNoneMatch !== undefined) {
+      writer.uint32(10).string(message.ifNoneMatch);
+    }
+    if (message.ifVersion !== undefined) {
+      writer.uint32(18).string(message.ifVersion);
+    }
+    if (message.ifModifiedSince !== undefined) {
+      Timestamp.encode(toTimestamp(message.ifModifiedSince), writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ConditionalRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseConditionalRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.ifNoneMatch = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ifVersion = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.ifModifiedSince = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ConditionalRequest {
+    return {
+      ifNoneMatch: isSet(object.ifNoneMatch)
+        ? globalThis.String(object.ifNoneMatch)
+        : isSet(object.if_none_match)
+        ? globalThis.String(object.if_none_match)
+        : undefined,
+      ifVersion: isSet(object.ifVersion)
+        ? globalThis.String(object.ifVersion)
+        : isSet(object.if_version)
+        ? globalThis.String(object.if_version)
+        : undefined,
+      ifModifiedSince: isSet(object.ifModifiedSince)
+        ? fromJsonTimestamp(object.ifModifiedSince)
+        : isSet(object.if_modified_since)
+        ? fromJsonTimestamp(object.if_modified_since)
+        : undefined,
+    };
+  },
+
+  toJSON(message: ConditionalRequest): unknown {
+    const obj: any = {};
+    if (message.ifNoneMatch !== undefined) {
+      obj.ifNoneMatch = message.ifNoneMatch;
+    }
+    if (message.ifVersion !== undefined) {
+      obj.ifVersion = message.ifVersion;
+    }
+    if (message.ifModifiedSince !== undefined) {
+      obj.ifModifiedSince = message.ifModifiedSince.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ConditionalRequest>, I>>(base?: I): ConditionalRequest {
+    return ConditionalRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ConditionalRequest>, I>>(object: I): ConditionalRequest {
+    const message = createBaseConditionalRequest();
+    message.ifNoneMatch = object.ifNoneMatch ?? undefined;
+    message.ifVersion = object.ifVersion ?? undefined;
+    message.ifModifiedSince = object.ifModifiedSince ?? undefined;
     return message;
   },
 };

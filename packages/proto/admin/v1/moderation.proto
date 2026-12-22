@@ -1,0 +1,87 @@
+syntax = "proto3";
+package admin.v1;
+
+import "common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+import "admin/v1/admin.proto";
+
+service ModerationQueueService {
+  rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
+  rpc GetReport(GetReportRequest) returns (GetReportResponse);
+  rpc CreateBlock(CreateBlockRequest) returns (CreateBlockResponse);
+  rpc RemoveBlock(RemoveBlockRequest) returns (RemoveBlockResponse);
+  rpc ListBlocks(ListBlocksRequest) returns (ListBlocksResponse);
+  rpc CheckBlocked(CheckBlockedRequest) returns (CheckBlockedResponse);
+}
+
+message ReportSummary {
+  string report_id = 1;
+  string reporter_id = 2;
+  string target_type = 3;
+  string target_id = 4;
+  string reason = 5;
+  ModerationStatus status = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message ModerationActionEntry {
+  string action_id = 1;
+  string report_id = 2;
+  string moderator_id = 3;
+  string action = 4;
+  string reason = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message UserBlock {
+  string block_id = 1;
+  string blocker_id = 2;
+  string blocked_user_id = 3;
+  optional string reason = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message ListReportsRequest {
+  ModerationStatus status = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListReportsResponse {
+  repeated ReportSummary reports = 1;
+  common.v1.PageInfo page = 2;
+}
+message GetReportRequest {
+  string report_id = 1;
+}
+message GetReportResponse {
+  ReportSummary report = 1;
+  repeated ModerationActionEntry actions = 2;
+}
+
+message CreateBlockRequest {
+  string blocked_user_id = 1;
+  optional string reason = 2;
+}
+message CreateBlockResponse {
+  UserBlock block = 1;
+}
+message RemoveBlockRequest {
+  string blocked_user_id = 1;
+}
+message RemoveBlockResponse {
+  bool removed = 1;
+}
+message ListBlocksRequest {
+  common.v1.PageRequest page = 1;
+}
+message ListBlocksResponse {
+  repeated UserBlock blocks = 1;
+  common.v1.PageInfo page = 2;
+}
+message CheckBlockedRequest {
+  string user_a_id = 1;
+  string user_b_id = 2;
+}
+message CheckBlockedResponse {
+  bool blocked = 1;
+}
