@@ -1,0 +1,82 @@
+syntax = "proto3";
+package admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service AdminIdentityGroupOpsService {
+  rpc GetUserDetails(GetUserDetailsRequest) returns (GetUserDetailsResponse);
+  rpc RevokeUserSessions(RevokeUserSessionsRequest) returns (RevokeUserSessionsResponse);
+  rpc ForceVerifyEmail(ForceVerifyEmailRequest) returns (ForceVerifyEmailResponse);
+  rpc GetGroupMembers(GetGroupMembersRequest) returns (GetGroupMembersResponse);
+  rpc RemoveGroupMember(RemoveGroupMemberRequest) returns (RemoveGroupMemberResponse);
+  rpc TransferGroupOwnership(TransferGroupOwnershipRequest) returns (TransferGroupOwnershipResponse);
+}
+
+message AdminUserDetail {
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+  string role = 4;
+  string status = 5;
+  string date_of_birth = 6;
+  optional string region_id = 7;
+  optional string organization_id = 8;
+  uint32 active_session_count = 9;
+  uint32 group_count = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+message AdminGroupMember {
+  string user_id = 1;
+  string display_name = 2;
+  string role = 3;
+  google.protobuf.Timestamp joined_at = 4;
+}
+
+message GetUserDetailsRequest {
+  string user_id = 1;
+}
+message GetUserDetailsResponse {
+  AdminUserDetail user = 1;
+}
+message RevokeUserSessionsRequest {
+  string user_id = 1;
+  string reason = 2;
+}
+message RevokeUserSessionsResponse {
+  uint32 revoked_count = 1;
+}
+message ForceVerifyEmailRequest {
+  string user_id = 1;
+  string reason = 2;
+}
+message ForceVerifyEmailResponse {
+  string user_id = 1;
+  string status = 2;
+}
+message GetGroupMembersRequest {
+  string group_id = 1;
+}
+message GetGroupMembersResponse {
+  string group_id = 1;
+  string owner_id = 2;
+  repeated AdminGroupMember members = 3;
+}
+message RemoveGroupMemberRequest {
+  string group_id = 1;
+  string user_id = 2;
+  string reason = 3;
+}
+message RemoveGroupMemberResponse {
+  bool removed = 1;
+}
+message TransferGroupOwnershipRequest {
+  string group_id = 1;
+  string new_owner_id = 2;
+  string reason = 3;
+}
+message TransferGroupOwnershipResponse {
+  string group_id = 1;
+  string previous_owner_id = 2;
+  string new_owner_id = 3;
+}

@@ -1,0 +1,2 @@
+CREATE TABLE "eventsRequest" (scope TEXT PRIMARY KEY, hash TEXT NOT NULL, result JSONB NOT NULL);
+CREATE TABLE event_outbox (id UUID PRIMARY KEY, body JSONB NOT NULL);
