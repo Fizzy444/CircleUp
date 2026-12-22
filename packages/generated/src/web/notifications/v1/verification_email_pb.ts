@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file notifications/v1/verification_email.proto.
  */
 export const file_notifications_v1_verification_email: GenFile = /*@__PURE__*/
-  fileDesc("Cilub3RpZmljYXRpb25zL3YxL3ZlcmlmaWNhdGlvbl9lbWFpbC5wcm90bxIQbm90aWZpY2F0aW9ucy52MSJHChxTZW5kVmVyaWZpY2F0aW9uRW1haWxSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhgKEHZlcmlmaWNhdGlvbl91cmwYAiABKAkiLQodU2VuZFZlcmlmaWNhdGlvbkVtYWlsUmVzcG9uc2USDAoEc2VudBgBIAEoCDKUAQoYVmVyaWZpY2F0aW9uRW1haWxTZXJ2aWNlEngKFVNlbmRWZXJpZmljYXRpb25FbWFpbBIuLm5vdGlmaWNhdGlvbnMudjEuU2VuZFZlcmlmaWNhdGlvbkVtYWlsUmVxdWVzdBovLm5vdGlmaWNhdGlvbnMudjEuU2VuZFZlcmlmaWNhdGlvbkVtYWlsUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("Cilub3RpZmljYXRpb25zL3YxL3ZlcmlmaWNhdGlvbl9lbWFpbC5wcm90bxIQbm90aWZpY2F0aW9ucy52MSJHChxTZW5kVmVyaWZpY2F0aW9uRW1haWxSZXF1ZXN0Eg0KBWVtYWlsGAEgASgJEhgKEHZlcmlmaWNhdGlvbl91cmwYAiABKAkiLQodU2VuZFZlcmlmaWNhdGlvbkVtYWlsUmVzcG9uc2USDAoEc2VudBgBIAEoCCJBCh1TZW5kUGFzc3dvcmRSZXNldEVtYWlsUmVxdWVzdBINCgVlbWFpbBgBIAEoCRIRCglyZXNldF91cmwYAiABKAkiLgoeU2VuZFBhc3N3b3JkUmVzZXRFbWFpbFJlc3BvbnNlEgwKBHNlbnQYASABKAgykQIKGFZlcmlmaWNhdGlvbkVtYWlsU2VydmljZRJ4ChVTZW5kVmVyaWZpY2F0aW9uRW1haWwSLi5ub3RpZmljYXRpb25zLnYxLlNlbmRWZXJpZmljYXRpb25FbWFpbFJlcXVlc3QaLy5ub3RpZmljYXRpb25zLnYxLlNlbmRWZXJpZmljYXRpb25FbWFpbFJlc3BvbnNlEnsKFlNlbmRQYXNzd29yZFJlc2V0RW1haWwSLy5ub3RpZmljYXRpb25zLnYxLlNlbmRQYXNzd29yZFJlc2V0RW1haWxSZXF1ZXN0GjAubm90aWZpY2F0aW9ucy52MS5TZW5kUGFzc3dvcmRSZXNldEVtYWlsUmVzcG9uc2ViBnByb3RvMw");
 
 /**
  * @generated from message notifications.v1.SendVerificationEmailRequest
@@ -52,6 +52,45 @@ export const SendVerificationEmailResponseSchema: GenMessage<SendVerificationEma
   messageDesc(file_notifications_v1_verification_email, 1);
 
 /**
+ * @generated from message notifications.v1.SendPasswordResetEmailRequest
+ */
+export type SendPasswordResetEmailRequest = Message<"notifications.v1.SendPasswordResetEmailRequest"> & {
+  /**
+   * @generated from field: string email = 1;
+   */
+  email: string;
+
+  /**
+   * @generated from field: string reset_url = 2;
+   */
+  resetUrl: string;
+};
+
+/**
+ * Describes the message notifications.v1.SendPasswordResetEmailRequest.
+ * Use `create(SendPasswordResetEmailRequestSchema)` to create a new message.
+ */
+export const SendPasswordResetEmailRequestSchema: GenMessage<SendPasswordResetEmailRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_verification_email, 2);
+
+/**
+ * @generated from message notifications.v1.SendPasswordResetEmailResponse
+ */
+export type SendPasswordResetEmailResponse = Message<"notifications.v1.SendPasswordResetEmailResponse"> & {
+  /**
+   * @generated from field: bool sent = 1;
+   */
+  sent: boolean;
+};
+
+/**
+ * Describes the message notifications.v1.SendPasswordResetEmailResponse.
+ * Use `create(SendPasswordResetEmailResponseSchema)` to create a new message.
+ */
+export const SendPasswordResetEmailResponseSchema: GenMessage<SendPasswordResetEmailResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_verification_email, 3);
+
+/**
  * @generated from service notifications.v1.VerificationEmailService
  */
 export const VerificationEmailService: GenService<{
@@ -62,6 +101,14 @@ export const VerificationEmailService: GenService<{
     methodKind: "unary";
     input: typeof SendVerificationEmailRequestSchema;
     output: typeof SendVerificationEmailResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.VerificationEmailService.SendPasswordResetEmail
+   */
+  sendPasswordResetEmail: {
+    methodKind: "unary";
+    input: typeof SendPasswordResetEmailRequestSchema;
+    output: typeof SendPasswordResetEmailResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_notifications_v1_verification_email, 0);
