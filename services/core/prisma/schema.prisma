@@ -242,6 +242,29 @@ model ModerationAction {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
 
+model Region {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  active Boolean @default(true)
+  organizations Organization[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model Organization {
+  id String @id @default(uuid()) @db.Uuid
+  regionId String @db.Uuid
+  region Region @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  code String
+  name String
+  active Boolean @default(true)
+  @@unique([regionId, code])
+  @@index([regionId, active])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
 model UserBlock {
   id String @id @default(uuid()) @db.Uuid
   blockerId String @db.Uuid
