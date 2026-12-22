@@ -13,9 +13,11 @@ import { ModerationModule } from './moderation/moderation.module';
 import { AuditModule } from './audit/audit.module';
 import { VerificationModule } from './auth/email-verification/verification.module';
 import { LoginModule } from './auth/login/login.module';
+import { CoreEventsModule } from './events/events.module';
 
 @Module({
   imports: [
+    CoreEventsModule,
     AuthModule,
     LoginModule,
     VerificationModule,

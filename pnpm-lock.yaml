@@ -376,6 +376,28 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
+  packages/event-bus:
+    dependencies:
+      '@circleup/common':
+        specifier: workspace:*
+        version: link:../common
+      '@circleup/config':
+        specifier: workspace:*
+        version: link:../config
+      bullmq:
+        specifier: ^5.58.0
+        version: 5.81.6(supports-color@8.1.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      tsx:
+        specifier: ^4.20.0
+        version: 4.23.16
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
   packages/generated:
     dependencies:
       '@bufbuild/protobuf':
@@ -451,6 +473,9 @@ importers:
       '@circleup/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@circleup/event-bus':
+        specifier: workspace:*
+        version: link:../../packages/event-bus
       '@grpc/grpc-js':
         specifier: ^1.13.0
         version: 1.14.7
@@ -696,6 +721,9 @@ importers:
       '@circleup/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@circleup/event-bus':
+        specifier: workspace:*
+        version: link:../../packages/event-bus
       '@grpc/grpc-js':
         specifier: ^1.13.0
         version: 1.14.7
