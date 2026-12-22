@@ -4,13 +4,15 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file identity/v1/identity.proto.
  */
 export const file_identity_v1_identity: GenFile = /*@__PURE__*/
-  fileDesc("ChppZGVudGl0eS92MS9pZGVudGl0eS5wcm90bxILaWRlbnRpdHkudjEivgEKE1JlZ2lzdGVyVXNlclJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSFQoNZGF0ZV9vZl9iaXJ0aBgDIAEoCRIRCglyZWdpb25faWQYBCABKAkSHAoPb3JnYW5pemF0aW9uX2lkGAUgASgJSACIAQESGQoMZGlzcGxheV9uYW1lGAYgASgJSAGIAQFCEgoQX29yZ2FuaXphdGlvbl9pZEIPCg1fZGlzcGxheV9uYW1lIlUKFFJlZ2lzdGVyVXNlclJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhYKDmFjY291bnRfc3RhdHVzGAMgASgJIiEKDkdldFVzZXJSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkiUAoPR2V0VXNlclJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhYKDmFjY291bnRfc3RhdHVzGAMgASgJMqwBCg9JZGVudGl0eVNlcnZpY2USUwoMUmVnaXN0ZXJVc2VyEiAuaWRlbnRpdHkudjEuUmVnaXN0ZXJVc2VyUmVxdWVzdBohLmlkZW50aXR5LnYxLlJlZ2lzdGVyVXNlclJlc3BvbnNlEkQKB0dldFVzZXISGy5pZGVudGl0eS52MS5HZXRVc2VyUmVxdWVzdBocLmlkZW50aXR5LnYxLkdldFVzZXJSZXNwb25zZWIGcHJvdG8z");
+  fileDesc("ChppZGVudGl0eS92MS9pZGVudGl0eS5wcm90bxILaWRlbnRpdHkudjEivgEKE1JlZ2lzdGVyVXNlclJlcXVlc3QSDQoFZW1haWwYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSFQoNZGF0ZV9vZl9iaXJ0aBgDIAEoCRIRCglyZWdpb25faWQYBCABKAkSHAoPb3JnYW5pemF0aW9uX2lkGAUgASgJSACIAQESGQoMZGlzcGxheV9uYW1lGAYgASgJSAGIAQFCEgoQX29yZ2FuaXphdGlvbl9pZEIPCg1fZGlzcGxheV9uYW1lIlUKFFJlZ2lzdGVyVXNlclJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhYKDmFjY291bnRfc3RhdHVzGAMgASgJIiEKDkdldFVzZXJSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkiUAoPR2V0VXNlclJlc3BvbnNlEg8KB3VzZXJfaWQYASABKAkSFAoMZGlzcGxheV9uYW1lGAIgASgJEhYKDmFjY291bnRfc3RhdHVzGAMgASgJIg4KDEdldE1lUmVxdWVzdCK6AgoNR2V0TWVSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEg0KBWVtYWlsGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIXCgphdmF0YXJfa2V5GAQgASgJSACIAQESFgoOYWNjb3VudF9zdGF0dXMYBSABKAkSFAoMYWNjb3VudF9yb2xlGAYgASgJEhUKDWRhdGVfb2ZfYmlydGgYByABKAkSFgoJcmVnaW9uX2lkGAggASgJSAGIAQESHAoPb3JnYW5pemF0aW9uX2lkGAkgASgJSAKIAQESLgoKY3JlYXRlZF9hdBgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCDQoLX2F2YXRhcl9rZXlCDAoKX3JlZ2lvbl9pZEISChBfb3JnYW5pemF0aW9uX2lkIoABChRVcGRhdGVQcm9maWxlUmVxdWVzdBIZCgxkaXNwbGF5X25hbWUYASABKAlIAIgBARIXCgphdmF0YXJfa2V5GAIgASgJSAGIAQESFAoMY2xlYXJfYXZhdGFyGAMgASgIQg8KDV9kaXNwbGF5X25hbWVCDQoLX2F2YXRhcl9rZXkilgEKFVVwZGF0ZVByb2ZpbGVSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEhQKDGRpc3BsYXlfbmFtZRgCIAEoCRIXCgphdmF0YXJfa2V5GAMgASgJSACIAQESLgoKdXBkYXRlZF9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCDQoLX2F2YXRhcl9rZXkyxAIKD0lkZW50aXR5U2VydmljZRJTCgxSZWdpc3RlclVzZXISIC5pZGVudGl0eS52MS5SZWdpc3RlclVzZXJSZXF1ZXN0GiEuaWRlbnRpdHkudjEuUmVnaXN0ZXJVc2VyUmVzcG9uc2USRAoHR2V0VXNlchIbLmlkZW50aXR5LnYxLkdldFVzZXJSZXF1ZXN0GhwuaWRlbnRpdHkudjEuR2V0VXNlclJlc3BvbnNlEj4KBUdldE1lEhkuaWRlbnRpdHkudjEuR2V0TWVSZXF1ZXN0GhouaWRlbnRpdHkudjEuR2V0TWVSZXNwb25zZRJWCg1VcGRhdGVQcm9maWxlEiEuaWRlbnRpdHkudjEuVXBkYXRlUHJvZmlsZVJlcXVlc3QaIi5pZGVudGl0eS52MS5VcGRhdGVQcm9maWxlUmVzcG9uc2ViBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message identity.v1.RegisterUserRequest
@@ -126,6 +128,140 @@ export const GetUserResponseSchema: GenMessage<GetUserResponse> = /*@__PURE__*/
   messageDesc(file_identity_v1_identity, 3);
 
 /**
+ * @generated from message identity.v1.GetMeRequest
+ */
+export type GetMeRequest = Message<"identity.v1.GetMeRequest"> & {
+};
+
+/**
+ * Describes the message identity.v1.GetMeRequest.
+ * Use `create(GetMeRequestSchema)` to create a new message.
+ */
+export const GetMeRequestSchema: GenMessage<GetMeRequest> = /*@__PURE__*/
+  messageDesc(file_identity_v1_identity, 4);
+
+/**
+ * @generated from message identity.v1.GetMeResponse
+ */
+export type GetMeResponse = Message<"identity.v1.GetMeResponse"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string email = 2;
+   */
+  email: string;
+
+  /**
+   * @generated from field: string display_name = 3;
+   */
+  displayName: string;
+
+  /**
+   * @generated from field: optional string avatar_key = 4;
+   */
+  avatarKey?: string | undefined;
+
+  /**
+   * @generated from field: string account_status = 5;
+   */
+  accountStatus: string;
+
+  /**
+   * @generated from field: string account_role = 6;
+   */
+  accountRole: string;
+
+  /**
+   * @generated from field: string date_of_birth = 7;
+   */
+  dateOfBirth: string;
+
+  /**
+   * @generated from field: optional string region_id = 8;
+   */
+  regionId?: string | undefined;
+
+  /**
+   * @generated from field: optional string organization_id = 9;
+   */
+  organizationId?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 10;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message identity.v1.GetMeResponse.
+ * Use `create(GetMeResponseSchema)` to create a new message.
+ */
+export const GetMeResponseSchema: GenMessage<GetMeResponse> = /*@__PURE__*/
+  messageDesc(file_identity_v1_identity, 5);
+
+/**
+ * @generated from message identity.v1.UpdateProfileRequest
+ */
+export type UpdateProfileRequest = Message<"identity.v1.UpdateProfileRequest"> & {
+  /**
+   * @generated from field: optional string display_name = 1;
+   */
+  displayName?: string | undefined;
+
+  /**
+   * @generated from field: optional string avatar_key = 2;
+   */
+  avatarKey?: string | undefined;
+
+  /**
+   * @generated from field: bool clear_avatar = 3;
+   */
+  clearAvatar: boolean;
+};
+
+/**
+ * Describes the message identity.v1.UpdateProfileRequest.
+ * Use `create(UpdateProfileRequestSchema)` to create a new message.
+ */
+export const UpdateProfileRequestSchema: GenMessage<UpdateProfileRequest> = /*@__PURE__*/
+  messageDesc(file_identity_v1_identity, 6);
+
+/**
+ * @generated from message identity.v1.UpdateProfileResponse
+ */
+export type UpdateProfileResponse = Message<"identity.v1.UpdateProfileResponse"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string display_name = 2;
+   */
+  displayName: string;
+
+  /**
+   * @generated from field: optional string avatar_key = 3;
+   */
+  avatarKey?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 4;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message identity.v1.UpdateProfileResponse.
+ * Use `create(UpdateProfileResponseSchema)` to create a new message.
+ */
+export const UpdateProfileResponseSchema: GenMessage<UpdateProfileResponse> = /*@__PURE__*/
+  messageDesc(file_identity_v1_identity, 7);
+
+/**
  * @generated from service identity.v1.IdentityService
  */
 export const IdentityService: GenService<{
@@ -144,6 +280,22 @@ export const IdentityService: GenService<{
     methodKind: "unary";
     input: typeof GetUserRequestSchema;
     output: typeof GetUserResponseSchema;
+  },
+  /**
+   * @generated from rpc identity.v1.IdentityService.GetMe
+   */
+  getMe: {
+    methodKind: "unary";
+    input: typeof GetMeRequestSchema;
+    output: typeof GetMeResponseSchema;
+  },
+  /**
+   * @generated from rpc identity.v1.IdentityService.UpdateProfile
+   */
+  updateProfile: {
+    methodKind: "unary";
+    input: typeof UpdateProfileRequestSchema;
+    output: typeof UpdateProfileResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_identity_v1_identity, 0);

@@ -19,6 +19,7 @@ import {
   type UntypedServiceImplementation,
 } from "@grpc/grpc-js";
 import { PageInfo, PageRequest } from "../../common/v1/common";
+import { Timestamp } from "../../google/protobuf/timestamp";
 
 export const protobufPackage = "notifications.v1";
 
@@ -87,6 +88,60 @@ export interface ListNotificationsRequest {
 export interface ListNotificationsResponse {
   notificationIds: string[];
   page?: PageInfo | undefined;
+}
+
+export interface NotificationPreference {
+  id: string;
+  userId: string;
+  channel: Channel;
+  category: string;
+  enabled: boolean;
+  guardianLocked: boolean;
+  lockedById?: string | undefined;
+  lockedAt?: Date | undefined;
+  updatedAt?: Date | undefined;
+}
+
+export interface GetPreferencesRequest {
+  userId?: string | undefined;
+}
+
+export interface GetPreferencesResponse {
+  preferences: NotificationPreference[];
+}
+
+export interface UpdatePreferenceRequest {
+  channel: Channel;
+  category: string;
+  enabled: boolean;
+}
+
+export interface UpdatePreferenceResponse {
+  preference?: NotificationPreference | undefined;
+}
+
+export interface SetGuardianLockRequest {
+  userId: string;
+  channel: Channel;
+  category: string;
+  locked: boolean;
+  enabled?: boolean | undefined;
+}
+
+export interface SetGuardianLockResponse {
+  preference?: NotificationPreference | undefined;
+}
+
+export interface CheckPreferenceRequest {
+  userId: string;
+  channel: Channel;
+  category: string;
+}
+
+export interface CheckPreferenceResponse {
+  allowed: boolean;
+  enabled: boolean;
+  guardianLocked: boolean;
 }
 
 function createBaseEnqueueNotificationRequest(): EnqueueNotificationRequest {
@@ -449,6 +504,963 @@ export const ListNotificationsResponse: MessageFns<ListNotificationsResponse> = 
   },
 };
 
+function createBaseNotificationPreference(): NotificationPreference {
+  return {
+    id: "",
+    userId: "",
+    channel: 0,
+    category: "",
+    enabled: false,
+    guardianLocked: false,
+    lockedById: undefined,
+    lockedAt: undefined,
+    updatedAt: undefined,
+  };
+}
+
+export const NotificationPreference: MessageFns<NotificationPreference> = {
+  encode(message: NotificationPreference, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.channel !== 0) {
+      writer.uint32(24).int32(message.channel);
+    }
+    if (message.category !== "") {
+      writer.uint32(34).string(message.category);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(40).bool(message.enabled);
+    }
+    if (message.guardianLocked !== false) {
+      writer.uint32(48).bool(message.guardianLocked);
+    }
+    if (message.lockedById !== undefined) {
+      writer.uint32(58).string(message.lockedById);
+    }
+    if (message.lockedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.lockedAt), writer.uint32(66).fork()).join();
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(74).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): NotificationPreference {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseNotificationPreference();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.channel = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.category = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.guardianLocked = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.lockedById = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.lockedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): NotificationPreference {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      channel: isSet(object.channel) ? channelFromJSON(object.channel) : 0,
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      guardianLocked: isSet(object.guardianLocked)
+        ? globalThis.Boolean(object.guardianLocked)
+        : isSet(object.guardian_locked)
+        ? globalThis.Boolean(object.guardian_locked)
+        : false,
+      lockedById: isSet(object.lockedById)
+        ? globalThis.String(object.lockedById)
+        : isSet(object.locked_by_id)
+        ? globalThis.String(object.locked_by_id)
+        : undefined,
+      lockedAt: isSet(object.lockedAt)
+        ? fromJsonTimestamp(object.lockedAt)
+        : isSet(object.locked_at)
+        ? fromJsonTimestamp(object.locked_at)
+        : undefined,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: NotificationPreference): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.channel !== 0) {
+      obj.channel = channelToJSON(message.channel);
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.guardianLocked !== false) {
+      obj.guardianLocked = message.guardianLocked;
+    }
+    if (message.lockedById !== undefined) {
+      obj.lockedById = message.lockedById;
+    }
+    if (message.lockedAt !== undefined) {
+      obj.lockedAt = message.lockedAt.toISOString();
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<NotificationPreference>, I>>(base?: I): NotificationPreference {
+    return NotificationPreference.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<NotificationPreference>, I>>(object: I): NotificationPreference {
+    const message = createBaseNotificationPreference();
+    message.id = object.id ?? "";
+    message.userId = object.userId ?? "";
+    message.channel = object.channel ?? 0;
+    message.category = object.category ?? "";
+    message.enabled = object.enabled ?? false;
+    message.guardianLocked = object.guardianLocked ?? false;
+    message.lockedById = object.lockedById ?? undefined;
+    message.lockedAt = object.lockedAt ?? undefined;
+    message.updatedAt = object.updatedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetPreferencesRequest(): GetPreferencesRequest {
+  return { userId: undefined };
+}
+
+export const GetPreferencesRequest: MessageFns<GetPreferencesRequest> = {
+  encode(message: GetPreferencesRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== undefined) {
+      writer.uint32(10).string(message.userId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPreferencesRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPreferencesRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPreferencesRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GetPreferencesRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== undefined) {
+      obj.userId = message.userId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPreferencesRequest>, I>>(base?: I): GetPreferencesRequest {
+    return GetPreferencesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPreferencesRequest>, I>>(object: I): GetPreferencesRequest {
+    const message = createBaseGetPreferencesRequest();
+    message.userId = object.userId ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGetPreferencesResponse(): GetPreferencesResponse {
+  return { preferences: [] };
+}
+
+export const GetPreferencesResponse: MessageFns<GetPreferencesResponse> = {
+  encode(message: GetPreferencesResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.preferences) {
+      NotificationPreference.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetPreferencesResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetPreferencesResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.preferences.push(NotificationPreference.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetPreferencesResponse {
+    return {
+      preferences: globalThis.Array.isArray(object?.preferences)
+        ? object.preferences.map((e: any) => NotificationPreference.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: GetPreferencesResponse): unknown {
+    const obj: any = {};
+    if (message.preferences?.length) {
+      obj.preferences = message.preferences.map((e) => NotificationPreference.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetPreferencesResponse>, I>>(base?: I): GetPreferencesResponse {
+    return GetPreferencesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetPreferencesResponse>, I>>(object: I): GetPreferencesResponse {
+    const message = createBaseGetPreferencesResponse();
+    message.preferences = object.preferences?.map((e) => NotificationPreference.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseUpdatePreferenceRequest(): UpdatePreferenceRequest {
+  return { channel: 0, category: "", enabled: false };
+}
+
+export const UpdatePreferenceRequest: MessageFns<UpdatePreferenceRequest> = {
+  encode(message: UpdatePreferenceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.channel !== 0) {
+      writer.uint32(8).int32(message.channel);
+    }
+    if (message.category !== "") {
+      writer.uint32(18).string(message.category);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(24).bool(message.enabled);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdatePreferenceRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdatePreferenceRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.channel = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.category = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdatePreferenceRequest {
+    return {
+      channel: isSet(object.channel) ? channelFromJSON(object.channel) : 0,
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+    };
+  },
+
+  toJSON(message: UpdatePreferenceRequest): unknown {
+    const obj: any = {};
+    if (message.channel !== 0) {
+      obj.channel = channelToJSON(message.channel);
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdatePreferenceRequest>, I>>(base?: I): UpdatePreferenceRequest {
+    return UpdatePreferenceRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdatePreferenceRequest>, I>>(object: I): UpdatePreferenceRequest {
+    const message = createBaseUpdatePreferenceRequest();
+    message.channel = object.channel ?? 0;
+    message.category = object.category ?? "";
+    message.enabled = object.enabled ?? false;
+    return message;
+  },
+};
+
+function createBaseUpdatePreferenceResponse(): UpdatePreferenceResponse {
+  return { preference: undefined };
+}
+
+export const UpdatePreferenceResponse: MessageFns<UpdatePreferenceResponse> = {
+  encode(message: UpdatePreferenceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.preference !== undefined) {
+      NotificationPreference.encode(message.preference, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdatePreferenceResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdatePreferenceResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.preference = NotificationPreference.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdatePreferenceResponse {
+    return { preference: isSet(object.preference) ? NotificationPreference.fromJSON(object.preference) : undefined };
+  },
+
+  toJSON(message: UpdatePreferenceResponse): unknown {
+    const obj: any = {};
+    if (message.preference !== undefined) {
+      obj.preference = NotificationPreference.toJSON(message.preference);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdatePreferenceResponse>, I>>(base?: I): UpdatePreferenceResponse {
+    return UpdatePreferenceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdatePreferenceResponse>, I>>(object: I): UpdatePreferenceResponse {
+    const message = createBaseUpdatePreferenceResponse();
+    message.preference = (object.preference !== undefined && object.preference !== null)
+      ? NotificationPreference.fromPartial(object.preference)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseSetGuardianLockRequest(): SetGuardianLockRequest {
+  return { userId: "", channel: 0, category: "", locked: false, enabled: undefined };
+}
+
+export const SetGuardianLockRequest: MessageFns<SetGuardianLockRequest> = {
+  encode(message: SetGuardianLockRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.channel !== 0) {
+      writer.uint32(16).int32(message.channel);
+    }
+    if (message.category !== "") {
+      writer.uint32(26).string(message.category);
+    }
+    if (message.locked !== false) {
+      writer.uint32(32).bool(message.locked);
+    }
+    if (message.enabled !== undefined) {
+      writer.uint32(40).bool(message.enabled);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetGuardianLockRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetGuardianLockRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.channel = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.category = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.locked = reader.bool();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetGuardianLockRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      channel: isSet(object.channel) ? channelFromJSON(object.channel) : 0,
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+      locked: isSet(object.locked) ? globalThis.Boolean(object.locked) : false,
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : undefined,
+    };
+  },
+
+  toJSON(message: SetGuardianLockRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.channel !== 0) {
+      obj.channel = channelToJSON(message.channel);
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    if (message.locked !== false) {
+      obj.locked = message.locked;
+    }
+    if (message.enabled !== undefined) {
+      obj.enabled = message.enabled;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetGuardianLockRequest>, I>>(base?: I): SetGuardianLockRequest {
+    return SetGuardianLockRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetGuardianLockRequest>, I>>(object: I): SetGuardianLockRequest {
+    const message = createBaseSetGuardianLockRequest();
+    message.userId = object.userId ?? "";
+    message.channel = object.channel ?? 0;
+    message.category = object.category ?? "";
+    message.locked = object.locked ?? false;
+    message.enabled = object.enabled ?? undefined;
+    return message;
+  },
+};
+
+function createBaseSetGuardianLockResponse(): SetGuardianLockResponse {
+  return { preference: undefined };
+}
+
+export const SetGuardianLockResponse: MessageFns<SetGuardianLockResponse> = {
+  encode(message: SetGuardianLockResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.preference !== undefined) {
+      NotificationPreference.encode(message.preference, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SetGuardianLockResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSetGuardianLockResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.preference = NotificationPreference.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SetGuardianLockResponse {
+    return { preference: isSet(object.preference) ? NotificationPreference.fromJSON(object.preference) : undefined };
+  },
+
+  toJSON(message: SetGuardianLockResponse): unknown {
+    const obj: any = {};
+    if (message.preference !== undefined) {
+      obj.preference = NotificationPreference.toJSON(message.preference);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SetGuardianLockResponse>, I>>(base?: I): SetGuardianLockResponse {
+    return SetGuardianLockResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SetGuardianLockResponse>, I>>(object: I): SetGuardianLockResponse {
+    const message = createBaseSetGuardianLockResponse();
+    message.preference = (object.preference !== undefined && object.preference !== null)
+      ? NotificationPreference.fromPartial(object.preference)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseCheckPreferenceRequest(): CheckPreferenceRequest {
+  return { userId: "", channel: 0, category: "" };
+}
+
+export const CheckPreferenceRequest: MessageFns<CheckPreferenceRequest> = {
+  encode(message: CheckPreferenceRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.channel !== 0) {
+      writer.uint32(16).int32(message.channel);
+    }
+    if (message.category !== "") {
+      writer.uint32(26).string(message.category);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CheckPreferenceRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCheckPreferenceRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.channel = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.category = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CheckPreferenceRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      channel: isSet(object.channel) ? channelFromJSON(object.channel) : 0,
+      category: isSet(object.category) ? globalThis.String(object.category) : "",
+    };
+  },
+
+  toJSON(message: CheckPreferenceRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.channel !== 0) {
+      obj.channel = channelToJSON(message.channel);
+    }
+    if (message.category !== "") {
+      obj.category = message.category;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CheckPreferenceRequest>, I>>(base?: I): CheckPreferenceRequest {
+    return CheckPreferenceRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CheckPreferenceRequest>, I>>(object: I): CheckPreferenceRequest {
+    const message = createBaseCheckPreferenceRequest();
+    message.userId = object.userId ?? "";
+    message.channel = object.channel ?? 0;
+    message.category = object.category ?? "";
+    return message;
+  },
+};
+
+function createBaseCheckPreferenceResponse(): CheckPreferenceResponse {
+  return { allowed: false, enabled: false, guardianLocked: false };
+}
+
+export const CheckPreferenceResponse: MessageFns<CheckPreferenceResponse> = {
+  encode(message: CheckPreferenceResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.allowed !== false) {
+      writer.uint32(8).bool(message.allowed);
+    }
+    if (message.enabled !== false) {
+      writer.uint32(16).bool(message.enabled);
+    }
+    if (message.guardianLocked !== false) {
+      writer.uint32(24).bool(message.guardianLocked);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): CheckPreferenceResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseCheckPreferenceResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.allowed = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.enabled = reader.bool();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.guardianLocked = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): CheckPreferenceResponse {
+    return {
+      allowed: isSet(object.allowed) ? globalThis.Boolean(object.allowed) : false,
+      enabled: isSet(object.enabled) ? globalThis.Boolean(object.enabled) : false,
+      guardianLocked: isSet(object.guardianLocked)
+        ? globalThis.Boolean(object.guardianLocked)
+        : isSet(object.guardian_locked)
+        ? globalThis.Boolean(object.guardian_locked)
+        : false,
+    };
+  },
+
+  toJSON(message: CheckPreferenceResponse): unknown {
+    const obj: any = {};
+    if (message.allowed !== false) {
+      obj.allowed = message.allowed;
+    }
+    if (message.enabled !== false) {
+      obj.enabled = message.enabled;
+    }
+    if (message.guardianLocked !== false) {
+      obj.guardianLocked = message.guardianLocked;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<CheckPreferenceResponse>, I>>(base?: I): CheckPreferenceResponse {
+    return CheckPreferenceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<CheckPreferenceResponse>, I>>(object: I): CheckPreferenceResponse {
+    const message = createBaseCheckPreferenceResponse();
+    message.allowed = object.allowed ?? false;
+    message.enabled = object.enabled ?? false;
+    message.guardianLocked = object.guardianLocked ?? false;
+    return message;
+  },
+};
+
 export type NotificationsServiceService = typeof NotificationsServiceService;
 export const NotificationsServiceService = {
   enqueueNotification: {
@@ -473,11 +1485,59 @@ export const NotificationsServiceService = {
       Buffer.from(ListNotificationsResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): ListNotificationsResponse => ListNotificationsResponse.decode(value),
   },
+  getPreferences: {
+    path: "/notifications.v1.NotificationsService/GetPreferences" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetPreferencesRequest): Buffer =>
+      Buffer.from(GetPreferencesRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetPreferencesRequest => GetPreferencesRequest.decode(value),
+    responseSerialize: (value: GetPreferencesResponse): Buffer =>
+      Buffer.from(GetPreferencesResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetPreferencesResponse => GetPreferencesResponse.decode(value),
+  },
+  updatePreference: {
+    path: "/notifications.v1.NotificationsService/UpdatePreference" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdatePreferenceRequest): Buffer =>
+      Buffer.from(UpdatePreferenceRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdatePreferenceRequest => UpdatePreferenceRequest.decode(value),
+    responseSerialize: (value: UpdatePreferenceResponse): Buffer =>
+      Buffer.from(UpdatePreferenceResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdatePreferenceResponse => UpdatePreferenceResponse.decode(value),
+  },
+  setGuardianLock: {
+    path: "/notifications.v1.NotificationsService/SetGuardianLock" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SetGuardianLockRequest): Buffer =>
+      Buffer.from(SetGuardianLockRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SetGuardianLockRequest => SetGuardianLockRequest.decode(value),
+    responseSerialize: (value: SetGuardianLockResponse): Buffer =>
+      Buffer.from(SetGuardianLockResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SetGuardianLockResponse => SetGuardianLockResponse.decode(value),
+  },
+  checkPreference: {
+    path: "/notifications.v1.NotificationsService/CheckPreference" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: CheckPreferenceRequest): Buffer =>
+      Buffer.from(CheckPreferenceRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): CheckPreferenceRequest => CheckPreferenceRequest.decode(value),
+    responseSerialize: (value: CheckPreferenceResponse): Buffer =>
+      Buffer.from(CheckPreferenceResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): CheckPreferenceResponse => CheckPreferenceResponse.decode(value),
+  },
 } as const;
 
 export interface NotificationsServiceServer extends UntypedServiceImplementation {
   enqueueNotification: handleUnaryCall<EnqueueNotificationRequest, EnqueueNotificationResponse>;
   listNotifications: handleUnaryCall<ListNotificationsRequest, ListNotificationsResponse>;
+  getPreferences: handleUnaryCall<GetPreferencesRequest, GetPreferencesResponse>;
+  updatePreference: handleUnaryCall<UpdatePreferenceRequest, UpdatePreferenceResponse>;
+  setGuardianLock: handleUnaryCall<SetGuardianLockRequest, SetGuardianLockResponse>;
+  checkPreference: handleUnaryCall<CheckPreferenceRequest, CheckPreferenceResponse>;
 }
 
 export interface NotificationsServiceClient extends Client {
@@ -511,6 +1571,66 @@ export interface NotificationsServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ListNotificationsResponse) => void,
   ): ClientUnaryCall;
+  getPreferences(
+    request: GetPreferencesRequest,
+    callback: (error: ServiceError | null, response: GetPreferencesResponse) => void,
+  ): ClientUnaryCall;
+  getPreferences(
+    request: GetPreferencesRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetPreferencesResponse) => void,
+  ): ClientUnaryCall;
+  getPreferences(
+    request: GetPreferencesRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetPreferencesResponse) => void,
+  ): ClientUnaryCall;
+  updatePreference(
+    request: UpdatePreferenceRequest,
+    callback: (error: ServiceError | null, response: UpdatePreferenceResponse) => void,
+  ): ClientUnaryCall;
+  updatePreference(
+    request: UpdatePreferenceRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdatePreferenceResponse) => void,
+  ): ClientUnaryCall;
+  updatePreference(
+    request: UpdatePreferenceRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdatePreferenceResponse) => void,
+  ): ClientUnaryCall;
+  setGuardianLock(
+    request: SetGuardianLockRequest,
+    callback: (error: ServiceError | null, response: SetGuardianLockResponse) => void,
+  ): ClientUnaryCall;
+  setGuardianLock(
+    request: SetGuardianLockRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SetGuardianLockResponse) => void,
+  ): ClientUnaryCall;
+  setGuardianLock(
+    request: SetGuardianLockRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SetGuardianLockResponse) => void,
+  ): ClientUnaryCall;
+  checkPreference(
+    request: CheckPreferenceRequest,
+    callback: (error: ServiceError | null, response: CheckPreferenceResponse) => void,
+  ): ClientUnaryCall;
+  checkPreference(
+    request: CheckPreferenceRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: CheckPreferenceResponse) => void,
+  ): ClientUnaryCall;
+  checkPreference(
+    request: CheckPreferenceRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: CheckPreferenceResponse) => void,
+  ): ClientUnaryCall;
 }
 
 export const NotificationsServiceClient = makeGenericClientConstructor(
@@ -536,6 +1656,28 @@ export type Exact<P, I> = P extends Builtin ? P
     & P
     & { [K in keyof P as Extract<K, keyof I>]: Exact<P[K], I[K & keyof I]> }
     & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.floor(date.getTime() / 1_000).toString();
+  const nanos = (((date.getTime() % 1_000) + 1_000) % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (globalThis.Number(t.seconds) || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;
