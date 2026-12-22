@@ -8,3 +8,4 @@ export const DEFAULT_GRPC_DEADLINE_MS = 3000;
 export * from './events';
 export * from './errors';
 export * from './metadata';
+export * from './polling';
