@@ -2,6 +2,10 @@ syntax = "proto3";
 package media.v1;
 
 service MediaService {
+  rpc CreateAlbum(CreateAlbumRequest) returns (CreateAlbumResponse);
+  rpc SetCover(SetCoverRequest) returns (SetCoverResponse);
+  rpc DeletePhoto(DeletePhotoRequest) returns (DeletePhotoResponse);
+  rpc ListPhotos(ListPhotosRequest) returns (ListPhotosResponse);
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse);
   rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
 }
@@ -10,3 +14,13 @@ message CreateUploadRequest { string group_id = 1; string filename = 2; int64 si
 message CreateUploadResponse { string upload_id = 1; string upload_url = 2; }
 message CompleteUploadRequest { string upload_id = 1; }
 message CompleteUploadResponse { string asset_id = 1; }
+
+message CreateAlbumRequest { string group_id = 1; string name = 2; }
+message CreateAlbumResponse { string album_id = 1; }
+message SetCoverRequest { string album_id = 1; string asset_id = 2; }
+message SetCoverResponse { string album_id = 1; }
+message DeletePhotoRequest { string asset_id = 1; }
+message DeletePhotoResponse { string asset_id = 1; }
+message ListPhotosRequest { string group_id = 1; optional string album_id = 2; string cursor = 3; }
+message Photo { string asset_id = 1; string url = 2; string thumbnail = 3; string album_id = 4; bool is_cover = 5; }
+message ListPhotosResponse { repeated Photo photos = 1; string cursor = 2; }
