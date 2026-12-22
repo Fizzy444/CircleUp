@@ -12,4 +12,17 @@ export class UsersController {
   getUser(input: { userId?: unknown }, @CurrentActor() actor: ActorContext) {
     return this.users.getUser(input, actor);
   }
+
+  @GrpcMethod('IdentityService', 'GetMe')
+  getMe(_input: Record<string, never>, @CurrentActor() actor: ActorContext) {
+    return this.users.getMe(actor);
+  }
+
+  @GrpcMethod('IdentityService', 'UpdateProfile')
+  updateProfile(
+    input: { displayName?: unknown; avatarKey?: unknown; clearAvatar?: unknown },
+    @CurrentActor() actor: ActorContext,
+  ) {
+    return this.users.updateProfile(input, actor);
+  }
 }

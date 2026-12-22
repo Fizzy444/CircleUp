@@ -3,13 +3,16 @@ import { test } from 'node:test';
 import {
   DEFAULT_SERVICE_PORTS,
   booleanEnv,
+  getEventBusConfig,
   getJwtConfig,
+  getRedisConfig,
   getServiceAddresses,
   grpcAddressEnv,
   grpcDeadlineEnv,
   intEnv,
   listEnv,
   optionalEnv,
+  parseRedisUrl,
   portEnv,
   requiredEnv,
   stringEnv,
@@ -93,5 +96,73 @@ test('grpc address, deadline, service addresses and jwt config follow repo defau
   withEnv({ JWT_SECRET: 'too-short' }, () => {
     assert.throws(() => getJwtConfig());
     assert.equal(getJwtConfig({ requireSecret: false }).secret, 'too-short');
+  });
+});
+
+test('redis and event bus config parse urls, defaults, and reject invalid values', () => {
+  withEnv(
+    {
+      REDIS_URL: 'rediss://default:p%40ss@redis.internal:6380/2',
+      EVENT_BUS_ENABLED: 'true',
+      EVENT_BUS_PREFIX: 'circleup-staging',
+      EVENT_BUS_MAX_ATTEMPTS: '4',
+      EVENT_BUS_BACKOFF_DELAY_MS: '500',
+      EVENT_BUS_CONCURRENCY: '8',
+      EVENT_BUS_DEDUP_TTL_SECONDS: '3600',
+      EVENT_BUS_IN_PROGRESS_LEASE_SECONDS: '30',
+    },
+    () => {
+      assert.deepEqual(getRedisConfig(), {
+        host: 'redis.internal',
+        port: 6380,
+        username: 'default',
+        password: 'p@ss',
+        db: 2,
+        tls: true,
+      });
+
+      const eventBus = getEventBusConfig();
+      assert.equal(eventBus.enabled, true);
+      assert.equal(eventBus.prefix, 'circleup-staging');
+      assert.equal(eventBus.attempts, 4);
+      assert.equal(eventBus.backoffDelayMs, 500);
+      assert.equal(eventBus.concurrency, 8);
+      assert.equal(eventBus.deduplicationTtlSeconds, 3600);
+      assert.equal(eventBus.inProgressLeaseSeconds, 30);
+    },
+  );
+
+  withEnv(
+    {
+      REDIS_URL: undefined,
+      REDIS_HOST: undefined,
+      REDIS_PORT: undefined,
+      REDIS_USERNAME: undefined,
+      REDIS_PASSWORD: undefined,
+      REDIS_DB: undefined,
+      REDIS_TLS: undefined,
+      EVENT_BUS_ENABLED: undefined,
+      EVENT_BUS_PREFIX: undefined,
+    },
+    () => {
+      const eventBus = getEventBusConfig();
+      assert.equal(eventBus.enabled, false);
+      assert.equal(eventBus.prefix, 'circleup-events');
+      assert.deepEqual(eventBus.redis, {
+        host: '127.0.0.1',
+        port: 6379,
+        username: undefined,
+        password: undefined,
+        db: 0,
+        tls: false,
+      });
+    },
+  );
+
+  assert.throws(() => parseRedisUrl('http://localhost:6379'));
+  assert.throws(() => parseRedisUrl('redis://localhost:6379/99'));
+  assert.throws(() => parseRedisUrl('not-a-url'));
+  withEnv({ EVENT_BUS_PREFIX: 'bad prefix!' }, () => {
+    assert.throws(() => getEventBusConfig());
   });
 });
