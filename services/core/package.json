@@ -4,7 +4,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/auth.service.test.ts tests/grpc-auth.guard.test.ts tests/protected-rpcs.test.ts tests/logout.service.test.ts tests/password-reset.service.test.ts tests/users-profile.test.ts",
+    "test": "tsx --test tests/auth.service.test.ts tests/grpc-auth.guard.test.ts tests/protected-rpcs.test.ts tests/logout.service.test.ts tests/password-reset.service.test.ts tests/users-profile.test.ts tests/audit-dashboard.test.ts",
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "db:validate": "prisma validate",
