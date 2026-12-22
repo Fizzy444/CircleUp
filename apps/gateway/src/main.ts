@@ -9,17 +9,24 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { DEFAULT_SERVICE_PORTS, listEnv, portEnv } from '@circleup/config';
 import { REQUEST_ID_HEADER } from '@circleup/common';
 import { AppModule } from './app.module';
-import { CORE_GRPC, isActiveGatewayGrpcPath } from './grpc-clients/service-registry';
+import { CORE_GRPC, NOTIFICATIONS_GRPC, isActiveGatewayGrpcPath } from './grpc-clients/service-registry';
 import { createAuthInterceptor } from './auth/auth-guard';
 import { createAuthRoutes } from './auth/auth-rpc';
+import { createNotificationsRoutes } from './notifications/notifications-rpc';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();
   const allowedOrigins = new Set(listEnv('GATEWAY_ALLOWED_ORIGINS', ['http://localhost:3001', 'http://localhost:3002']));
   app.enableCors({ origin: (origin: string | undefined, callback: (error: Error | null, allowed: boolean) => void) => callback(null, Boolean(origin && allowedOrigins.has(origin))), credentials: true, methods: [...cors.allowedMethods], allowedHeaders: [...cors.allowedHeaders, REQUEST_ID_HEADER], exposedHeaders: [...cors.exposedHeaders, REQUEST_ID_HEADER] });
   const core = app.get<ClientGrpc>(CORE_GRPC);
+  const notifications = app.get<ClientGrpc>(NOTIFICATIONS_GRPC);
+  const authRoutes = createAuthRoutes(core, allowedOrigins);
+  const notificationsRoutes = createNotificationsRoutes(notifications);
   const handler = connectNodeAdapter({
-    routes: createAuthRoutes(core, allowedOrigins),
+    routes: router => {
+      authRoutes(router);
+      notificationsRoutes(router);
+    },
     interceptors: [createAuthInterceptor({ allowedOrigins })],
     connect: false,
     grpc: true,

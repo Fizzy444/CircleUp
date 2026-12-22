@@ -1,0 +1,408 @@
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  assertHasRole,
+  createDomainEvent,
+  GrpcAppError,
+  isUuid,
+  type ActorContext,
+  type EventPublisher,
+} from '@circleup/common';
+import { Prisma, PrismaClient } from '../../generated/prisma';
+import { EVENT_PUBLISHER } from '../events/events.module';
+import {
+  getRuleCatalogueEntry,
+  PAIRED_MIN_MAX_RULES,
+  RULE_CATALOGUE,
+  type RuleCatalogueEntry,
+} from './rules.catalogue';
+
+export type RuleScopeValue = 'GLOBAL' | 'REGION' | 'ORGANIZATION';
+
+const RuleScopeProto = {
+  UNSPECIFIED: 0,
+  GLOBAL: 1,
+  REGION: 2,
+  ORGANIZATION: 3,
+} as const;
+
+interface RuleValueWithDefinition {
+  id: string;
+  scope: RuleScopeValue;
+  scopeKey: string;
+  value: Prisma.JsonValue;
+  definition: { key: string; dataType: string };
+}
+
+function parseOptionalScopeUuid(value: unknown, fieldName: string, requestId: string): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || !isUuid(value.trim())) {
+    throw GrpcAppError.invalidArgument(`${fieldName} must be a valid UUID.`, requestId);
+  }
+  return value.trim().toLowerCase();
+}
+
+function parseRuleScope(value: unknown, requestId: string): RuleScopeValue {
+  if (value === RuleScopeProto.GLOBAL || value === 'RULE_SCOPE_GLOBAL' || value === 'GLOBAL') return 'GLOBAL';
+  if (value === RuleScopeProto.REGION || value === 'RULE_SCOPE_REGION' || value === 'REGION') return 'REGION';
+  if (
+    value === RuleScopeProto.ORGANIZATION ||
+    value === 'RULE_SCOPE_ORGANIZATION' ||
+    value === 'ORGANIZATION'
+  ) {
+    return 'ORGANIZATION';
+  }
+  throw GrpcAppError.invalidArgument('Rule scope must be GLOBAL, REGION, or ORGANIZATION.', requestId);
+}
+
+function parseScopeKey(scope: RuleScopeValue, rawScopeKey: unknown, requestId: string): string {
+  if (typeof rawScopeKey !== 'string' || !rawScopeKey.trim()) {
+    throw GrpcAppError.invalidArgument('scopeKey is required.', requestId);
+  }
+  const trimmed = rawScopeKey.trim();
+  if (scope === 'GLOBAL') {
+    if (trimmed !== 'global') {
+      throw GrpcAppError.invalidArgument('GLOBAL rules must use scopeKey "global".', requestId);
+    }
+    return 'global';
+  }
+  if (!isUuid(trimmed)) {
+    throw GrpcAppError.invalidArgument(`${scope} rules require a valid UUID scopeKey.`, requestId);
+  }
+  return trimmed.toLowerCase();
+}
+
+function parseJsonValue(raw: unknown, fieldName: string, requestId: string): Prisma.JsonValue {
+  if (typeof raw !== 'string' || raw.trim() === '') {
+    throw GrpcAppError.invalidArgument(`${fieldName} must be valid JSON.`, requestId);
+  }
+  try {
+    return JSON.parse(raw) as Prisma.JsonValue;
+  } catch {
+    throw GrpcAppError.invalidArgument(`${fieldName} must be valid JSON.`, requestId);
+  }
+}
+
+export function validateRuleValue(entry: RuleCatalogueEntry, value: Prisma.JsonValue, requestId: string): void {
+  if (entry.dataType === 'BOOLEAN') {
+    if (typeof value !== 'boolean') {
+      throw GrpcAppError.invalidArgument(`Rule "${entry.key}" requires a boolean value.`, requestId);
+    }
+    return;
+  }
+  if (entry.dataType === 'INTEGER') {
+    if (typeof value !== 'number' || !Number.isInteger(value)) {
+      throw GrpcAppError.invalidArgument(`Rule "${entry.key}" requires an integer value.`, requestId);
+    }
+    if (entry.min !== undefined && value < entry.min) {
+      throw GrpcAppError.invalidArgument(`Rule "${entry.key}" must be >= ${entry.min}.`, requestId);
+    }
+    if (entry.max !== undefined && value > entry.max) {
+      throw GrpcAppError.invalidArgument(`Rule "${entry.key}" must be <= ${entry.max}.`, requestId);
+    }
+    return;
+  }
+  if (entry.dataType === 'STRING') {
+    if (typeof value !== 'string') {
+      throw GrpcAppError.invalidArgument(`Rule "${entry.key}" requires a string value.`, requestId);
+    }
+    if (entry.allowedValues && !entry.allowedValues.includes(value)) {
+      throw GrpcAppError.invalidArgument(
+        `Rule "${entry.key}" must be one of: ${entry.allowedValues.join(', ')}.`,
+        requestId,
+      );
+    }
+    return;
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw GrpcAppError.invalidArgument(`Rule "${entry.key}" requires a JSON object value.`, requestId);
+  }
+}
+
+function evaluateCandidate(
+  entry: RuleCatalogueEntry,
+  effectiveValue: Prisma.JsonValue,
+  candidate: Prisma.JsonValue,
+  requestId: string,
+): boolean {
+  switch (entry.checkMode) {
+    case 'BOOLEAN':
+      if (typeof candidate !== 'boolean') {
+        throw GrpcAppError.invalidArgument(`Candidate for "${entry.key}" must be a boolean.`, requestId);
+      }
+      return effectiveValue === true && candidate === true;
+    case 'MIN':
+      if (typeof candidate !== 'number' || !Number.isFinite(candidate)) {
+        throw GrpcAppError.invalidArgument(`Candidate for "${entry.key}" must be a number.`, requestId);
+      }
+      return typeof effectiveValue === 'number' && candidate >= effectiveValue;
+    case 'MAX':
+      if (typeof candidate !== 'number' || !Number.isFinite(candidate)) {
+        throw GrpcAppError.invalidArgument(`Candidate for "${entry.key}" must be a number.`, requestId);
+      }
+      return typeof effectiveValue === 'number' && candidate <= effectiveValue;
+    case 'EQUAL':
+    default:
+      return JSON.stringify(candidate) === JSON.stringify(effectiveValue);
+  }
+}
+
+@Injectable()
+export class RulesService implements OnModuleDestroy {
+  private readonly logger = new Logger(RulesService.name);
+
+  constructor(
+    @Inject(PrismaClient) private readonly db: PrismaClient,
+    @Inject(EVENT_PUBLISHER) private readonly events: EventPublisher,
+  ) {}
+
+  async onModuleDestroy(): Promise<void> {
+    await this.db.$disconnect();
+  }
+
+  async resolveEffectiveMap(regionId?: string, organizationId?: string): Promise<Map<string, Prisma.JsonValue>> {
+    const resolved = new Map<string, Prisma.JsonValue>();
+    for (const entry of RULE_CATALOGUE) {
+      resolved.set(entry.key, entry.defaultValue as Prisma.JsonValue);
+    }
+
+    const scopeFilters: Array<{ scope: RuleScopeValue; scopeKey: string }> = [
+      { scope: 'GLOBAL', scopeKey: 'global' },
+      ...(regionId ? [{ scope: 'REGION' as const, scopeKey: regionId }] : []),
+      ...(organizationId ? [{ scope: 'ORGANIZATION' as const, scopeKey: organizationId }] : []),
+    ];
+
+    const rows = (await this.db.ruleValue.findMany({
+      where: { OR: scopeFilters },
+      include: { definition: { select: { key: true, dataType: true } } },
+    })) as RuleValueWithDefinition[];
+
+    // Apply in ascending precedence order so ORGANIZATION overrides REGION overrides GLOBAL.
+    const applyScope = (targetScope: RuleScopeValue, targetScopeKey: string) => {
+      for (const row of rows) {
+        if (row.scope === targetScope && row.scopeKey === targetScopeKey) {
+          resolved.set(row.definition.key, row.value);
+        }
+      }
+    };
+
+    applyScope('GLOBAL', 'global');
+    if (regionId) applyScope('REGION', regionId);
+    if (organizationId) applyScope('ORGANIZATION', organizationId);
+
+    return resolved;
+  }
+
+  async getEffectiveRules(input: Record<string, unknown>, actor: ActorContext) {
+    const regionId = parseOptionalScopeUuid(input.regionId, 'regionId', actor.requestId);
+    const organizationId = parseOptionalScopeUuid(input.organizationId, 'organizationId', actor.requestId);
+
+    const resolved = await this.resolveEffectiveMap(regionId, organizationId);
+    const rules = [...resolved.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => ({
+        key,
+        valueJson: JSON.stringify(value),
+      }));
+
+    return { rules };
+  }
+
+  async checkRule(input: Record<string, unknown>, actor: ActorContext) {
+    const key = typeof input.key === 'string' ? input.key.trim() : '';
+    if (!key) {
+      throw GrpcAppError.invalidArgument('Rule key is required.', actor.requestId);
+    }
+    const entry = getRuleCatalogueEntry(key);
+    if (!entry) {
+      throw GrpcAppError.notFound(`Unknown rule key "${key}".`, actor.requestId);
+    }
+
+    const regionId = parseOptionalScopeUuid(input.regionId, 'regionId', actor.requestId);
+    const organizationId = parseOptionalScopeUuid(input.organizationId, 'organizationId', actor.requestId);
+    const candidate = parseJsonValue(input.candidateJson, 'candidateJson', actor.requestId);
+
+    const resolved = await this.resolveEffectiveMap(regionId, organizationId);
+    const effectiveValue = resolved.get(key) ?? (entry.defaultValue as Prisma.JsonValue);
+    const allowed = evaluateCandidate(entry, effectiveValue, candidate, actor.requestId);
+
+    return { allowed };
+  }
+
+  private async validatePairedBounds(
+    entry: RuleCatalogueEntry,
+    value: Prisma.JsonValue,
+    scope: RuleScopeValue,
+    scopeKey: string,
+    requestId: string,
+  ): Promise<void> {
+    if (typeof value !== 'number') return;
+    for (const pair of PAIRED_MIN_MAX_RULES) {
+      if (entry.key !== pair.minKey && entry.key !== pair.maxKey) continue;
+      const counterpartKey = entry.key === pair.minKey ? pair.maxKey : pair.minKey;
+      const counterpartEntry = getRuleCatalogueEntry(counterpartKey);
+      if (!counterpartEntry) continue;
+
+      const resolved = await this.resolveEffectiveMap(
+        scope === 'REGION' ? scopeKey : undefined,
+        scope === 'ORGANIZATION' ? scopeKey : undefined,
+      );
+      const counterpartValue = resolved.get(counterpartKey) ?? (counterpartEntry.defaultValue as Prisma.JsonValue);
+      if (typeof counterpartValue !== 'number') continue;
+
+      const minVal = entry.key === pair.minKey ? value : counterpartValue;
+      const maxVal = entry.key === pair.maxKey ? value : counterpartValue;
+      if (minVal > maxVal) {
+        throw GrpcAppError.invalidArgument(
+          `Rule "${pair.minKey}" (${minVal}) cannot exceed "${pair.maxKey}" (${maxVal}).`,
+          requestId,
+        );
+      }
+    }
+  }
+
+  async updateRule(input: Record<string, unknown>, actor: ActorContext) {
+    assertHasRole(actor, 'ADMIN');
+
+    const key = typeof input.key === 'string' ? input.key.trim() : '';
+    const entry = getRuleCatalogueEntry(key);
+    if (!entry) {
+      throw GrpcAppError.notFound(`Unknown rule key "${key}".`, actor.requestId);
+    }
+
+    const scope = parseRuleScope(input.scope, actor.requestId);
+    const scopeKey = parseScopeKey(scope, input.scopeKey, actor.requestId);
+    const value = parseJsonValue(input.valueJson, 'valueJson', actor.requestId);
+    validateRuleValue(entry, value, actor.requestId);
+
+    const expectedVersion =
+      input.expectedVersion !== undefined && input.expectedVersion !== null ? Number(input.expectedVersion) : undefined;
+    if (expectedVersion !== undefined && (!Number.isInteger(expectedVersion) || expectedVersion < 1)) {
+      throw GrpcAppError.invalidArgument('expectedVersion must be a positive integer.', actor.requestId);
+    }
+
+    await this.validatePairedBounds(entry, value, scope, scopeKey, actor.requestId);
+
+    const result = await this.db.$transaction(async tx => {
+      const definition = await tx.ruleDefinition.upsert({
+        where: { key: entry.key },
+        create: {
+          key: entry.key,
+          dataType: entry.dataType,
+          description: entry.description,
+        },
+        update: {
+          description: entry.description,
+        },
+      });
+
+      const existing = await tx.ruleValue.findUnique({
+        where: {
+          definitionId_scope_scopeKey: {
+            definitionId: definition.id,
+            scope,
+            scopeKey,
+          },
+        },
+        include: {
+          versions: { orderBy: { version: 'desc' }, take: 1 },
+        },
+      });
+
+      const currentVersion = existing?.versions[0]?.version ?? 0;
+      if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
+        throw GrpcAppError.aborted(
+          `Rule version conflict: expected ${expectedVersion}, current is ${currentVersion}.`,
+          actor.requestId,
+        );
+      }
+
+      const nextVersion = currentVersion + 1;
+      const ruleValue = existing
+        ? await tx.ruleValue.update({
+            where: { id: existing.id },
+            data: { value: value as Prisma.InputJsonValue },
+          })
+        : await tx.ruleValue.create({
+            data: {
+              definitionId: definition.id,
+              scope,
+              scopeKey,
+              value: value as Prisma.InputJsonValue,
+            },
+          });
+
+      const ruleVersion = await tx.ruleVersion.create({
+        data: {
+          ruleValueId: ruleValue.id,
+          version: nextVersion,
+          value: value as Prisma.InputJsonValue,
+          changedById: actor.userId,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.userId,
+          action: 'RULE_UPDATED',
+          resourceType: 'RuleValue',
+          resourceId: ruleValue.id,
+          details: {
+            key: entry.key,
+            code: entry.code,
+            scope,
+            scopeKey,
+            version: nextVersion,
+            value,
+          } as Prisma.InputJsonValue,
+        },
+      });
+
+      return {
+        ruleValueId: ruleValue.id,
+        ruleVersionId: ruleVersion.id,
+        version: nextVersion,
+      };
+    });
+
+    const event = createDomainEvent(
+      'rules.updated',
+      { ruleId: result.ruleValueId, versionId: result.ruleVersionId },
+      { requestId: actor.requestId },
+    );
+    await this.events.publish(event).catch(err => {
+      const message = err instanceof Error ? err.message : 'unknown error';
+      this.logger.warn(JSON.stringify({ msg: 'rules_updated_publish_failed', ruleValueId: result.ruleValueId, error: message }));
+    });
+
+    this.logger.log(
+      JSON.stringify({
+        msg: 'rule_updated',
+        key: entry.key,
+        code: entry.code,
+        scope,
+        scopeKey,
+        version: result.version,
+        requestId: actor.requestId,
+      }),
+    );
+
+    return result;
+  }
+
+  async seedCatalogueDefinitions(): Promise<number> {
+    for (const entry of RULE_CATALOGUE) {
+      await this.db.ruleDefinition.upsert({
+        where: { key: entry.key },
+        create: {
+          key: entry.key,
+          dataType: entry.dataType,
+          description: entry.description,
+        },
+        update: {
+          description: entry.description,
+        },
+      });
+    }
+    return RULE_CATALOGUE.length;
+  }
+}
