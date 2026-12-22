@@ -277,3 +277,69 @@ test('rollbackRule appends immutable version, writes audit log, invalidates cach
   assert.equal(cache.get(), undefined);
   assert.equal(published[0].name, 'rules.updated');
 });
+
+test('getEffectiveConfiguration returns deterministic version, supports conditional polling, and changes on update', async () => {
+  const { publisher } = createFakePublisher();
+  let callCap = 8;
+  let updatedAt = new Date('2026-12-22T10:00:00.000Z');
+  const db = {
+    ruleValue: {
+      findMany: async () => [
+        {
+          id: '1',
+          scope: 'GLOBAL',
+          scopeKey: 'global',
+          value: callCap,
+          updatedAt,
+          definition: { key: 'calls.maxParticipants', dataType: 'INTEGER' },
+        },
+      ],
+    },
+  } as unknown as PrismaClient;
+
+  const service = new RulesService(db, publisher);
+
+  // 1. Initial fetch returns full effective config + version/ETag/poll interval
+  const initial = await service.getEffectiveConfiguration({}, userActor);
+  assert.equal(initial.notModified, false);
+  assert.equal(initial.rules.length, 21);
+  assert.ok(initial.version.version.startsWith('cfg-'));
+  assert.ok(initial.version.etag.startsWith('"cfg-'));
+  assert.equal(initial.pollIntervalMs, 60_000);
+
+  // 2. Conditional fetch with matching ETag returns notModified and empty rules payload
+  const byEtag = await service.getEffectiveConfiguration(
+    { conditional: { ifNoneMatch: initial.version.etag } },
+    userActor,
+  );
+  assert.equal(byEtag.notModified, true);
+  assert.equal(byEtag.rules.length, 0);
+
+  // 3. Conditional fetch with matching version returns notModified
+  const byVersion = await service.getEffectiveConfiguration(
+    { conditional: { ifVersion: initial.version.version } },
+    userActor,
+  );
+  assert.equal(byVersion.notModified, true);
+  assert.equal(byVersion.rules.length, 0);
+
+  // 4. Conditional fetch with ifModifiedSince >= updatedAt returns notModified
+  const byTime = await service.getEffectiveConfiguration(
+    { conditional: { ifModifiedSince: { seconds: Math.floor(updatedAt.getTime() / 1000), nanos: 0 } } },
+    userActor,
+  );
+  assert.equal(byTime.notModified, true);
+
+  // 5. After a rule change, version/ETag changes and polling client gets fresh rules
+  callCap = 12;
+  updatedAt = new Date('2026-12-22T10:05:00.000Z');
+  const changed = await service.getEffectiveConfiguration(
+    { conditional: { ifNoneMatch: initial.version.etag, ifVersion: initial.version.version } },
+    userActor,
+  );
+  assert.equal(changed.notModified, false);
+  assert.notEqual(changed.version.version, initial.version.version);
+  assert.equal(changed.rules.length, 21);
+  const changedMap = new Map(changed.rules.map(r => [r.key, JSON.parse(r.valueJson)]));
+  assert.equal(changedMap.get('calls.maxParticipants'), 12);
+});

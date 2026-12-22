@@ -5,6 +5,7 @@ import "google/protobuf/timestamp.proto";
 
 service RulesService {
   rpc GetEffectiveRules(GetEffectiveRulesRequest) returns (GetEffectiveRulesResponse);
+  rpc GetEffectiveConfiguration(GetEffectiveConfigurationRequest) returns (GetEffectiveConfigurationResponse);
   rpc CheckRule(CheckRuleRequest) returns (CheckRuleResponse);
   rpc UpdateRule(UpdateRuleRequest) returns (UpdateRuleResponse);
   rpc ListRuleVersions(ListRuleVersionsRequest) returns (ListRuleVersionsResponse);
@@ -13,6 +14,17 @@ service RulesService {
 message RuleEntry { string key = 1; string value_json = 2; }
 message GetEffectiveRulesRequest { string region_id = 1; string organization_id = 2; }
 message GetEffectiveRulesResponse { repeated RuleEntry rules = 1; }
+message GetEffectiveConfigurationRequest {
+  string region_id = 1;
+  string organization_id = 2;
+  common.v1.ConditionalRequest conditional = 3;
+}
+message GetEffectiveConfigurationResponse {
+  bool not_modified = 1;
+  common.v1.ResourceVersion version = 2;
+  uint32 poll_interval_ms = 3;
+  repeated RuleEntry rules = 4;
+}
 message CheckRuleRequest { string key = 1; string region_id = 2; string organization_id = 3; string candidate_json = 4; }
 message CheckRuleResponse { bool allowed = 1; }
 

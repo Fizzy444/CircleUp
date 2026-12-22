@@ -1,8 +1,12 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import {
   assertHasRole,
   createDomainEvent,
+  createResourceVersion,
   DEFAULT_PAGE_SIZE,
+  DEFAULT_POLL_INTERVALS_MS,
+  evaluateConditionalRequest,
   GrpcAppError,
   isUuid,
   MAX_PAGE_SIZE,
@@ -33,6 +37,7 @@ interface RuleValueWithDefinition {
   scope: RuleScopeValue;
   scopeKey: string;
   value: Prisma.JsonValue;
+  updatedAt?: Date;
   definition: { key: string; dataType: string };
 }
 
@@ -149,6 +154,25 @@ function evaluateCandidate(
   }
 }
 
+function fromProtoTimestamp(input: unknown): string | undefined {
+  if (!input) return undefined;
+  if (typeof input === 'string') return Number.isFinite(Date.parse(input)) ? input : undefined;
+  if (typeof input !== 'object') return undefined;
+  const ts = input as { seconds?: number | string | { toNumber(): number }; nanos?: number };
+  const seconds =
+    typeof ts.seconds === 'number'
+      ? ts.seconds
+      : typeof ts.seconds === 'string'
+        ? Number(ts.seconds)
+        : ts.seconds && typeof ts.seconds.toNumber === 'function'
+          ? ts.seconds.toNumber()
+          : Number.NaN;
+  const nanos = ts.nanos ?? 0;
+  if (!Number.isFinite(seconds) || !Number.isFinite(nanos)) return undefined;
+  const date = new Date(seconds * 1000 + Math.floor(nanos / 1_000_000));
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined;
+}
+
 function toProtoTimestamp(date: Date): { seconds: number; nanos: number } {
   const ms = date.getTime();
   return {
@@ -248,6 +272,90 @@ export class RulesService implements OnModuleDestroy {
       }));
 
     return { rules };
+  }
+
+  async getEffectiveConfiguration(input: Record<string, unknown>, actor: ActorContext) {
+    const regionId = parseOptionalScopeUuid(input.regionId, 'regionId', actor.requestId);
+    const organizationId = parseOptionalScopeUuid(input.organizationId, 'organizationId', actor.requestId);
+
+    const scopeFilters: Array<{ scope: RuleScopeValue; scopeKey: string }> = [
+      { scope: 'GLOBAL', scopeKey: 'global' },
+      ...(regionId ? [{ scope: 'REGION' as const, scopeKey: regionId }] : []),
+      ...(organizationId ? [{ scope: 'ORGANIZATION' as const, scopeKey: organizationId }] : []),
+    ];
+
+    const rows = (await this.db.ruleValue.findMany({
+      where: { OR: scopeFilters },
+      include: { definition: { select: { key: true, dataType: true } } },
+    })) as RuleValueWithDefinition[];
+
+    const resolved = new Map<string, Prisma.JsonValue>();
+    for (const entry of RULE_CATALOGUE) {
+      resolved.set(entry.key, entry.defaultValue as Prisma.JsonValue);
+    }
+
+    let latestUpdatedMs = 0;
+    const applyScope = (targetScope: RuleScopeValue, targetScopeKey: string) => {
+      for (const row of rows) {
+        if (row.scope === targetScope && row.scopeKey === targetScopeKey) {
+          resolved.set(row.definition.key, row.value);
+          if (row.updatedAt) {
+            const ms = row.updatedAt.getTime();
+            if (Number.isFinite(ms) && ms > latestUpdatedMs) latestUpdatedMs = ms;
+          }
+        }
+      }
+    };
+
+    applyScope('GLOBAL', 'global');
+    if (regionId) applyScope('REGION', regionId);
+    if (organizationId) applyScope('ORGANIZATION', organizationId);
+
+    const rules = [...resolved.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => ({
+        key,
+        valueJson: JSON.stringify(value),
+      }));
+
+    // Deterministic content hash guarantees version/ETag changes whenever any effective value changes,
+    // including across multiple Core replicas or rollbacks.
+    const digest = createHash('sha256')
+      .update(JSON.stringify({ regionId: regionId ?? 'global', organizationId: organizationId ?? 'global', rules }))
+      .digest('hex')
+      .slice(0, 16);
+    const updatedAt = latestUpdatedMs > 0 ? new Date(latestUpdatedMs) : new Date(0);
+    const meta = createResourceVersion({
+      revision: `cfg-${digest}`,
+      updatedAt,
+      pollIntervalMs: DEFAULT_POLL_INTERVALS_MS.rules,
+    });
+
+    const conditionalInput = (
+      input.conditional && typeof input.conditional === 'object' ? input.conditional : {}
+    ) as { ifNoneMatch?: unknown; ifVersion?: unknown; ifModifiedSince?: unknown };
+
+    const check = evaluateConditionalRequest(
+      {
+        ifNoneMatch: typeof conditionalInput.ifNoneMatch === 'string' ? conditionalInput.ifNoneMatch : undefined,
+        ifVersion: typeof conditionalInput.ifVersion === 'string' ? conditionalInput.ifVersion : undefined,
+        ifModifiedSince: fromProtoTimestamp(conditionalInput.ifModifiedSince),
+      },
+      meta,
+    );
+
+    const versionPayload = {
+      version: meta.version,
+      etag: meta.etag,
+      updatedAt: toProtoTimestamp(updatedAt),
+    };
+
+    return {
+      notModified: check.notModified,
+      version: versionPayload,
+      pollIntervalMs: meta.pollIntervalMs ?? DEFAULT_POLL_INTERVALS_MS.rules,
+      rules: check.notModified ? [] : rules,
+    };
   }
 
   async checkRule(input: Record<string, unknown>, actor: ActorContext) {

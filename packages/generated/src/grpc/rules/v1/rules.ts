@@ -18,7 +18,7 @@ import {
   type ServiceError,
   type UntypedServiceImplementation,
 } from "@grpc/grpc-js";
-import { PageInfo, PageRequest } from "../../common/v1/common";
+import { ConditionalRequest, PageInfo, PageRequest, ResourceVersion } from "../../common/v1/common";
 import { Timestamp } from "../../google/protobuf/timestamp";
 
 export const protobufPackage = "rules.v1";
@@ -81,6 +81,19 @@ export interface GetEffectiveRulesRequest {
 }
 
 export interface GetEffectiveRulesResponse {
+  rules: RuleEntry[];
+}
+
+export interface GetEffectiveConfigurationRequest {
+  regionId: string;
+  organizationId: string;
+  conditional?: ConditionalRequest | undefined;
+}
+
+export interface GetEffectiveConfigurationResponse {
+  notModified: boolean;
+  version?: ResourceVersion | undefined;
+  pollIntervalMs: number;
   rules: RuleEntry[];
 }
 
@@ -392,6 +405,252 @@ export const GetEffectiveRulesResponse: MessageFns<GetEffectiveRulesResponse> = 
   },
   fromPartial<I extends Exact<DeepPartial<GetEffectiveRulesResponse>, I>>(object: I): GetEffectiveRulesResponse {
     const message = createBaseGetEffectiveRulesResponse();
+    message.rules = object.rules?.map((e) => RuleEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetEffectiveConfigurationRequest(): GetEffectiveConfigurationRequest {
+  return { regionId: "", organizationId: "", conditional: undefined };
+}
+
+export const GetEffectiveConfigurationRequest: MessageFns<GetEffectiveConfigurationRequest> = {
+  encode(message: GetEffectiveConfigurationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.regionId !== "") {
+      writer.uint32(10).string(message.regionId);
+    }
+    if (message.organizationId !== "") {
+      writer.uint32(18).string(message.organizationId);
+    }
+    if (message.conditional !== undefined) {
+      ConditionalRequest.encode(message.conditional, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetEffectiveConfigurationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetEffectiveConfigurationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.regionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.organizationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.conditional = ConditionalRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetEffectiveConfigurationRequest {
+    return {
+      regionId: isSet(object.regionId)
+        ? globalThis.String(object.regionId)
+        : isSet(object.region_id)
+        ? globalThis.String(object.region_id)
+        : "",
+      organizationId: isSet(object.organizationId)
+        ? globalThis.String(object.organizationId)
+        : isSet(object.organization_id)
+        ? globalThis.String(object.organization_id)
+        : "",
+      conditional: isSet(object.conditional) ? ConditionalRequest.fromJSON(object.conditional) : undefined,
+    };
+  },
+
+  toJSON(message: GetEffectiveConfigurationRequest): unknown {
+    const obj: any = {};
+    if (message.regionId !== "") {
+      obj.regionId = message.regionId;
+    }
+    if (message.organizationId !== "") {
+      obj.organizationId = message.organizationId;
+    }
+    if (message.conditional !== undefined) {
+      obj.conditional = ConditionalRequest.toJSON(message.conditional);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetEffectiveConfigurationRequest>, I>>(
+    base?: I,
+  ): GetEffectiveConfigurationRequest {
+    return GetEffectiveConfigurationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetEffectiveConfigurationRequest>, I>>(
+    object: I,
+  ): GetEffectiveConfigurationRequest {
+    const message = createBaseGetEffectiveConfigurationRequest();
+    message.regionId = object.regionId ?? "";
+    message.organizationId = object.organizationId ?? "";
+    message.conditional = (object.conditional !== undefined && object.conditional !== null)
+      ? ConditionalRequest.fromPartial(object.conditional)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetEffectiveConfigurationResponse(): GetEffectiveConfigurationResponse {
+  return { notModified: false, version: undefined, pollIntervalMs: 0, rules: [] };
+}
+
+export const GetEffectiveConfigurationResponse: MessageFns<GetEffectiveConfigurationResponse> = {
+  encode(message: GetEffectiveConfigurationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.notModified !== false) {
+      writer.uint32(8).bool(message.notModified);
+    }
+    if (message.version !== undefined) {
+      ResourceVersion.encode(message.version, writer.uint32(18).fork()).join();
+    }
+    if (message.pollIntervalMs !== 0) {
+      writer.uint32(24).uint32(message.pollIntervalMs);
+    }
+    for (const v of message.rules) {
+      RuleEntry.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetEffectiveConfigurationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetEffectiveConfigurationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.notModified = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.version = ResourceVersion.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.pollIntervalMs = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.rules.push(RuleEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetEffectiveConfigurationResponse {
+    return {
+      notModified: isSet(object.notModified)
+        ? globalThis.Boolean(object.notModified)
+        : isSet(object.not_modified)
+        ? globalThis.Boolean(object.not_modified)
+        : false,
+      version: isSet(object.version) ? ResourceVersion.fromJSON(object.version) : undefined,
+      pollIntervalMs: isSet(object.pollIntervalMs)
+        ? globalThis.Number(object.pollIntervalMs)
+        : isSet(object.poll_interval_ms)
+        ? globalThis.Number(object.poll_interval_ms)
+        : 0,
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleEntry.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: GetEffectiveConfigurationResponse): unknown {
+    const obj: any = {};
+    if (message.notModified !== false) {
+      obj.notModified = message.notModified;
+    }
+    if (message.version !== undefined) {
+      obj.version = ResourceVersion.toJSON(message.version);
+    }
+    if (message.pollIntervalMs !== 0) {
+      obj.pollIntervalMs = Math.round(message.pollIntervalMs);
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => RuleEntry.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetEffectiveConfigurationResponse>, I>>(
+    base?: I,
+  ): GetEffectiveConfigurationResponse {
+    return GetEffectiveConfigurationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetEffectiveConfigurationResponse>, I>>(
+    object: I,
+  ): GetEffectiveConfigurationResponse {
+    const message = createBaseGetEffectiveConfigurationResponse();
+    message.notModified = object.notModified ?? false;
+    message.version = (object.version !== undefined && object.version !== null)
+      ? ResourceVersion.fromPartial(object.version)
+      : undefined;
+    message.pollIntervalMs = object.pollIntervalMs ?? 0;
     message.rules = object.rules?.map((e) => RuleEntry.fromPartial(e)) || [];
     return message;
   },
@@ -1533,6 +1792,19 @@ export const RulesServiceService = {
       Buffer.from(GetEffectiveRulesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): GetEffectiveRulesResponse => GetEffectiveRulesResponse.decode(value),
   },
+  getEffectiveConfiguration: {
+    path: "/rules.v1.RulesService/GetEffectiveConfiguration" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetEffectiveConfigurationRequest): Buffer =>
+      Buffer.from(GetEffectiveConfigurationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetEffectiveConfigurationRequest =>
+      GetEffectiveConfigurationRequest.decode(value),
+    responseSerialize: (value: GetEffectiveConfigurationResponse): Buffer =>
+      Buffer.from(GetEffectiveConfigurationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetEffectiveConfigurationResponse =>
+      GetEffectiveConfigurationResponse.decode(value),
+  },
   checkRule: {
     path: "/rules.v1.RulesService/CheckRule" as const,
     requestStream: false as const,
@@ -1576,6 +1848,7 @@ export const RulesServiceService = {
 
 export interface RulesServiceServer extends UntypedServiceImplementation {
   getEffectiveRules: handleUnaryCall<GetEffectiveRulesRequest, GetEffectiveRulesResponse>;
+  getEffectiveConfiguration: handleUnaryCall<GetEffectiveConfigurationRequest, GetEffectiveConfigurationResponse>;
   checkRule: handleUnaryCall<CheckRuleRequest, CheckRuleResponse>;
   updateRule: handleUnaryCall<UpdateRuleRequest, UpdateRuleResponse>;
   listRuleVersions: handleUnaryCall<ListRuleVersionsRequest, ListRuleVersionsResponse>;
@@ -1597,6 +1870,21 @@ export interface RulesServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetEffectiveRulesResponse) => void,
+  ): ClientUnaryCall;
+  getEffectiveConfiguration(
+    request: GetEffectiveConfigurationRequest,
+    callback: (error: ServiceError | null, response: GetEffectiveConfigurationResponse) => void,
+  ): ClientUnaryCall;
+  getEffectiveConfiguration(
+    request: GetEffectiveConfigurationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetEffectiveConfigurationResponse) => void,
+  ): ClientUnaryCall;
+  getEffectiveConfiguration(
+    request: GetEffectiveConfigurationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetEffectiveConfigurationResponse) => void,
   ): ClientUnaryCall;
   checkRule(
     request: CheckRuleRequest,

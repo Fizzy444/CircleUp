@@ -4,7 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { PageInfo, PageRequest } from "../../common/v1/common_pb";
+import type { ConditionalRequest, PageInfo, PageRequest, ResourceVersion } from "../../common/v1/common_pb";
 import { file_common_v1_common } from "../../common/v1/common_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file rules/v1/rules.proto.
  */
 export const file_rules_v1_rules: GenFile = /*@__PURE__*/
-  fileDesc("ChRydWxlcy92MS9ydWxlcy5wcm90bxIIcnVsZXMudjEiLAoJUnVsZUVudHJ5EgsKA2tleRgBIAEoCRISCgp2YWx1ZV9qc29uGAIgASgJIkYKGEdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBIRCglyZWdpb25faWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJIj8KGUdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USIgoFcnVsZXMYASADKAsyEy5ydWxlcy52MS5SdWxlRW50cnkiYwoQQ2hlY2tSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSEQoJcmVnaW9uX2lkGAIgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgDIAEoCRIWCg5jYW5kaWRhdGVfanNvbhgEIAEoCSIkChFDaGVja1J1bGVSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIIp8BChFVcGRhdGVSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEhIKCnZhbHVlX2pzb24YBCABKAkSHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIlUKElVwZGF0ZVJ1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNIq4BChBSdWxlVmVyc2lvbkVudHJ5EhcKD3J1bGVfdmVyc2lvbl9pZBgBIAEoCRIVCg1ydWxlX3ZhbHVlX2lkGAIgASgJEg8KB3ZlcnNpb24YAyABKA0SEgoKdmFsdWVfanNvbhgEIAEoCRIVCg1jaGFuZ2VkX2J5X2lkGAUgASgJEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIoMBChdMaXN0UnVsZVZlcnNpb25zUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEiQKBHBhZ2UYBCABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3QiawoYTGlzdFJ1bGVWZXJzaW9uc1Jlc3BvbnNlEiwKCHZlcnNpb25zGAEgAygLMhoucnVsZXMudjEuUnVsZVZlcnNpb25FbnRyeRIhCgRwYWdlGAIgASgLMhMuY29tbW9uLnYxLlBhZ2VJbmZvIqUBChNSb2xsYmFja1J1bGVSZXF1ZXN0EgsKA2tleRgBIAEoCRIiCgVzY29wZRgCIAEoDjITLnJ1bGVzLnYxLlJ1bGVTY29wZRIRCglzY29wZV9rZXkYAyABKAkSFgoOdGFyZ2V0X3ZlcnNpb24YBCABKA0SHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIo0BChRSb2xsYmFja1J1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNEiAKGHJvbGxlZF9iYWNrX2Zyb21fdmVyc2lvbhgEIAEoDRISCgp2YWx1ZV9qc29uGAUgASgJKnIKCVJ1bGVTY29wZRIaChZSVUxFX1NDT1BFX1VOU1BFQ0lGSUVEEAASFQoRUlVMRV9TQ09QRV9HTE9CQUwQARIVChFSVUxFX1NDT1BFX1JFR0lPThACEhsKF1JVTEVfU0NPUEVfT1JHQU5JWkFUSU9OEAMypQMKDFJ1bGVzU2VydmljZRJcChFHZXRFZmZlY3RpdmVSdWxlcxIiLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBojLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USRAoJQ2hlY2tSdWxlEhoucnVsZXMudjEuQ2hlY2tSdWxlUmVxdWVzdBobLnJ1bGVzLnYxLkNoZWNrUnVsZVJlc3BvbnNlEkcKClVwZGF0ZVJ1bGUSGy5ydWxlcy52MS5VcGRhdGVSdWxlUmVxdWVzdBocLnJ1bGVzLnYxLlVwZGF0ZVJ1bGVSZXNwb25zZRJZChBMaXN0UnVsZVZlcnNpb25zEiEucnVsZXMudjEuTGlzdFJ1bGVWZXJzaW9uc1JlcXVlc3QaIi5ydWxlcy52MS5MaXN0UnVsZVZlcnNpb25zUmVzcG9uc2USTQoMUm9sbGJhY2tSdWxlEh0ucnVsZXMudjEuUm9sbGJhY2tSdWxlUmVxdWVzdBoeLnJ1bGVzLnYxLlJvbGxiYWNrUnVsZVJlc3BvbnNlYgZwcm90bzM", [file_common_v1_common, file_google_protobuf_timestamp]);
+  fileDesc("ChRydWxlcy92MS9ydWxlcy5wcm90bxIIcnVsZXMudjEiLAoJUnVsZUVudHJ5EgsKA2tleRgBIAEoCRISCgp2YWx1ZV9qc29uGAIgASgJIkYKGEdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBIRCglyZWdpb25faWQYASABKAkSFwoPb3JnYW5pemF0aW9uX2lkGAIgASgJIj8KGUdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USIgoFcnVsZXMYASADKAsyEy5ydWxlcy52MS5SdWxlRW50cnkiggEKIEdldEVmZmVjdGl2ZUNvbmZpZ3VyYXRpb25SZXF1ZXN0EhEKCXJlZ2lvbl9pZBgBIAEoCRIXCg9vcmdhbml6YXRpb25faWQYAiABKAkSMgoLY29uZGl0aW9uYWwYAyABKAsyHS5jb21tb24udjEuQ29uZGl0aW9uYWxSZXF1ZXN0IqQBCiFHZXRFZmZlY3RpdmVDb25maWd1cmF0aW9uUmVzcG9uc2USFAoMbm90X21vZGlmaWVkGAEgASgIEisKB3ZlcnNpb24YAiABKAsyGi5jb21tb24udjEuUmVzb3VyY2VWZXJzaW9uEhgKEHBvbGxfaW50ZXJ2YWxfbXMYAyABKA0SIgoFcnVsZXMYBCADKAsyEy5ydWxlcy52MS5SdWxlRW50cnkiYwoQQ2hlY2tSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSEQoJcmVnaW9uX2lkGAIgASgJEhcKD29yZ2FuaXphdGlvbl9pZBgDIAEoCRIWCg5jYW5kaWRhdGVfanNvbhgEIAEoCSIkChFDaGVja1J1bGVSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIIp8BChFVcGRhdGVSdWxlUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEhIKCnZhbHVlX2pzb24YBCABKAkSHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIlUKElVwZGF0ZVJ1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNIq4BChBSdWxlVmVyc2lvbkVudHJ5EhcKD3J1bGVfdmVyc2lvbl9pZBgBIAEoCRIVCg1ydWxlX3ZhbHVlX2lkGAIgASgJEg8KB3ZlcnNpb24YAyABKA0SEgoKdmFsdWVfanNvbhgEIAEoCRIVCg1jaGFuZ2VkX2J5X2lkGAUgASgJEi4KCmNyZWF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIoMBChdMaXN0UnVsZVZlcnNpb25zUmVxdWVzdBILCgNrZXkYASABKAkSIgoFc2NvcGUYAiABKA4yEy5ydWxlcy52MS5SdWxlU2NvcGUSEQoJc2NvcGVfa2V5GAMgASgJEiQKBHBhZ2UYBCABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3QiawoYTGlzdFJ1bGVWZXJzaW9uc1Jlc3BvbnNlEiwKCHZlcnNpb25zGAEgAygLMhoucnVsZXMudjEuUnVsZVZlcnNpb25FbnRyeRIhCgRwYWdlGAIgASgLMhMuY29tbW9uLnYxLlBhZ2VJbmZvIqUBChNSb2xsYmFja1J1bGVSZXF1ZXN0EgsKA2tleRgBIAEoCRIiCgVzY29wZRgCIAEoDjITLnJ1bGVzLnYxLlJ1bGVTY29wZRIRCglzY29wZV9rZXkYAyABKAkSFgoOdGFyZ2V0X3ZlcnNpb24YBCABKA0SHQoQZXhwZWN0ZWRfdmVyc2lvbhgFIAEoDUgAiAEBQhMKEV9leHBlY3RlZF92ZXJzaW9uIo0BChRSb2xsYmFja1J1bGVSZXNwb25zZRIVCg1ydWxlX3ZhbHVlX2lkGAEgASgJEhcKD3J1bGVfdmVyc2lvbl9pZBgCIAEoCRIPCgd2ZXJzaW9uGAMgASgNEiAKGHJvbGxlZF9iYWNrX2Zyb21fdmVyc2lvbhgEIAEoDRISCgp2YWx1ZV9qc29uGAUgASgJKnIKCVJ1bGVTY29wZRIaChZSVUxFX1NDT1BFX1VOU1BFQ0lGSUVEEAASFQoRUlVMRV9TQ09QRV9HTE9CQUwQARIVChFSVUxFX1NDT1BFX1JFR0lPThACEhsKF1JVTEVfU0NPUEVfT1JHQU5JWkFUSU9OEAMymwQKDFJ1bGVzU2VydmljZRJcChFHZXRFZmZlY3RpdmVSdWxlcxIiLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVxdWVzdBojLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZVJ1bGVzUmVzcG9uc2USdAoZR2V0RWZmZWN0aXZlQ29uZmlndXJhdGlvbhIqLnJ1bGVzLnYxLkdldEVmZmVjdGl2ZUNvbmZpZ3VyYXRpb25SZXF1ZXN0GisucnVsZXMudjEuR2V0RWZmZWN0aXZlQ29uZmlndXJhdGlvblJlc3BvbnNlEkQKCUNoZWNrUnVsZRIaLnJ1bGVzLnYxLkNoZWNrUnVsZVJlcXVlc3QaGy5ydWxlcy52MS5DaGVja1J1bGVSZXNwb25zZRJHCgpVcGRhdGVSdWxlEhsucnVsZXMudjEuVXBkYXRlUnVsZVJlcXVlc3QaHC5ydWxlcy52MS5VcGRhdGVSdWxlUmVzcG9uc2USWQoQTGlzdFJ1bGVWZXJzaW9ucxIhLnJ1bGVzLnYxLkxpc3RSdWxlVmVyc2lvbnNSZXF1ZXN0GiIucnVsZXMudjEuTGlzdFJ1bGVWZXJzaW9uc1Jlc3BvbnNlEk0KDFJvbGxiYWNrUnVsZRIdLnJ1bGVzLnYxLlJvbGxiYWNrUnVsZVJlcXVlc3QaHi5ydWxlcy52MS5Sb2xsYmFja1J1bGVSZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message rules.v1.RuleEntry
@@ -78,6 +78,65 @@ export const GetEffectiveRulesResponseSchema: GenMessage<GetEffectiveRulesRespon
   messageDesc(file_rules_v1_rules, 2);
 
 /**
+ * @generated from message rules.v1.GetEffectiveConfigurationRequest
+ */
+export type GetEffectiveConfigurationRequest = Message<"rules.v1.GetEffectiveConfigurationRequest"> & {
+  /**
+   * @generated from field: string region_id = 1;
+   */
+  regionId: string;
+
+  /**
+   * @generated from field: string organization_id = 2;
+   */
+  organizationId: string;
+
+  /**
+   * @generated from field: common.v1.ConditionalRequest conditional = 3;
+   */
+  conditional?: ConditionalRequest | undefined;
+};
+
+/**
+ * Describes the message rules.v1.GetEffectiveConfigurationRequest.
+ * Use `create(GetEffectiveConfigurationRequestSchema)` to create a new message.
+ */
+export const GetEffectiveConfigurationRequestSchema: GenMessage<GetEffectiveConfigurationRequest> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 3);
+
+/**
+ * @generated from message rules.v1.GetEffectiveConfigurationResponse
+ */
+export type GetEffectiveConfigurationResponse = Message<"rules.v1.GetEffectiveConfigurationResponse"> & {
+  /**
+   * @generated from field: bool not_modified = 1;
+   */
+  notModified: boolean;
+
+  /**
+   * @generated from field: common.v1.ResourceVersion version = 2;
+   */
+  version?: ResourceVersion | undefined;
+
+  /**
+   * @generated from field: uint32 poll_interval_ms = 3;
+   */
+  pollIntervalMs: number;
+
+  /**
+   * @generated from field: repeated rules.v1.RuleEntry rules = 4;
+   */
+  rules: RuleEntry[];
+};
+
+/**
+ * Describes the message rules.v1.GetEffectiveConfigurationResponse.
+ * Use `create(GetEffectiveConfigurationResponseSchema)` to create a new message.
+ */
+export const GetEffectiveConfigurationResponseSchema: GenMessage<GetEffectiveConfigurationResponse> = /*@__PURE__*/
+  messageDesc(file_rules_v1_rules, 4);
+
+/**
  * @generated from message rules.v1.CheckRuleRequest
  */
 export type CheckRuleRequest = Message<"rules.v1.CheckRuleRequest"> & {
@@ -107,7 +166,7 @@ export type CheckRuleRequest = Message<"rules.v1.CheckRuleRequest"> & {
  * Use `create(CheckRuleRequestSchema)` to create a new message.
  */
 export const CheckRuleRequestSchema: GenMessage<CheckRuleRequest> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 3);
+  messageDesc(file_rules_v1_rules, 5);
 
 /**
  * @generated from message rules.v1.CheckRuleResponse
@@ -124,7 +183,7 @@ export type CheckRuleResponse = Message<"rules.v1.CheckRuleResponse"> & {
  * Use `create(CheckRuleResponseSchema)` to create a new message.
  */
 export const CheckRuleResponseSchema: GenMessage<CheckRuleResponse> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 4);
+  messageDesc(file_rules_v1_rules, 6);
 
 /**
  * @generated from message rules.v1.UpdateRuleRequest
@@ -161,7 +220,7 @@ export type UpdateRuleRequest = Message<"rules.v1.UpdateRuleRequest"> & {
  * Use `create(UpdateRuleRequestSchema)` to create a new message.
  */
 export const UpdateRuleRequestSchema: GenMessage<UpdateRuleRequest> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 5);
+  messageDesc(file_rules_v1_rules, 7);
 
 /**
  * @generated from message rules.v1.UpdateRuleResponse
@@ -188,7 +247,7 @@ export type UpdateRuleResponse = Message<"rules.v1.UpdateRuleResponse"> & {
  * Use `create(UpdateRuleResponseSchema)` to create a new message.
  */
 export const UpdateRuleResponseSchema: GenMessage<UpdateRuleResponse> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 6);
+  messageDesc(file_rules_v1_rules, 8);
 
 /**
  * @generated from message rules.v1.RuleVersionEntry
@@ -230,7 +289,7 @@ export type RuleVersionEntry = Message<"rules.v1.RuleVersionEntry"> & {
  * Use `create(RuleVersionEntrySchema)` to create a new message.
  */
 export const RuleVersionEntrySchema: GenMessage<RuleVersionEntry> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 7);
+  messageDesc(file_rules_v1_rules, 9);
 
 /**
  * @generated from message rules.v1.ListRuleVersionsRequest
@@ -262,7 +321,7 @@ export type ListRuleVersionsRequest = Message<"rules.v1.ListRuleVersionsRequest"
  * Use `create(ListRuleVersionsRequestSchema)` to create a new message.
  */
 export const ListRuleVersionsRequestSchema: GenMessage<ListRuleVersionsRequest> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 8);
+  messageDesc(file_rules_v1_rules, 10);
 
 /**
  * @generated from message rules.v1.ListRuleVersionsResponse
@@ -284,7 +343,7 @@ export type ListRuleVersionsResponse = Message<"rules.v1.ListRuleVersionsRespons
  * Use `create(ListRuleVersionsResponseSchema)` to create a new message.
  */
 export const ListRuleVersionsResponseSchema: GenMessage<ListRuleVersionsResponse> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 9);
+  messageDesc(file_rules_v1_rules, 11);
 
 /**
  * @generated from message rules.v1.RollbackRuleRequest
@@ -321,7 +380,7 @@ export type RollbackRuleRequest = Message<"rules.v1.RollbackRuleRequest"> & {
  * Use `create(RollbackRuleRequestSchema)` to create a new message.
  */
 export const RollbackRuleRequestSchema: GenMessage<RollbackRuleRequest> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 10);
+  messageDesc(file_rules_v1_rules, 12);
 
 /**
  * @generated from message rules.v1.RollbackRuleResponse
@@ -358,7 +417,7 @@ export type RollbackRuleResponse = Message<"rules.v1.RollbackRuleResponse"> & {
  * Use `create(RollbackRuleResponseSchema)` to create a new message.
  */
 export const RollbackRuleResponseSchema: GenMessage<RollbackRuleResponse> = /*@__PURE__*/
-  messageDesc(file_rules_v1_rules, 11);
+  messageDesc(file_rules_v1_rules, 13);
 
 /**
  * @generated from enum rules.v1.RuleScope
@@ -402,6 +461,14 @@ export const RulesService: GenService<{
     methodKind: "unary";
     input: typeof GetEffectiveRulesRequestSchema;
     output: typeof GetEffectiveRulesResponseSchema;
+  },
+  /**
+   * @generated from rpc rules.v1.RulesService.GetEffectiveConfiguration
+   */
+  getEffectiveConfiguration: {
+    methodKind: "unary";
+    input: typeof GetEffectiveConfigurationRequestSchema;
+    output: typeof GetEffectiveConfigurationResponseSchema;
   },
   /**
    * @generated from rpc rules.v1.RulesService.CheckRule

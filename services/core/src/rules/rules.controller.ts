@@ -27,6 +27,11 @@ export class RulesController {
     return this.run(() => this.rules.getEffectiveRules(input, actor));
   }
 
+  @GrpcMethod('RulesService', 'GetEffectiveConfiguration')
+  getEffectiveConfiguration(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.rules.getEffectiveConfiguration(input, actor));
+  }
+
   @GrpcMethod('RulesService', 'CheckRule')
   checkRule(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.checkRule(input, actor));
