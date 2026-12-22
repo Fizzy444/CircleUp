@@ -1,0 +1,20 @@
+syntax = "proto3";
+package polls.v1;
+
+service PollsService {
+  rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
+  rpc Vote(VoteRequest) returns (VoteResponse);
+  rpc ClosePoll(ClosePollRequest) returns (ClosePollResponse);
+  rpc GetResults(GetResultsRequest) returns (GetResultsResponse);
+  rpc WatchResults(WatchResultsRequest) returns (stream WatchResultsResponse);
+}
+message CreatePollRequest { string group_id = 1; string question = 2; repeated string options = 3; string closes_at = 4; }
+message CreatePollResponse { string poll_id = 1; }
+message VoteRequest { string poll_id = 1; optional uint32 option = 2; }
+message VoteResponse { string poll_id = 1; }
+message ClosePollRequest { string poll_id = 1; }
+message ClosePollResponse { string poll_id = 1; }
+message GetResultsRequest { string poll_id = 1; }
+message GetResultsResponse { string question = 1; repeated string options = 2; repeated uint32 counts = 3; bool closed = 4; bool tie = 5; string winner = 6; }
+message WatchResultsRequest { string poll_id = 1; }
+message WatchResultsResponse { string question = 1; repeated string options = 2; repeated uint32 counts = 3; bool closed = 4; bool tie = 5; string winner = 6; }
