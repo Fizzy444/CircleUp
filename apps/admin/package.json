@@ -8,6 +8,9 @@
     "start": "next start -p 3002"
   },
   "dependencies": {
+    "@circleup/generated": "workspace:*",
+    "@connectrpc/connect": "^2.4.2",
+    "@connectrpc/connect-web": "^2.4.2",
     "next": "^15.5.0",
     "react": "19.1.0",
     "react-dom": "19.1.0"

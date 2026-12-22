@@ -14,6 +14,11 @@ export async function saveSession(response: TokenResponse) {
 }
 
 let restoring: Promise<Session | null> | undefined;
+export async function revokeSession() {
+  const session = await restoreSession();
+  if (session) await loginClient.logout({ refreshToken: session.refreshToken });
+  await SecureStore.deleteItemAsync(sessionKey);
+}
 export function restoreSession() {
   if (!restoring) restoring = restore().finally(() => { restoring = undefined; });
   return restoring;

@@ -7,6 +7,10 @@ import { loadPackageDefinition, type GrpcObject, type ServiceClientConstructor }
 import type { GenService } from '@bufbuild/protobuf/codegenv2';
 import { DEFAULT_SERVICE_PORTS, getServiceAddresses } from '@circleup/config';
 import { AdminService } from '@circleup/generated/web/admin/v1/admin_pb';
+import { AdminDirectoryService } from '@circleup/generated/web/admin/v1/directory_pb';
+import { AdminAuditDashboardService } from '@circleup/generated/web/admin/v1/audit_pb';
+import { AdminIdentityGroupOpsService } from '@circleup/generated/web/admin/v1/admin_ops_pb';
+import { ModerationQueueService } from '@circleup/generated/web/admin/v1/moderation_pb';
 import { CallsService } from '@circleup/generated/web/calls/v1/calls_pb';
 import { HealthService } from '@circleup/generated/web/common/v1/health_pb';
 import { EventsService } from '@circleup/generated/web/events/v1/events_pb';
@@ -120,6 +124,10 @@ test('all registered proto files load cleanly and match generated ConnectRPC des
     GroupsService,
     RulesService,
     AdminService,
+    AdminDirectoryService,
+    AdminAuditDashboardService,
+    AdminIdentityGroupOpsService,
+    ModerationQueueService,
     NotificationsService,
     VerificationEmailService,
     LocationService,
@@ -149,7 +157,8 @@ test('gateway package route matchers allow only registered packages and buf poli
   assert.equal(isActiveGatewayGrpcPath('/identity.v1.IdentityService/RegisterUser'), true);
   assert.equal(isActiveGatewayGrpcPath('/gateway.v1.BrowserSessionService/SignIn'), true);
   assert.equal(isActiveGatewayGrpcPath('/common.v1.HealthService/Check'), true);
-  assert.equal(isActiveGatewayGrpcPath('/location.v1.LocationService/GetGroupLocations'), false);
+  assert.equal(isActiveGatewayGrpcPath('/location.v1.LocationService/ListVisibleLocations'), true);
+  assert.equal(isActiveGatewayGrpcPath('/admin.v1.AdminDirectoryService/ListRegions'), true);
   assert.equal(isActiveGatewayGrpcPath('/identity.v2.IdentityService/RegisterUser'), false);
 
   assert.equal(isKnownGatewayGrpcPath('/location.v1.LocationService/GetGroupLocations'), true);
