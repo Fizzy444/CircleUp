@@ -111,15 +111,36 @@ export class MediaController {
   @GrpcMethod('MediaService','DeletePhoto')
   async remove(r:{assetId:string},md:Metadata){
     const id=uuid(r.assetId);
-    const asset=await db.mediaAsset.findUnique({where:{id}});
-    check(asset,'Photo unavailable',status.NOT_FOUND);
-    const role=await member(md,asset.groupId);
-    check(asset.uploaderId===actor(md)||manages(role),'Permission denied',status.PERMISSION_DENIED);
-    await object('delete',asset.objectKey);
-    return mutate(md,'delete',r,async tx=>{
+    const result=await mutate(md,'delete',r,async tx=>{
+      const asset=await tx.mediaAsset.findUnique({where:{id}});
+      check(asset,'Photo unavailable',status.NOT_FOUND);
+      const role=await member(md,asset.groupId);
+      check(asset.uploaderId===actor(md)||manages(role),'Permission denied',status.PERMISSION_DENIED);
       await tx.album.updateMany({where:{coverId:id},data:{coverId:null}});
       await tx.mediaAsset.delete({where:{id}});
+      await tx.$executeRaw`INSERT INTO pending_photo_delete (object_key) VALUES (${asset.objectKey})`;
       return {assetId:id};
     });
+    void this.drainDeletes().catch(()=>console.error('Photo cleanup deferred'));
+    return result;
+  }
+
+  private cleanup?:NodeJS.Timeout;
+  private busy=false;
+  onModuleInit(){
+    this.cleanup=setInterval(()=>void this.drainDeletes().catch(()=>console.error('Photo cleanup deferred')),30000);
+  }
+  onModuleDestroy(){clearInterval(this.cleanup);}
+  private async drainDeletes(){
+    if(this.busy)return;
+    this.busy=true;
+    try {
+      const rows=await db.$queryRaw<{object_key:string}[]>`SELECT object_key FROM pending_photo_delete ORDER BY attempted_at LIMIT 10`;
+      for(const {object_key:key} of rows){
+        await db.$executeRaw`UPDATE pending_photo_delete SET attempted_at=now() WHERE object_key=${key}`;
+        await object('delete',key);
+        await db.$executeRaw`DELETE FROM pending_photo_delete WHERE object_key=${key}`;
+      }
+    } finally {this.busy=false;}
   }
 }
