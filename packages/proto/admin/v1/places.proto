@@ -1,0 +1,30 @@
+syntax = "proto3";
+package admin.v1;
+service PlacesService {
+  rpc SavePlace(SavePlaceRequest) returns (SavePlaceResponse);
+  rpc Nearby(NearbyRequest) returns (NearbyResponse);
+}
+message SavePlaceRequest {
+  optional string place_id = 1;
+  string name = 2;
+  string address = 3;
+  optional double latitude = 4;
+  optional double longitude = 5;
+  optional bool active = 6;
+}
+message SavePlaceResponse { string place_id = 1; }
+message NearbyRequest {
+  optional double latitude = 1;
+  optional double longitude = 2;
+  uint32 radius_meters = 3;
+  uint32 limit = 4;
+}
+message NearbyResponse { repeated RecommendedPlace places = 1; }
+message RecommendedPlace {
+  string place_id = 1;
+  string name = 2;
+  string address = 3;
+  double latitude = 4;
+  double longitude = 5;
+  double distance_meters = 6;
+}

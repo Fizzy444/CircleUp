@@ -1,3 +1,4 @@
+import { PlacesController } from './places.controller';
 import { Module } from '@nestjs/common';
 import { PrismaClient } from '../../generated/prisma';
 import { ModerationModule } from '../moderation/moderation.module';
@@ -7,7 +8,7 @@ import { AdminDirectoryService } from './directory.service';
 
 @Module({
   imports: [ModerationModule],
-  controllers: [AdminController, AdminDirectoryController],
+  controllers: [PlacesController, AdminController, AdminDirectoryController],
   providers: [PrismaClient, AdminDirectoryService],
   exports: [AdminDirectoryService],
 })
