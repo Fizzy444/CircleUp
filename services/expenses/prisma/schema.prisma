@@ -51,6 +51,7 @@ model ExpenseShare {
 }
 
 model ExpenseSettlement {
+  confirmedAt DateTime? @db.Timestamptz(3)
   id String @id @default(uuid()) @db.Uuid
   groupId String @db.Uuid
   payerId String @db.Uuid
@@ -77,3 +78,9 @@ model ExpenseRevision {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
 
+
+model expensesRequest {
+  scope String @id
+  hash String
+  result Json
+}
