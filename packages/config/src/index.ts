@@ -132,3 +132,92 @@ export function getJwtConfig(options?: { requireSecret?: boolean }): JwtConfig {
     clockToleranceSeconds: intEnv('JWT_CLOCK_TOLERANCE_SECONDS', 0, { min: 0, max: 60 }),
   };
 }
+
+export interface RedisConfig {
+  host: string;
+  port: number;
+  username?: string;
+  password?: string;
+  db: number;
+  tls: boolean;
+}
+
+const REDIS_URL_PROTOCOLS = new Set(['redis:', 'rediss:']);
+
+export function parseRedisUrl(rawUrl: string): RedisConfig {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new Error('Invalid REDIS_URL format.');
+  }
+  if (!REDIS_URL_PROTOCOLS.has(parsed.protocol)) {
+    throw new Error('REDIS_URL must use redis:// or rediss:// protocol.');
+  }
+  const host = parsed.hostname;
+  if (!host) {
+    throw new Error('REDIS_URL must include a hostname.');
+  }
+  const port = parsed.port ? Number(parsed.port) : 6379;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('REDIS_URL contains an invalid port.');
+  }
+  const dbPath = parsed.pathname.replace(/^\//, '');
+  const db = dbPath === '' ? 0 : Number(dbPath);
+  if (!Number.isInteger(db) || db < 0 || db > 15) {
+    throw new Error('REDIS_URL database index must be an integer between 0 and 15.');
+  }
+  return {
+    host,
+    port,
+    username: parsed.username ? decodeURIComponent(parsed.username) : undefined,
+    password: parsed.password ? decodeURIComponent(parsed.password) : undefined,
+    db,
+    tls: parsed.protocol === 'rediss:',
+  };
+}
+
+export function getRedisConfig(): RedisConfig {
+  const url = optionalEnv('REDIS_URL');
+  if (url) {
+    return parseRedisUrl(url);
+  }
+  return {
+    host: stringEnv('REDIS_HOST', '127.0.0.1'),
+    port: portEnv('REDIS_PORT', 6379),
+    username: optionalEnv('REDIS_USERNAME'),
+    password: optionalEnv('REDIS_PASSWORD'),
+    db: intEnv('REDIS_DB', 0, { min: 0, max: 15 }),
+    tls: booleanEnv('REDIS_TLS', false),
+  };
+}
+
+export interface EventBusConfig {
+  enabled: boolean;
+  prefix: string;
+  redis: RedisConfig;
+  attempts: number;
+  backoffDelayMs: number;
+  concurrency: number;
+  deduplicationTtlSeconds: number;
+  inProgressLeaseSeconds: number;
+}
+
+const EVENT_PREFIX_PATTERN = /^[a-zA-Z0-9._-]+$/;
+
+export function getEventBusConfig(): EventBusConfig {
+  const prefix = stringEnv('EVENT_BUS_PREFIX', 'circleup-events');
+  if (!EVENT_PREFIX_PATTERN.test(prefix)) {
+    throw new Error('EVENT_BUS_PREFIX may only contain alphanumeric characters, dots, underscores, and hyphens.');
+  }
+  return {
+    enabled: booleanEnv('EVENT_BUS_ENABLED', false),
+    prefix,
+    redis: getRedisConfig(),
+    attempts: intEnv('EVENT_BUS_MAX_ATTEMPTS', 5, { min: 1, max: 20 }),
+    backoffDelayMs: intEnv('EVENT_BUS_BACKOFF_DELAY_MS', 1000, { min: 100, max: 60_000 }),
+    concurrency: intEnv('EVENT_BUS_CONCURRENCY', 5, { min: 1, max: 100 }),
+    deduplicationTtlSeconds: intEnv('EVENT_BUS_DEDUP_TTL_SECONDS', 24 * 60 * 60, { min: 60, max: 30 * 24 * 60 * 60 }),
+    inProgressLeaseSeconds: intEnv('EVENT_BUS_IN_PROGRESS_LEASE_SECONDS', 60, { min: 5, max: 3600 }),
+  };
+}

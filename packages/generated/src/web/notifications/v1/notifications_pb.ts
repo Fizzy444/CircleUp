@@ -6,13 +6,15 @@ import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobu
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { PageInfo, PageRequest } from "../../common/v1/common_pb";
 import { file_common_v1_common } from "../../common/v1/common_pb";
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
+import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file notifications/v1/notifications.proto.
  */
 export const file_notifications_v1_notifications: GenFile = /*@__PURE__*/
-  fileDesc("CiRub3RpZmljYXRpb25zL3YxL25vdGlmaWNhdGlvbnMucHJvdG8SEG5vdGlmaWNhdGlvbnMudjEiigEKGkVucXVldWVOb3RpZmljYXRpb25SZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSFAoMdGVtcGxhdGVfa2V5GAIgASgJEhkKEWRlZHVwbGljYXRpb25fa2V5GAMgASgJEioKB2NoYW5uZWwYBCABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwiNgobRW5xdWV1ZU5vdGlmaWNhdGlvblJlc3BvbnNlEhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSJAChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSJAoEcGFnZRgBIAEoCzIWLmNvbW1vbi52MS5QYWdlUmVxdWVzdCJYChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEhgKEG5vdGlmaWNhdGlvbl9pZHMYASADKAkSIQoEcGFnZRgCIAEoCzITLmNvbW1vbi52MS5QYWdlSW5mbypYCgdDaGFubmVsEhcKE0NIQU5ORUxfVU5TUEVDSUZJRUQQABIQCgxDSEFOTkVMX1BVU0gQARIRCg1DSEFOTkVMX0VNQUlMEAISDwoLQ0hBTk5FTF9TTVMQAzL4AQoUTm90aWZpY2F0aW9uc1NlcnZpY2UScgoTRW5xdWV1ZU5vdGlmaWNhdGlvbhIsLm5vdGlmaWNhdGlvbnMudjEuRW5xdWV1ZU5vdGlmaWNhdGlvblJlcXVlc3QaLS5ub3RpZmljYXRpb25zLnYxLkVucXVldWVOb3RpZmljYXRpb25SZXNwb25zZRJsChFMaXN0Tm90aWZpY2F0aW9ucxIqLm5vdGlmaWNhdGlvbnMudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXF1ZXN0Gisubm90aWZpY2F0aW9ucy52MS5MaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlYgZwcm90bzM", [file_common_v1_common]);
+  fileDesc("CiRub3RpZmljYXRpb25zL3YxL25vdGlmaWNhdGlvbnMucHJvdG8SEG5vdGlmaWNhdGlvbnMudjEiigEKGkVucXVldWVOb3RpZmljYXRpb25SZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSFAoMdGVtcGxhdGVfa2V5GAIgASgJEhkKEWRlZHVwbGljYXRpb25fa2V5GAMgASgJEioKB2NoYW5uZWwYBCABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwiNgobRW5xdWV1ZU5vdGlmaWNhdGlvblJlc3BvbnNlEhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSJAChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSJAoEcGFnZRgBIAEoCzIWLmNvbW1vbi52MS5QYWdlUmVxdWVzdCJYChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEhgKEG5vdGlmaWNhdGlvbl9pZHMYASADKAkSIQoEcGFnZRgCIAEoCzITLmNvbW1vbi52MS5QYWdlSW5mbyKoAgoWTm90aWZpY2F0aW9uUHJlZmVyZW5jZRIKCgJpZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJEioKB2NoYW5uZWwYAyABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwSEAoIY2F0ZWdvcnkYBCABKAkSDwoHZW5hYmxlZBgFIAEoCBIXCg9ndWFyZGlhbl9sb2NrZWQYBiABKAgSGQoMbG9ja2VkX2J5X2lkGAcgASgJSACIAQESLQoJbG9ja2VkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIPCg1fbG9ja2VkX2J5X2lkIjkKFUdldFByZWZlcmVuY2VzUmVxdWVzdBIUCgd1c2VyX2lkGAEgASgJSACIAQFCCgoIX3VzZXJfaWQiVwoWR2V0UHJlZmVyZW5jZXNSZXNwb25zZRI9CgtwcmVmZXJlbmNlcxgBIAMoCzIoLm5vdGlmaWNhdGlvbnMudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSJoChdVcGRhdGVQcmVmZXJlbmNlUmVxdWVzdBIqCgdjaGFubmVsGAEgASgOMhkubm90aWZpY2F0aW9ucy52MS5DaGFubmVsEhAKCGNhdGVnb3J5GAIgASgJEg8KB2VuYWJsZWQYAyABKAgiWAoYVXBkYXRlUHJlZmVyZW5jZVJlc3BvbnNlEjwKCnByZWZlcmVuY2UYASABKAsyKC5ub3RpZmljYXRpb25zLnYxLk5vdGlmaWNhdGlvblByZWZlcmVuY2UimQEKFlNldEd1YXJkaWFuTG9ja1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIqCgdjaGFubmVsGAIgASgOMhkubm90aWZpY2F0aW9ucy52MS5DaGFubmVsEhAKCGNhdGVnb3J5GAMgASgJEg4KBmxvY2tlZBgEIAEoCBIUCgdlbmFibGVkGAUgASgISACIAQFCCgoIX2VuYWJsZWQiVwoXU2V0R3VhcmRpYW5Mb2NrUmVzcG9uc2USPAoKcHJlZmVyZW5jZRgBIAEoCzIoLm5vdGlmaWNhdGlvbnMudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSJnChZDaGVja1ByZWZlcmVuY2VSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSKgoHY2hhbm5lbBgCIAEoDjIZLm5vdGlmaWNhdGlvbnMudjEuQ2hhbm5lbBIQCghjYXRlZ29yeRgDIAEoCSJUChdDaGVja1ByZWZlcmVuY2VSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIEg8KB2VuYWJsZWQYAiABKAgSFwoPZ3VhcmRpYW5fbG9ja2VkGAMgASgIKlgKB0NoYW5uZWwSFwoTQ0hBTk5FTF9VTlNQRUNJRklFRBAAEhAKDENIQU5ORUxfUFVTSBABEhEKDUNIQU5ORUxfRU1BSUwQAhIPCgtDSEFOTkVMX1NNUxADMpgFChROb3RpZmljYXRpb25zU2VydmljZRJyChNFbnF1ZXVlTm90aWZpY2F0aW9uEiwubm90aWZpY2F0aW9ucy52MS5FbnF1ZXVlTm90aWZpY2F0aW9uUmVxdWVzdBotLm5vdGlmaWNhdGlvbnMudjEuRW5xdWV1ZU5vdGlmaWNhdGlvblJlc3BvbnNlEmwKEUxpc3ROb3RpZmljYXRpb25zEioubm90aWZpY2F0aW9ucy52MS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy5ub3RpZmljYXRpb25zLnYxLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2USYwoOR2V0UHJlZmVyZW5jZXMSJy5ub3RpZmljYXRpb25zLnYxLkdldFByZWZlcmVuY2VzUmVxdWVzdBooLm5vdGlmaWNhdGlvbnMudjEuR2V0UHJlZmVyZW5jZXNSZXNwb25zZRJpChBVcGRhdGVQcmVmZXJlbmNlEikubm90aWZpY2F0aW9ucy52MS5VcGRhdGVQcmVmZXJlbmNlUmVxdWVzdBoqLm5vdGlmaWNhdGlvbnMudjEuVXBkYXRlUHJlZmVyZW5jZVJlc3BvbnNlEmYKD1NldEd1YXJkaWFuTG9jaxIoLm5vdGlmaWNhdGlvbnMudjEuU2V0R3VhcmRpYW5Mb2NrUmVxdWVzdBopLm5vdGlmaWNhdGlvbnMudjEuU2V0R3VhcmRpYW5Mb2NrUmVzcG9uc2USZgoPQ2hlY2tQcmVmZXJlbmNlEigubm90aWZpY2F0aW9ucy52MS5DaGVja1ByZWZlcmVuY2VSZXF1ZXN0Gikubm90aWZpY2F0aW9ucy52MS5DaGVja1ByZWZlcmVuY2VSZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message notifications.v1.EnqueueNotificationRequest
@@ -103,6 +105,249 @@ export const ListNotificationsResponseSchema: GenMessage<ListNotificationsRespon
   messageDesc(file_notifications_v1_notifications, 3);
 
 /**
+ * @generated from message notifications.v1.NotificationPreference
+ */
+export type NotificationPreference = Message<"notifications.v1.NotificationPreference"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: notifications.v1.Channel channel = 3;
+   */
+  channel: Channel;
+
+  /**
+   * @generated from field: string category = 4;
+   */
+  category: string;
+
+  /**
+   * @generated from field: bool enabled = 5;
+   */
+  enabled: boolean;
+
+  /**
+   * @generated from field: bool guardian_locked = 6;
+   */
+  guardianLocked: boolean;
+
+  /**
+   * @generated from field: optional string locked_by_id = 7;
+   */
+  lockedById?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp locked_at = 8;
+   */
+  lockedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 9;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.NotificationPreference.
+ * Use `create(NotificationPreferenceSchema)` to create a new message.
+ */
+export const NotificationPreferenceSchema: GenMessage<NotificationPreference> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 4);
+
+/**
+ * @generated from message notifications.v1.GetPreferencesRequest
+ */
+export type GetPreferencesRequest = Message<"notifications.v1.GetPreferencesRequest"> & {
+  /**
+   * @generated from field: optional string user_id = 1;
+   */
+  userId?: string | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.GetPreferencesRequest.
+ * Use `create(GetPreferencesRequestSchema)` to create a new message.
+ */
+export const GetPreferencesRequestSchema: GenMessage<GetPreferencesRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 5);
+
+/**
+ * @generated from message notifications.v1.GetPreferencesResponse
+ */
+export type GetPreferencesResponse = Message<"notifications.v1.GetPreferencesResponse"> & {
+  /**
+   * @generated from field: repeated notifications.v1.NotificationPreference preferences = 1;
+   */
+  preferences: NotificationPreference[];
+};
+
+/**
+ * Describes the message notifications.v1.GetPreferencesResponse.
+ * Use `create(GetPreferencesResponseSchema)` to create a new message.
+ */
+export const GetPreferencesResponseSchema: GenMessage<GetPreferencesResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 6);
+
+/**
+ * @generated from message notifications.v1.UpdatePreferenceRequest
+ */
+export type UpdatePreferenceRequest = Message<"notifications.v1.UpdatePreferenceRequest"> & {
+  /**
+   * @generated from field: notifications.v1.Channel channel = 1;
+   */
+  channel: Channel;
+
+  /**
+   * @generated from field: string category = 2;
+   */
+  category: string;
+
+  /**
+   * @generated from field: bool enabled = 3;
+   */
+  enabled: boolean;
+};
+
+/**
+ * Describes the message notifications.v1.UpdatePreferenceRequest.
+ * Use `create(UpdatePreferenceRequestSchema)` to create a new message.
+ */
+export const UpdatePreferenceRequestSchema: GenMessage<UpdatePreferenceRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 7);
+
+/**
+ * @generated from message notifications.v1.UpdatePreferenceResponse
+ */
+export type UpdatePreferenceResponse = Message<"notifications.v1.UpdatePreferenceResponse"> & {
+  /**
+   * @generated from field: notifications.v1.NotificationPreference preference = 1;
+   */
+  preference?: NotificationPreference | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.UpdatePreferenceResponse.
+ * Use `create(UpdatePreferenceResponseSchema)` to create a new message.
+ */
+export const UpdatePreferenceResponseSchema: GenMessage<UpdatePreferenceResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 8);
+
+/**
+ * @generated from message notifications.v1.SetGuardianLockRequest
+ */
+export type SetGuardianLockRequest = Message<"notifications.v1.SetGuardianLockRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: notifications.v1.Channel channel = 2;
+   */
+  channel: Channel;
+
+  /**
+   * @generated from field: string category = 3;
+   */
+  category: string;
+
+  /**
+   * @generated from field: bool locked = 4;
+   */
+  locked: boolean;
+
+  /**
+   * @generated from field: optional bool enabled = 5;
+   */
+  enabled?: boolean | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.SetGuardianLockRequest.
+ * Use `create(SetGuardianLockRequestSchema)` to create a new message.
+ */
+export const SetGuardianLockRequestSchema: GenMessage<SetGuardianLockRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 9);
+
+/**
+ * @generated from message notifications.v1.SetGuardianLockResponse
+ */
+export type SetGuardianLockResponse = Message<"notifications.v1.SetGuardianLockResponse"> & {
+  /**
+   * @generated from field: notifications.v1.NotificationPreference preference = 1;
+   */
+  preference?: NotificationPreference | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.SetGuardianLockResponse.
+ * Use `create(SetGuardianLockResponseSchema)` to create a new message.
+ */
+export const SetGuardianLockResponseSchema: GenMessage<SetGuardianLockResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 10);
+
+/**
+ * @generated from message notifications.v1.CheckPreferenceRequest
+ */
+export type CheckPreferenceRequest = Message<"notifications.v1.CheckPreferenceRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: notifications.v1.Channel channel = 2;
+   */
+  channel: Channel;
+
+  /**
+   * @generated from field: string category = 3;
+   */
+  category: string;
+};
+
+/**
+ * Describes the message notifications.v1.CheckPreferenceRequest.
+ * Use `create(CheckPreferenceRequestSchema)` to create a new message.
+ */
+export const CheckPreferenceRequestSchema: GenMessage<CheckPreferenceRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 11);
+
+/**
+ * @generated from message notifications.v1.CheckPreferenceResponse
+ */
+export type CheckPreferenceResponse = Message<"notifications.v1.CheckPreferenceResponse"> & {
+  /**
+   * @generated from field: bool allowed = 1;
+   */
+  allowed: boolean;
+
+  /**
+   * @generated from field: bool enabled = 2;
+   */
+  enabled: boolean;
+
+  /**
+   * @generated from field: bool guardian_locked = 3;
+   */
+  guardianLocked: boolean;
+};
+
+/**
+ * Describes the message notifications.v1.CheckPreferenceResponse.
+ * Use `create(CheckPreferenceResponseSchema)` to create a new message.
+ */
+export const CheckPreferenceResponseSchema: GenMessage<CheckPreferenceResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 12);
+
+/**
  * @generated from enum notifications.v1.Channel
  */
 export enum Channel {
@@ -152,6 +397,38 @@ export const NotificationsService: GenService<{
     methodKind: "unary";
     input: typeof ListNotificationsRequestSchema;
     output: typeof ListNotificationsResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.GetPreferences
+   */
+  getPreferences: {
+    methodKind: "unary";
+    input: typeof GetPreferencesRequestSchema;
+    output: typeof GetPreferencesResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.UpdatePreference
+   */
+  updatePreference: {
+    methodKind: "unary";
+    input: typeof UpdatePreferenceRequestSchema;
+    output: typeof UpdatePreferenceResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.SetGuardianLock
+   */
+  setGuardianLock: {
+    methodKind: "unary";
+    input: typeof SetGuardianLockRequestSchema;
+    output: typeof SetGuardianLockResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.CheckPreference
+   */
+  checkPreference: {
+    methodKind: "unary";
+    input: typeof CheckPreferenceRequestSchema;
+    output: typeof CheckPreferenceResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_notifications_v1_notifications, 0);

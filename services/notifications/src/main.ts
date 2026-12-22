@@ -11,6 +11,7 @@ async function bootstrap() {
     options: { url: grpcAddress, package: ["common.v1", "notifications.v1"], protoPath: ["common/v1/health.proto", "notifications/v1/notifications.proto", "notifications/v1/verification_email.proto"].map(file => resolve(protoRoot, file)), loader: { includeDirs: [protoRoot] } },
   });
   app.enableShutdownHooks();
+  app.enableShutdownHooks();
   await app.listen();
 }
 void bootstrap();

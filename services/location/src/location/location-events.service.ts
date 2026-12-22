@@ -72,7 +72,7 @@ export class LocationEventsService implements LocationEventsPort, OnModuleDestro
       if (this.redis.status === 'wait') {
         await this.redis.connect();
       }
-      return this.redis.status === 'ready';
+      return (this.redis.status as string) === 'ready';
     } catch {
       return false;
     }

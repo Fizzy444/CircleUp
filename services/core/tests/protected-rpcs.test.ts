@@ -166,6 +166,8 @@ test('Core controller guard metadata protects all non-public RPCs and enforces r
 
   const protectedEndpoints: Array<[new (...args: never[]) => object, string]> = [
     [UsersController, 'getUser'],
+    [UsersController, 'getMe'],
+    [UsersController, 'updateProfile'],
     [GroupsController, 'getMembership'],
     [GroupsController, 'createGroup'],
     [InvitationsController, 'inviteMember'],

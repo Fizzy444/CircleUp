@@ -9,7 +9,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { DEFAULT_SERVICE_PORTS, listEnv, portEnv } from '@circleup/config';
 import { REQUEST_ID_HEADER } from '@circleup/common';
 import { AppModule } from './app.module';
-import { CORE_GRPC } from './core-client/core-client.module';
+import { CORE_GRPC, isActiveGatewayGrpcPath } from './grpc-clients/service-registry';
 import { createAuthInterceptor } from './auth/auth-guard';
 import { createAuthRoutes } from './auth/auth-rpc';
 async function bootstrap() {
@@ -27,7 +27,7 @@ async function bootstrap() {
     readMaxBytes: 64 * 1024,
   });
   app.use((req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    if (/^\/(identity|gateway|common)\.v1\./.test(req.url ?? '')) return handler(req, res);
+    if (isActiveGatewayGrpcPath(req.url)) return handler(req, res);
     next();
   });
   const native = createServer(handler);
