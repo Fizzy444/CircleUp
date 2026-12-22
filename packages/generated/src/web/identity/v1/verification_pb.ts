@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file identity/v1/verification.proto.
  */
 export const file_identity_v1_verification: GenFile = /*@__PURE__*/
-  fileDesc("Ch5pZGVudGl0eS92MS92ZXJpZmljYXRpb24ucHJvdG8SC2lkZW50aXR5LnYxIisKGlJlcXVlc3RWZXJpZmljYXRpb25SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIi8KG1JlcXVlc3RWZXJpZmljYXRpb25SZXNwb25zZRIQCghhY2NlcHRlZBgBIAEoCCIjChJWZXJpZnlFbWFpbFJlcXVlc3QSDQoFdG9rZW4YASABKAkiPgoTVmVyaWZ5RW1haWxSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEhYKDmFjY291bnRfc3RhdHVzGAIgASgJMtYBChhFbWFpbFZlcmlmaWNhdGlvblNlcnZpY2USaAoTUmVxdWVzdFZlcmlmaWNhdGlvbhInLmlkZW50aXR5LnYxLlJlcXVlc3RWZXJpZmljYXRpb25SZXF1ZXN0GiguaWRlbnRpdHkudjEuUmVxdWVzdFZlcmlmaWNhdGlvblJlc3BvbnNlElAKC1ZlcmlmeUVtYWlsEh8uaWRlbnRpdHkudjEuVmVyaWZ5RW1haWxSZXF1ZXN0GiAuaWRlbnRpdHkudjEuVmVyaWZ5RW1haWxSZXNwb25zZWIGcHJvdG8z");
+  fileDesc("Ch5pZGVudGl0eS92MS92ZXJpZmljYXRpb24ucHJvdG8SC2lkZW50aXR5LnYxIisKGlJlcXVlc3RWZXJpZmljYXRpb25SZXF1ZXN0Eg0KBWVtYWlsGAEgASgJIi8KG1JlcXVlc3RWZXJpZmljYXRpb25SZXNwb25zZRIQCghhY2NlcHRlZBgBIAEoCCIjChJWZXJpZnlFbWFpbFJlcXVlc3QSDQoFdG9rZW4YASABKAkiPgoTVmVyaWZ5RW1haWxSZXNwb25zZRIPCgd1c2VyX2lkGAEgASgJEhYKDmFjY291bnRfc3RhdHVzGAIgASgJIiwKG1JlcXVlc3RQYXNzd29yZFJlc2V0UmVxdWVzdBINCgVlbWFpbBgBIAEoCSIwChxSZXF1ZXN0UGFzc3dvcmRSZXNldFJlc3BvbnNlEhAKCGFjY2VwdGVkGAEgASgIIjsKFFJlc2V0UGFzc3dvcmRSZXF1ZXN0Eg0KBXRva2VuGAEgASgJEhQKDG5ld19wYXNzd29yZBgCIAEoCSImChVSZXNldFBhc3N3b3JkUmVzcG9uc2USDQoFcmVzZXQYASABKAgymwMKGEVtYWlsVmVyaWZpY2F0aW9uU2VydmljZRJoChNSZXF1ZXN0VmVyaWZpY2F0aW9uEicuaWRlbnRpdHkudjEuUmVxdWVzdFZlcmlmaWNhdGlvblJlcXVlc3QaKC5pZGVudGl0eS52MS5SZXF1ZXN0VmVyaWZpY2F0aW9uUmVzcG9uc2USUAoLVmVyaWZ5RW1haWwSHy5pZGVudGl0eS52MS5WZXJpZnlFbWFpbFJlcXVlc3QaIC5pZGVudGl0eS52MS5WZXJpZnlFbWFpbFJlc3BvbnNlEmsKFFJlcXVlc3RQYXNzd29yZFJlc2V0EiguaWRlbnRpdHkudjEuUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXF1ZXN0GikuaWRlbnRpdHkudjEuUmVxdWVzdFBhc3N3b3JkUmVzZXRSZXNwb25zZRJWCg1SZXNldFBhc3N3b3JkEiEuaWRlbnRpdHkudjEuUmVzZXRQYXNzd29yZFJlcXVlc3QaIi5pZGVudGl0eS52MS5SZXNldFBhc3N3b3JkUmVzcG9uc2ViBnByb3RvMw");
 
 /**
  * @generated from message identity.v1.RequestVerificationRequest
@@ -86,6 +86,79 @@ export const VerifyEmailResponseSchema: GenMessage<VerifyEmailResponse> = /*@__P
   messageDesc(file_identity_v1_verification, 3);
 
 /**
+ * @generated from message identity.v1.RequestPasswordResetRequest
+ */
+export type RequestPasswordResetRequest = Message<"identity.v1.RequestPasswordResetRequest"> & {
+  /**
+   * @generated from field: string email = 1;
+   */
+  email: string;
+};
+
+/**
+ * Describes the message identity.v1.RequestPasswordResetRequest.
+ * Use `create(RequestPasswordResetRequestSchema)` to create a new message.
+ */
+export const RequestPasswordResetRequestSchema: GenMessage<RequestPasswordResetRequest> = /*@__PURE__*/
+  messageDesc(file_identity_v1_verification, 4);
+
+/**
+ * @generated from message identity.v1.RequestPasswordResetResponse
+ */
+export type RequestPasswordResetResponse = Message<"identity.v1.RequestPasswordResetResponse"> & {
+  /**
+   * @generated from field: bool accepted = 1;
+   */
+  accepted: boolean;
+};
+
+/**
+ * Describes the message identity.v1.RequestPasswordResetResponse.
+ * Use `create(RequestPasswordResetResponseSchema)` to create a new message.
+ */
+export const RequestPasswordResetResponseSchema: GenMessage<RequestPasswordResetResponse> = /*@__PURE__*/
+  messageDesc(file_identity_v1_verification, 5);
+
+/**
+ * @generated from message identity.v1.ResetPasswordRequest
+ */
+export type ResetPasswordRequest = Message<"identity.v1.ResetPasswordRequest"> & {
+  /**
+   * @generated from field: string token = 1;
+   */
+  token: string;
+
+  /**
+   * @generated from field: string new_password = 2;
+   */
+  newPassword: string;
+};
+
+/**
+ * Describes the message identity.v1.ResetPasswordRequest.
+ * Use `create(ResetPasswordRequestSchema)` to create a new message.
+ */
+export const ResetPasswordRequestSchema: GenMessage<ResetPasswordRequest> = /*@__PURE__*/
+  messageDesc(file_identity_v1_verification, 6);
+
+/**
+ * @generated from message identity.v1.ResetPasswordResponse
+ */
+export type ResetPasswordResponse = Message<"identity.v1.ResetPasswordResponse"> & {
+  /**
+   * @generated from field: bool reset = 1;
+   */
+  reset: boolean;
+};
+
+/**
+ * Describes the message identity.v1.ResetPasswordResponse.
+ * Use `create(ResetPasswordResponseSchema)` to create a new message.
+ */
+export const ResetPasswordResponseSchema: GenMessage<ResetPasswordResponse> = /*@__PURE__*/
+  messageDesc(file_identity_v1_verification, 7);
+
+/**
  * @generated from service identity.v1.EmailVerificationService
  */
 export const EmailVerificationService: GenService<{
@@ -104,6 +177,22 @@ export const EmailVerificationService: GenService<{
     methodKind: "unary";
     input: typeof VerifyEmailRequestSchema;
     output: typeof VerifyEmailResponseSchema;
+  },
+  /**
+   * @generated from rpc identity.v1.EmailVerificationService.RequestPasswordReset
+   */
+  requestPasswordReset: {
+    methodKind: "unary";
+    input: typeof RequestPasswordResetRequestSchema;
+    output: typeof RequestPasswordResetResponseSchema;
+  },
+  /**
+   * @generated from rpc identity.v1.EmailVerificationService.ResetPassword
+   */
+  resetPassword: {
+    methodKind: "unary";
+    input: typeof ResetPasswordRequestSchema;
+    output: typeof ResetPasswordResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_identity_v1_verification, 0);

@@ -32,6 +32,15 @@ export interface SendVerificationEmailResponse {
   sent: boolean;
 }
 
+export interface SendPasswordResetEmailRequest {
+  email: string;
+  resetUrl: string;
+}
+
+export interface SendPasswordResetEmailResponse {
+  sent: boolean;
+}
+
 function createBaseSendVerificationEmailRequest(): SendVerificationEmailRequest {
   return { email: "", verificationUrl: "" };
 }
@@ -190,6 +199,166 @@ export const SendVerificationEmailResponse: MessageFns<SendVerificationEmailResp
   },
 };
 
+function createBaseSendPasswordResetEmailRequest(): SendPasswordResetEmailRequest {
+  return { email: "", resetUrl: "" };
+}
+
+export const SendPasswordResetEmailRequest: MessageFns<SendPasswordResetEmailRequest> = {
+  encode(message: SendPasswordResetEmailRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.email !== "") {
+      writer.uint32(10).string(message.email);
+    }
+    if (message.resetUrl !== "") {
+      writer.uint32(18).string(message.resetUrl);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendPasswordResetEmailRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendPasswordResetEmailRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.resetUrl = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendPasswordResetEmailRequest {
+    return {
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+      resetUrl: isSet(object.resetUrl)
+        ? globalThis.String(object.resetUrl)
+        : isSet(object.reset_url)
+        ? globalThis.String(object.reset_url)
+        : "",
+    };
+  },
+
+  toJSON(message: SendPasswordResetEmailRequest): unknown {
+    const obj: any = {};
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    if (message.resetUrl !== "") {
+      obj.resetUrl = message.resetUrl;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SendPasswordResetEmailRequest>, I>>(base?: I): SendPasswordResetEmailRequest {
+    return SendPasswordResetEmailRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SendPasswordResetEmailRequest>, I>>(
+    object: I,
+  ): SendPasswordResetEmailRequest {
+    const message = createBaseSendPasswordResetEmailRequest();
+    message.email = object.email ?? "";
+    message.resetUrl = object.resetUrl ?? "";
+    return message;
+  },
+};
+
+function createBaseSendPasswordResetEmailResponse(): SendPasswordResetEmailResponse {
+  return { sent: false };
+}
+
+export const SendPasswordResetEmailResponse: MessageFns<SendPasswordResetEmailResponse> = {
+  encode(message: SendPasswordResetEmailResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sent !== false) {
+      writer.uint32(8).bool(message.sent);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): SendPasswordResetEmailResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseSendPasswordResetEmailResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.sent = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): SendPasswordResetEmailResponse {
+    return { sent: isSet(object.sent) ? globalThis.Boolean(object.sent) : false };
+  },
+
+  toJSON(message: SendPasswordResetEmailResponse): unknown {
+    const obj: any = {};
+    if (message.sent !== false) {
+      obj.sent = message.sent;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<SendPasswordResetEmailResponse>, I>>(base?: I): SendPasswordResetEmailResponse {
+    return SendPasswordResetEmailResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<SendPasswordResetEmailResponse>, I>>(
+    object: I,
+  ): SendPasswordResetEmailResponse {
+    const message = createBaseSendPasswordResetEmailResponse();
+    message.sent = object.sent ?? false;
+    return message;
+  },
+};
+
 export type VerificationEmailServiceService = typeof VerificationEmailServiceService;
 export const VerificationEmailServiceService = {
   sendVerificationEmail: {
@@ -203,10 +372,23 @@ export const VerificationEmailServiceService = {
       Buffer.from(SendVerificationEmailResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): SendVerificationEmailResponse => SendVerificationEmailResponse.decode(value),
   },
+  sendPasswordResetEmail: {
+    path: "/notifications.v1.VerificationEmailService/SendPasswordResetEmail" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: SendPasswordResetEmailRequest): Buffer =>
+      Buffer.from(SendPasswordResetEmailRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): SendPasswordResetEmailRequest => SendPasswordResetEmailRequest.decode(value),
+    responseSerialize: (value: SendPasswordResetEmailResponse): Buffer =>
+      Buffer.from(SendPasswordResetEmailResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): SendPasswordResetEmailResponse =>
+      SendPasswordResetEmailResponse.decode(value),
+  },
 } as const;
 
 export interface VerificationEmailServiceServer extends UntypedServiceImplementation {
   sendVerificationEmail: handleUnaryCall<SendVerificationEmailRequest, SendVerificationEmailResponse>;
+  sendPasswordResetEmail: handleUnaryCall<SendPasswordResetEmailRequest, SendPasswordResetEmailResponse>;
 }
 
 export interface VerificationEmailServiceClient extends Client {
@@ -224,6 +406,21 @@ export interface VerificationEmailServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: SendVerificationEmailResponse) => void,
+  ): ClientUnaryCall;
+  sendPasswordResetEmail(
+    request: SendPasswordResetEmailRequest,
+    callback: (error: ServiceError | null, response: SendPasswordResetEmailResponse) => void,
+  ): ClientUnaryCall;
+  sendPasswordResetEmail(
+    request: SendPasswordResetEmailRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: SendPasswordResetEmailResponse) => void,
+  ): ClientUnaryCall;
+  sendPasswordResetEmail(
+    request: SendPasswordResetEmailRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: SendPasswordResetEmailResponse) => void,
   ): ClientUnaryCall;
 }
 

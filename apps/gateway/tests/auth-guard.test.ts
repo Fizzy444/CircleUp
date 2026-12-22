@@ -45,6 +45,8 @@ test('public RPC skips auth but still strips spoofed actor headers and sets x-re
   for (const [svc, method] of [
     ['identity.v1.LoginService', 'Login'],
     ['identity.v1.LoginService', 'Logout'],
+    ['identity.v1.EmailVerificationService', 'RequestPasswordReset'],
+    ['identity.v1.EmailVerificationService', 'ResetPassword'],
     ['gateway.v1.BrowserSessionService', 'SignOut'],
   ]) {
     const req = makeRequest(svc, method, {
