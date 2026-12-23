@@ -55,10 +55,14 @@ export function LoginScreen() {
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to send reset link.'); }
     finally { busy.current = false; setPending(false); }
   }
+  if(groups && accessToken) return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS==='ios'?'padding':undefined}>
+    <Pressable accessibilityRole="button" onPress={()=>showGroups(false)} style={{padding:14}}><Text style={{color:'#12604b',fontSize:16,fontWeight:'600'}}>‹  My account</Text></Pressable>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingHorizontal:14,paddingBottom:48,width:'100%',maxWidth:760,alignSelf:'center'}}><GroupActivity token={accessToken}/></ScrollView>
+  </KeyboardAvoidingView></SafeAreaView>;
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.panel}>
       <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>{signedIn ? (groups ? 'My groups' : 'My account') : 'Sign in to CircleUp'}</Text>
-      {accessToken ? <><Pressable accessibilityRole="button" style={[styles.button,{marginBottom:18}]} onPress={()=>showGroups(!groups)}><Text style={styles.buttonText}>{groups?'My account':'Group activity'}</Text></Pressable>{groups?<GroupActivity token={accessToken}/>:<AccountDetails accessToken={accessToken} />}{!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}<Pressable accessibilityRole="button" disabled={pending} onPress={signOut} style={[styles.button, { marginTop: 24 }]}><Text style={styles.buttonText}>{pending ? 'Please wait…' : 'Sign out'}</Text></Pressable></> : <>
+      {accessToken ? <><Pressable accessibilityRole="button" style={[styles.button,{marginBottom:18}]} onPress={()=>showGroups(!groups)}><Text style={styles.buttonText}>{groups?'My account':'Group activity'}</Text></Pressable><AccountDetails accessToken={accessToken} />{!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}<Pressable accessibilityRole="button" disabled={pending} onPress={signOut} style={[styles.button, { marginTop: 24 }]}><Text style={styles.buttonText}>{pending ? 'Please wait…' : 'Sign out'}</Text></Pressable></> : <>
         <Text style={styles.label}>Email address</Text><TextInput accessibilityLabel="Email address" style={styles.input} autoComplete="email" keyboardType="email-address" autoCapitalize="none" maxLength={254} value={email} onChangeText={setEmail} />
         <Text style={styles.label}>Password</Text><TextInput accessibilityLabel="Password" style={styles.input} autoComplete="current-password" secureTextEntry maxLength={256} value={password} onChangeText={setPassword} />
         {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}

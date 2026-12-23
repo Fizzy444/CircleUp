@@ -4,25 +4,133 @@ import * as Picker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import { transport } from '../auth/grpc';
 const ui: Kit = {
+  Avatar: ({ name, group }) => (
+    <View
+      accessible={false}
+      style={{
+        width: 42,
+        height: 42,
+        borderRadius: 21,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: group
+          ? '#12604b'
+          : ['#ebdcfb', '#d8edf8', '#f9e6cd', '#dff4ee'][name.length % 4],
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 17,
+          fontWeight: '700',
+          color: group ? 'white' : '#263d36',
+        }}
+      >
+        {name[0]?.toUpperCase()}
+      </Text>
+    </View>
+  ),
+  DateBadge: ({ month, day }) => (
+    <View
+      style={{
+        alignItems: 'center',
+        padding: 9,
+        borderRadius: 12,
+        minWidth: 54,
+        backgroundColor: '#ddf4eb',
+      }}
+    >
+      <Text style={{ color: '#166449', fontSize: 11, fontWeight: '700' }}>
+        {month}
+      </Text>
+      <Text style={{ fontSize: 22, fontWeight: '600', color: '#174434' }}>
+        {day}
+      </Text>
+    </View>
+  ),
+  Choice: ({ label, percent, count, checked, disabled, on }) => (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked, disabled }}
+      disabled={disabled}
+      onPress={on}
+      style={{ gap: 8, paddingVertical: 6 }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderWidth: 2,
+            borderColor: checked ? '#137956' : '#82948f',
+            borderRadius: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: checked ? '#137956' : 'white',
+          }}
+        >
+          <Text style={{ color: 'white', fontSize: 12 }}>
+            {checked ? '✓' : ''}
+          </Text>
+        </View>
+        <Text style={{ color: '#192c26', fontSize: 16, flex: 1 }}>{label}</Text>
+        <Text style={{ color: '#486256' }}>
+          {count} · {percent}%
+        </Text>
+      </View>
+      <View
+        style={{
+          backgroundColor: '#e3ece8',
+          height: 7,
+          marginLeft: 30,
+          borderRadius: 4,
+        }}
+      >
+        <View
+          style={{
+            width: (percent + '%') as `${number}%`,
+            height: 7,
+            borderRadius: 4,
+            backgroundColor: '#13835f',
+          }}
+        />
+      </View>
+    </Pressable>
+  ),
   Section: ({ visible, children }) => (
     <View style={{ display: visible ? 'flex' : 'none', gap: 14 }}>
       {children}
     </View>
   ),
   Box: ({ kind, children }) => {
-    const row = kind === 'row' || kind === 'bar',
-      card = kind === 'card' || kind === 'hero';
+    const row = ['row', 'bar', 'entry', 'between', 'gallery'].includes(
+      kind || '',
+    );
+    const card = kind === 'card' || kind === 'list';
     return (
       <View
         style={{
-          gap: row ? 8 : 14,
           flexDirection: row ? 'row' : 'column',
-          flexWrap: row ? 'wrap' : 'nowrap',
           alignItems: row ? 'center' : 'stretch',
-          borderRadius: 16,
-          padding: card ? 12 : 0,
-          backgroundColor:
-            kind === 'hero' ? '#dff5e8' : card ? '#f3f6f4' : 'transparent',
+          flexWrap:
+            kind === 'row' || kind === 'between' || kind === 'gallery'
+              ? 'wrap'
+              : 'nowrap',
+          justifyContent: kind === 'between' ? 'space-between' : undefined,
+          gap:
+            kind === 'bar'
+              ? 0
+              : kind === 'gallery' || kind === 'body'
+                ? 3
+                : row
+                  ? 8
+                  : 16,
+          flex: kind === 'body' ? 1 : undefined,
+          flexShrink: kind === 'entry' ? 1 : 0,
+          padding: card ? 15 : 0,
+          borderRadius: card ? 16 : 0,
+          backgroundColor: card ? 'white' : 'transparent',
+          borderBottomWidth: kind === 'bar' ? 1 : 0,
+          borderBottomColor: '#ccdad4',
         }}
       >
         {children}
@@ -65,7 +173,7 @@ const ui: Kit = {
       {children}
     </Text>
   ),
-  Button: ({ label, on, disabled, selected, danger }) => (
+  Button: ({ label, on, disabled, selected, danger, tab, primary }) => (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled, selected }}
@@ -75,17 +183,35 @@ const ui: Kit = {
         minHeight: 44,
         maxWidth: '100%',
         justifyContent: 'center',
-        padding: 10,
-        borderRadius: 10,
+        padding: tab ? 0 : 11,
+        flex: tab ? 1 : undefined,
+        borderBottomWidth: tab && selected ? 3 : 0,
+        borderBottomColor: '#117558',
+        borderRadius: tab ? 0 : 24,
         opacity: disabled ? 0.6 : 1,
-        backgroundColor: danger ? '#fce3e1' : selected ? '#17603e' : '#e3ebe6',
+        backgroundColor: tab
+          ? 'transparent'
+          : primary
+            ? '#13654d'
+            : danger
+              ? '#fff0ee'
+              : selected
+                ? '#c7efdf'
+                : '#e8efec',
       }}
     >
       <Text
         style={{
           textAlign: 'center',
           fontWeight: '600',
-          color: danger ? '#912727' : selected ? 'white' : '#194233',
+          fontSize: tab ? 13 : 15,
+          color: primary
+            ? 'white'
+            : danger
+              ? '#912727'
+              : selected
+                ? '#085940'
+                : '#405951',
         }}
       >
         {label}
@@ -118,14 +244,34 @@ const ui: Kit = {
       )}
     </View>
   ),
-  Photo: ({ label, url, on }) => (
-    <Pressable accessibilityRole="button" onPress={on}>
+  Photo: ({ label, url, on, full }) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={on}
+      style={{ width: full ? '100%' : '32.4%' }}
+    >
       <Image
         source={{ uri: url }}
-        resizeMode="contain"
-        style={{ height: 240, width: '100%', borderRadius: 12 }}
+        resizeMode={full ? 'contain' : 'cover'}
+        style={{ width: '100%', aspectRatio: full ? 0.9 : 1, borderRadius: 6 }}
       />
-      <Text>{label}</Text>
+      {full ? (
+        <Text>Close photo</Text>
+      ) : label.startsWith('Album') ? (
+        <Text
+          style={{
+            position: 'absolute',
+            bottom: 3,
+            left: 3,
+            color: 'white',
+            backgroundColor: '#000a',
+            padding: 3,
+          }}
+        >
+          Cover
+        </Text>
+      ) : null}
     </Pressable>
   ),
   confirm: (message) =>

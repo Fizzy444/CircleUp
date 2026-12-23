@@ -21,9 +21,23 @@ export function Polls() {
   const [question, ask] = useState(''),
     [options, set] = useState(['', '']),
     [end, until] = useState(local(Date.now() + 86400000));
-  const [pollId, select] = useState(''),
+  const [creating, createMode] = useState(false);
+  const [pollId, select] = useState(demo ? 'sample' : ''),
     [code, type] = useState(''),
-    [rows, show] = useState<Record<string, Result>>({});
+    [rows, show] = useState<Record<string, Result>>(
+      demo
+        ? {
+            sample: {
+              question: 'Where should we go on Sunday?',
+              options: ['Ooty', 'Coonoor', 'Valparai'],
+              counts: [1, 1, 0],
+              winner: '',
+              closed: false,
+              tie: false,
+            },
+          }
+        : {},
+    );
   const [votes, vote] = useState<Record<string, number>>({}),
     [error, fail] = useState('');
   const current = rows[pollId];
@@ -94,6 +108,7 @@ export function Polls() {
       },
     }));
     select(id);
+    createMode(false);
     ask('');
     set(['', '']);
     return 'Poll created.';
@@ -102,7 +117,15 @@ export function Polls() {
   return (
     <>
       {status}
-      <Box kind="grid">
+      <Box kind="between">
+        <Label kind="heading">Group polls</Label>
+        <Button
+          primary
+          label={creating ? 'Discard' : '+ New poll'}
+          on={() => createMode(!creating)}
+        />
+      </Box>
+      {creating ? (
         <Box kind="card">
           <Label kind="heading">New poll</Label>
           <Field name="Question" value={question} set={ask} />
@@ -137,117 +160,142 @@ export function Polls() {
             on={() => run(create)}
           />
         </Box>
-        <Box kind="card">
-          <Label kind="heading">Polls opened this session</Label>
-          {!demo && (
-            <>
-              <Field name="Open a shared poll by ID" value={code} set={type} />
+      ) : (
+        <Box kind="grid">
+          <Box kind="list">
+            <Label kind="muted">Opened this session</Label>
+            {!demo && (
+              <>
+                <Field
+                  name="Open a shared poll by ID"
+                  value={code}
+                  set={type}
+                />
+                <Button
+                  label="Open poll"
+                  disabled={!code.trim()}
+                  on={() => run(() => read(code.trim()))}
+                />
+              </>
+            )}
+            {Object.entries(rows).map(([id, r]) => (
               <Button
-                label="Open poll"
-                disabled={!code.trim()}
-                on={() => run(() => read(code.trim()))}
+                key={id}
+                label={r.question}
+                on={() => select(id)}
+                selected={id === pollId}
               />
-            </>
-          )}
-          {Object.entries(rows).map(([id, r]) => (
-            <Button
-              key={id}
-              label={r.question}
-              on={() => select(id)}
-              selected={id === pollId}
-            />
-          ))}
+            ))}
+          </Box>
           {current && (
-            <>
-              <Label kind="heading">{current.question}</Label>
-              <Label kind="muted">
-                {total} votes · {current.closed ? 'Closed' : 'Open'}
-              </Label>
-              <Label>{pollId}</Label>
-              {current.options.map((label, option) => (
-                <Button
-                  key={option}
-                  selected={votes[pollId] === option}
-                  disabled={pending || current.closed}
-                  label={
-                    label +
-                    ' · ' +
-                    current.counts[option] +
-                    ' (' +
-                    (total
-                      ? Math.round((current.counts[option] * 100) / total)
-                      : 0) +
-                    '%)'
-                  }
-                  on={() =>
-                    run(async () => {
-                      if (demo)
-                        show({
-                          ...rows,
-                          [pollId]: {
-                            ...current,
-                            counts: current.options.map((_, i) =>
-                              Number(i === option),
-                            ),
-                          },
-                        });
-                      else {
-                        const data = { pollId, option };
-                        await api.write('vote', data, (o) =>
-                          api.polls.vote(data, o),
-                        );
-                        await read(pollId);
-                      }
-                      vote({ ...votes, [pollId]: option });
-                    })
-                  }
-                />
-              ))}
-              {!!error && <Label kind="error">{error}</Label>}
-              {!demo && (
-                <Button
-                  label="Refresh results"
-                  on={() => run(() => read(pollId))}
-                />
-              )}
-              {current.closed ? (
-                <Label kind="good">
-                  {current.tie
-                    ? 'Tie'
-                    : current.winner
-                      ? 'Winner · ' + current.winner
-                      : 'No votes'}
+            <Box kind="card">
+              <>
+                <Label kind="heading">{current.question}</Label>
+                <Label kind="muted">
+                  {total} votes · {current.closed ? 'Closed' : 'Open'}
                 </Label>
-              ) : (
-                <Button
-                  danger
-                  label="Close poll"
-                  on={() =>
-                    run(async () => {
-                      if (!(await ui.confirm('End voting now?'))) return;
-                      if (demo)
-                        show({
-                          ...rows,
-                          [pollId]: {
-                            ...current,
-                            closed: true,
-                            winner: current.options[votes[pollId]] || '',
-                          },
-                        });
-                      else {
-                        await api.write('close', { pollId }, (o) =>
-                          api.polls.closePoll({ pollId }, o),
-                        );
-                        await read(pollId);
-                      }
-                    })
-                  }
-                />
-              )}
-            </>
+                {!demo && <Label kind="muted">Poll ID · {pollId}</Label>}
+                {current.options.map((label, option) => (
+                  <ui.Choice
+                    key={option}
+                    label={label}
+                    count={current.counts[option]}
+                    checked={votes[pollId] === option}
+                    disabled={pending || current.closed}
+                    percent={
+                      total
+                        ? Math.round((current.counts[option] * 100) / total)
+                        : 0
+                    }
+                    on={() =>
+                      run(async () => {
+                        if (demo)
+                          show({
+                            ...rows,
+                            [pollId]: {
+                              ...current,
+                              counts: current.options.map(
+                                (_, i) =>
+                                  current.counts[i] +
+                                  Number(i === option) -
+                                  Number(i === votes[pollId]),
+                              ),
+                            },
+                          });
+                        else {
+                          const data = { pollId, option };
+                          await api.write('vote', data, (o) =>
+                            api.polls.vote(data, o),
+                          );
+                          await read(pollId);
+                        }
+                        vote({ ...votes, [pollId]: option });
+                      })
+                    }
+                  />
+                ))}
+                {!!error && <Label kind="error">{error}</Label>}
+                {!demo && (
+                  <Button
+                    label="Refresh results"
+                    on={() => run(() => read(pollId))}
+                  />
+                )}
+                {current.closed ? (
+                  <Label kind="good">
+                    {current.tie
+                      ? 'Tie'
+                      : current.winner
+                        ? 'Winner · ' + current.winner
+                        : 'No votes'}
+                  </Label>
+                ) : (
+                  <Button
+                    danger
+                    label="Close poll"
+                    on={() =>
+                      run(async () => {
+                        if (!(await ui.confirm('End voting now?'))) return;
+                        if (demo)
+                          show({
+                            ...rows,
+                            [pollId]: {
+                              ...current,
+                              closed: true,
+                              winner:
+                                current.options.filter(
+                                  (_, i) =>
+                                    current.counts[i] ===
+                                    Math.max(...current.counts),
+                                ).length === 1 && total
+                                  ? current.options[
+                                      current.counts.indexOf(
+                                        Math.max(...current.counts),
+                                      )
+                                    ]
+                                  : '',
+                              tie:
+                                total > 0 &&
+                                current.counts.filter(
+                                  (c) => c === Math.max(...current.counts),
+                                ).length > 1,
+                            },
+                          });
+                        else {
+                          await api.write('close', { pollId }, (o) =>
+                            api.polls.closePoll({ pollId }, o),
+                          );
+                          await read(pollId);
+                        }
+                      })
+                    }
+                  />
+                )}
+              </>
+            </Box>
           )}
         </Box>
-      </Box>
+      )}
     </>
   );
 }

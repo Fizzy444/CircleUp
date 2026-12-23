@@ -18,8 +18,22 @@ export function Expenses() {
   const [ids, select] = useState(members.map((m) => m.userId)),
     [mode, change] = useState(1),
     [values, fill] = useState<Record<string, string>>({});
+  const [adding, add] = useState(false),
+    [settling, settle] = useState(false);
+  const [entries, log] = useState<
+    { title: string; by: string; amount: bigint }[]
+  >(
+    demo
+      ? [
+          { title: 'Lunch at the station', by: 'Asha', amount: 54000n },
+          { title: 'Cab to the hotel', by: 'You', amount: 90000n },
+        ]
+      : [],
+  );
   const [loaded, setLoaded] = useState(demo);
-  const [net, update] = useState<Record<string, bigint>>({}),
+  const [net, update] = useState<Record<string, bigint>>(
+      demo ? { '0': 42000n, '1': 6000n, '2': -48000n } : {},
+    ),
     [settlementId, confirmId] = useState(''),
     [recipientId, recipient] = useState(''),
     [payment, pay] = useState('');
@@ -71,6 +85,11 @@ export function Expenses() {
       await api.write('expense', data, (o) =>
         api.expenses.createExpense(data, o),
       );
+    log((old) => [
+      { title: data.description, by: name(payerId), amount: total },
+      ...old,
+    ]);
+    add(false);
     describe('');
     setAmount('');
     fill({});
@@ -96,25 +115,47 @@ export function Expenses() {
   }
   return (
     <>
-      <Box kind="hero">
-        <Label kind="muted">YOUR BALANCE · INR</Label>
-        <Label kind="value">
-          {loaded ? format(net[me] ?? BigInt(0)) : '—'}
-        </Label>
-        <Label>
-          {!loaded
-            ? 'Balance unavailable'
-            : (net[me] ?? 0) < 0
-              ? 'You owe the group'
-              : (net[me] ?? 0) > 0
-                ? 'The group owes you'
-                : 'No outstanding balance shown'}
-        </Label>
+      <Box kind="between">
+        <Box kind="body">
+          <Label kind="muted">
+            {!loaded
+              ? 'Your balance'
+              : (net[me] ?? 0) < 0
+                ? 'You owe'
+                : (net[me] ?? 0) > 0
+                  ? 'You’re owed'
+                  : 'All settled'}
+          </Label>
+          <Label kind="value">
+            {loaded
+              ? format((net[me] ?? 0) < 0 ? -net[me] : (net[me] ?? 0n))
+              : '—'}
+          </Label>
+        </Box>
+        <Box kind="row">
+          {!demo && (
+            <Button
+              label={settling ? 'Back' : 'Settle up'}
+              on={() => {
+                settle(!settling);
+                add(false);
+              }}
+            />
+          )}
+          <Button
+            primary
+            label={adding ? 'Cancel' : '+ Add expense'}
+            on={() => {
+              add(!adding);
+              settle(false);
+            }}
+          />
+        </Box>
       </Box>
       {status}
-      <Box kind="grid">
+      {adding ? (
         <Box kind="card">
-          <Label kind="heading">Add an expense</Label>
+          <Label kind="heading">New expense</Label>{' '}
           <Field
             name="Description"
             value={description}
@@ -152,6 +193,7 @@ export function Expenses() {
               />
             ))}
           </Box>
+          <Label kind="muted">Included in this split</Label>
           {members.map(({ userId: id, displayName: n }) => (
             <Box kind="row" key={id}>
               <Button
@@ -180,80 +222,119 @@ export function Expenses() {
           ))}
           <Button
             label="Save expense"
+            primary
             selected
             disabled={pending}
             on={() => run(save)}
           />
         </Box>
+      ) : settling ? (
         <Box kind="card">
-          <Label kind="heading">Balances</Label>
-          {members.map((m) => (
-            <Box kind="row" key={m.userId}>
-              <Label>{m.displayName}</Label>
-              <Label kind="heading">
-                {loaded ? format(net[m.userId] ?? BigInt(0)) : '—'}
-              </Label>
-            </Box>
-          ))}
-          {!demo && (
-            <>
-              <Button label="Refresh balances" on={() => run(refresh)} />
-              {debts.map((d) => (
-                <Label key={d.payerId + d.recipientId}>
-                  {name(d.payerId)} → {name(d.recipientId)} ·{' '}
-                  {format(d.amountMinor)}
-                </Label>
+          {' '}
+          <Label kind="heading">Record a repayment</Label>
+          <Label kind="muted">
+            Only record money already paid. The recipient confirms it.
+          </Label>
+          <Box kind="row">
+            {members
+              .filter((m) => m.userId !== me)
+              .map((m) => (
+                <Button
+                  key={m.userId}
+                  label={m.displayName}
+                  selected={recipientId === m.userId}
+                  on={() => recipient(m.userId)}
+                />
               ))}
-              <Label kind="heading">Record a repayment</Label>
-              <Label kind="muted">
-                Only record money already paid. The recipient confirms it.
-              </Label>
-              <Box kind="row">
-                {members
-                  .filter((m) => m.userId !== me)
-                  .map((m) => (
-                    <Button
-                      key={m.userId}
-                      label={m.displayName}
-                      selected={recipientId === m.userId}
-                      on={() => recipient(m.userId)}
-                    />
-                  ))}
-              </Box>
-              <Field name="Paid (₹)" value={payment} set={pay} type="decimal" />
-              <Button
-                label="Record payment"
-                disabled={pending}
-                on={() => run(record)}
-              />
-              <Field
-                name="Confirmation ID"
-                value={settlementId}
-                set={confirmId}
-              />
-              <Button
-                label="Confirm money received"
-                on={() =>
-                  run(async () => {
-                    if (
-                      !settlementId.trim() ||
-                      !(await ui.confirm('Confirm you received this payment?'))
-                    )
-                      return;
-                    const data = { settlementId: settlementId.trim() };
-                    await api.write('confirm', data, (o) =>
-                      api.expenses.confirmSettlement(data, o),
-                    );
-                    confirmId('');
-                    await refresh();
-                    return 'Repayment confirmed.';
-                  })
-                }
-              />
-            </>
-          )}
+          </Box>
+          <Field name="Paid (₹)" value={payment} set={pay} type="decimal" />
+          <Button
+            label="Record payment"
+            disabled={pending}
+            on={() => run(record)}
+          />
+          <Field name="Confirmation ID" value={settlementId} set={confirmId} />
+          <Button
+            label="Confirm money received"
+            on={() =>
+              run(async () => {
+                if (
+                  !settlementId.trim() ||
+                  !(await ui.confirm('Confirm you received this payment?'))
+                )
+                  return;
+                const data = { settlementId: settlementId.trim() };
+                await api.write('confirm', data, (o) =>
+                  api.expenses.confirmSettlement(data, o),
+                );
+                confirmId('');
+                await refresh();
+                return 'Repayment confirmed.';
+              })
+            }
+          />
         </Box>
-      </Box>
+      ) : (
+        <Box kind="grid">
+          <Box kind="list">
+            <Label kind="heading">
+              {demo ? 'Recent expenses' : 'Added this session'}
+            </Label>
+            {!entries.length && (
+              <Label kind="muted">
+                Expenses you add here will appear until you leave this group.
+              </Label>
+            )}
+            {entries.map((e, i) => (
+              <Box kind="entry" key={i}>
+                <ui.Avatar name={e.by} />
+                <Box kind="body">
+                  <Label>{e.title}</Label>
+                  <Label kind="muted">{e.by} paid</Label>
+                </Box>
+                <Label>{format(e.amount)}</Label>
+              </Box>
+            ))}
+          </Box>
+          <Box kind="list">
+            <Box kind="between">
+              <Label kind="heading">Member balances</Label>
+              {!demo && (
+                <Button label="Refresh balances" on={() => run(refresh)} />
+              )}
+            </Box>
+            {members.map((m) => {
+              const n = net[m.userId] ?? 0n;
+              return (
+                <Box kind="entry" key={m.userId}>
+                  <ui.Avatar name={m.displayName} />
+                  <Box kind="body">
+                    <Label>{m.displayName}</Label>
+                    <Label kind="muted">
+                      {!loaded
+                        ? 'Unavailable'
+                        : n > 0
+                          ? 'Gets back'
+                          : n < 0
+                            ? 'Owes'
+                            : 'Settled'}
+                    </Label>
+                  </Box>
+                  <Label kind={n > 0 ? 'good' : n < 0 ? 'error' : 'muted'}>
+                    {loaded ? format(n < 0 ? -n : n) : '—'}
+                  </Label>
+                </Box>
+              );
+            })}
+            {debts.map((d) => (
+              <Label key={d.payerId + d.recipientId}>
+                {name(d.payerId)} → {name(d.recipientId)} ·{' '}
+                {format(d.amountMinor)}
+              </Label>
+            ))}
+          </Box>
+        </Box>
+      )}
     </>
   );
 }

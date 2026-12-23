@@ -16,25 +16,13 @@ type Props = {
 };
 export function Circles(props: Props) {
   const [demo, preview] = useState(false);
-  const { Box, Button, Label } = props.ui;
   return (
-    <Box>
-      <Box kind="row">
-        <Label kind="title">Group activity</Label>
-        <Button
-          label={demo ? 'Return to live groups' : 'Try a preview'}
-          selected={demo}
-          on={() => preview(!demo)}
-        />
-      </Box>
-      {demo && (
-        <Label kind="muted">
-          Practice group · Changes stay on this screen and are discarded when
-          you leave.
-        </Label>
-      )}
-      <Workspace {...props} key={String(demo)} demo={demo} />
-    </Box>
+    <Workspace
+      {...props}
+      key={String(demo)}
+      demo={demo}
+      toggle={() => preview(!demo)}
+    />
   );
 }
 function Workspace({
@@ -43,7 +31,8 @@ function Workspace({
   uuid,
   token,
   demo,
-}: Props & { demo: boolean }) {
+  toggle,
+}: Props & { demo: boolean; toggle: () => void }) {
   const api = useMemo(
     () => client(transport, uuid, token),
     [transport, uuid, token],
@@ -67,6 +56,7 @@ function Workspace({
       cursor = r.page?.nextCursor || '';
     } while (cursor);
     select(g);
+    switchGroups(false);
     fill(rows);
   }
   async function load() {
@@ -104,28 +94,72 @@ function Workspace({
   useEffect(() => {
     void run(load);
   }, [api]);
+  const [switching, switchGroups] = useState(false);
   const [visited, visit] = useState(['Expenses']);
   return (
     <>
-      {status}
-      <Box kind="row">
-        {groups.map((g) => (
-          <Button
-            key={g.groupId}
-            label={g.name}
-            disabled={pending || demo}
-            selected={group?.groupId === g.groupId}
-            on={() => run(() => choose(g))}
-          />
-        ))}
-        {!demo && (
-          <Button
-            label="Reload groups"
-            disabled={pending}
-            on={() => run(load)}
-          />
-        )}
+      <Box kind="between">
+        <Box kind="entry">
+          <ui.Avatar group name={group?.name || 'Groups'} />
+          <Box kind="body">
+            <Label kind="title">{group?.name || 'Group activity'}</Label>
+            <Label kind="muted">
+              {group
+                ? (members.length === 1
+                    ? '1 member'
+                    : members.length + ' members') + (demo ? ' · Preview' : '')
+                : 'Your shared plans and expenses'}
+            </Label>
+          </Box>
+        </Box>
+        <Box kind="row">
+          {groups.length > 1 && (
+            <Button
+              label={switching ? 'Done' : 'Switch group'}
+              on={() => switchGroups(!switching)}
+            />
+          )}
+          {!demo && group && (
+            <Button
+              label="Refresh"
+              disabled={pending}
+              on={() => run(() => choose(group))}
+            />
+          )}
+          {(demo || !group) && (
+            <Button
+              label={demo ? 'Exit preview' : 'Try a preview'}
+              on={toggle}
+            />
+          )}
+        </Box>
       </Box>
+      {demo && (
+        <Label kind="muted">
+          Sample group · Changes disappear when you exit.
+        </Label>
+      )}
+      {status}
+      {(switching || !group) && !demo && (
+        <Box kind="row">
+          {groups.map((g) => (
+            <Button
+              key={g.groupId}
+              label={g.name}
+              disabled={pending || demo}
+              selected={group?.groupId === g.groupId}
+              on={() => run(() => choose(g))}
+            />
+          ))}
+          {!demo && (
+            <Button
+              label="Reload groups"
+              disabled={pending}
+              on={() => run(load)}
+            />
+          )}
+        </Box>
+      )}
       {group && (
         <Context.Provider
           key={group.groupId}
@@ -135,6 +169,7 @@ function Workspace({
             {Object.keys(tabs).map((x) => (
               <Button
                 key={x}
+                tab
                 label={x}
                 selected={tab === x}
                 on={() => {

@@ -11,7 +11,19 @@ type Children = { children?: ReactNode };
 export type Kit = {
   Section: ComponentType<Children & { visible: boolean }>;
   Box: ComponentType<
-    Children & { kind?: 'row' | 'card' | 'grid' | 'hero' | 'bar' }
+    Children & {
+      kind?:
+        | 'row'
+        | 'card'
+        | 'grid'
+        | 'hero'
+        | 'bar'
+        | 'between'
+        | 'gallery'
+        | 'list'
+        | 'entry'
+        | 'body';
+    }
   >;
   Label: ComponentType<
     Children & {
@@ -25,17 +37,32 @@ export type Kit = {
     type?: 'decimal' | 'date' | 'text';
     hint?: string;
   }>;
+  Avatar: ComponentType<{ name: string; group?: boolean }>;
+  DateBadge: ComponentType<{ day: string; month: string }>;
+  Choice: ComponentType<{
+    label: string;
+    count: number;
+    percent: number;
+    checked: boolean;
+    disabled: boolean;
+    on: () => void;
+  }>;
   Button: ComponentType<{
+    tab?: boolean;
+    primary?: boolean;
     label: string;
     on: () => void;
     selected?: boolean;
     disabled?: boolean;
     danger?: boolean;
   }>;
-  Photo: ComponentType<{ url: string; label: string; on: () => void }>;
-  pick: (
-    camera: boolean,
-  ) => Promise<
+  Photo: ComponentType<{
+    full?: boolean;
+    url: string;
+    label: string;
+    on: () => void;
+  }>;
+  pick: (camera: boolean) => Promise<
     | {
         name: string;
         mime: string;

@@ -19,7 +19,23 @@ export function Events() {
     } = useCircle(),
     { Label, Box, Field, Button } = ui;
   const { run, pending, status } = useAction(ui);
-  const [items, fill] = useState<Item[]>([]),
+  const [items, fill] = useState<Item[]>(() => {
+      if (!demo) return [];
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      d.setHours(8, 30, 0, 0);
+      return [
+        {
+          eventId: 'demo',
+          title: 'Breakfast before the drive',
+          description: 'Meet at the main entrance.',
+          location: 'Coimbatore Junction',
+          startsAt: time(local(d.getTime())),
+          endsAt: time(local(d.getTime() + 3600000)),
+          status: 'SCHEDULED',
+        },
+      ];
+    }),
     [cursor, next] = useState(''),
     [editing, edit] = useState(''),
     [open, show] = useState(false);
@@ -99,8 +115,9 @@ export function Events() {
   }
   return (
     <>
-      <Box kind="row">
-        <Button label="New event" selected on={() => form()} />
+      <Box kind="between">
+        <Label kind="heading">Group calendar</Label>
+        {!open && <Button primary label="+ New event" on={() => form()} />}
         {!demo && <Button label="Refresh" on={() => run(() => load())} />}
       </Box>
       {status}
@@ -175,6 +192,7 @@ export function Events() {
           </Box>
           <Box kind="row">
             <Button
+              primary
               label="Save event"
               selected
               disabled={pending}
@@ -192,15 +210,41 @@ export function Events() {
       <Box kind="grid">
         {items.map((e) => {
           const eventId = e.eventId;
+          const start = new Date(Number(e.startsAt?.seconds) * 1000),
+            end = new Date(Number(e.endsAt?.seconds) * 1000);
+          const date = (d: Date) =>
+            d.toLocaleDateString(undefined, {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+            });
+          const clock = (d: Date) =>
+            d.toLocaleTimeString(undefined, {
+              hour: 'numeric',
+              minute: '2-digit',
+            });
           return (
             <Box kind="card" key={eventId}>
-              <Label kind="muted">
-                {new Date(Number(e.startsAt?.seconds) * 1000).toLocaleString()}{' '}
-                – {new Date(Number(e.endsAt?.seconds) * 1000).toLocaleString()}
-              </Label>
-              <Label kind="heading">{e.title}</Label>
-              <Label>{e.location}</Label>
-              <Label>{e.description}</Label>
+              <Box kind="entry">
+                <ui.DateBadge
+                  day={String(start.getDate())}
+                  month={start
+                    .toLocaleString(undefined, { month: 'short' })
+                    .toUpperCase()}
+                />
+                <Box kind="body">
+                  <Label kind="heading">{e.title}</Label>
+                  <Label kind="muted">
+                    {date(start)} · {clock(start)} –{' '}
+                    {start.toDateString() !== end.toDateString()
+                      ? date(end) + ' '
+                      : ''}
+                    {clock(end)}
+                  </Label>
+                </Box>
+              </Box>
+              {!!e.location && <Label>{e.location}</Label>}
+              {!!e.description && <Label kind="muted">{e.description}</Label>}
               {e.status === 'CANCELLED' ? (
                 <Label kind="error">Cancelled</Label>
               ) : (

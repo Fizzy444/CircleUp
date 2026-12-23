@@ -82,6 +82,7 @@ export function Photos() {
     setRetry(r.uploadId);
     return finish(r.uploadId);
   }
+  const [manage, toggle] = useState(false);
   const selected = rows.find((p) => p.assetId === focus);
   if (demo)
     return (
@@ -94,7 +95,14 @@ export function Photos() {
     <>
       {status}
       <Box kind="card">
-        <Label kind="heading">Albums</Label>
+        <Box kind="between">
+          <Label kind="heading">Group photos</Label>
+          <Button
+            label={manage ? 'Done' : 'Albums'}
+            selected={manage}
+            on={() => toggle(!manage)}
+          />
+        </Box>
         <Box kind="row">
           <Button
             label="All photos"
@@ -111,38 +119,43 @@ export function Photos() {
             />
           ))}
         </Box>
-        <Box kind="row">
-          <Field name="Shared album ID" value={code} set={type} />
-          <Button
-            label="Open album"
-            disabled={!code.trim()}
-            on={() => run(() => load(code.trim()))}
-          />
-        </Box>
-        {admin && (
-          <Box kind="row">
-            <Field name="New album name" value={albumName} set={name} />
-            <Button
-              label="Create album"
-              disabled={!albumName.trim()}
-              on={() =>
-                run(async () => {
-                  const data = { groupId, name: albumName.trim() };
-                  const r = await api.write('album', data, (o) =>
-                    api.media.createAlbum(data, o),
-                  );
-                  save({ ...albums, [r.albumId]: data.name });
-                  name('');
-                  await load(r.albumId);
-                  return 'Album ID · ' + r.albumId;
-                })
-              }
-            />
-          </Box>
+        {manage && (
+          <>
+            <Box kind="row">
+              <Field name="Shared album ID" value={code} set={type} />
+              <Button
+                label="Open album"
+                disabled={!code.trim()}
+                on={() => run(() => load(code.trim()))}
+              />
+            </Box>
+            {admin && (
+              <Box kind="row">
+                <Field name="New album name" value={albumName} set={name} />
+                <Button
+                  label="Create album"
+                  disabled={!albumName.trim()}
+                  on={() =>
+                    run(async () => {
+                      const data = { groupId, name: albumName.trim() };
+                      const r = await api.write('album', data, (o) =>
+                        api.media.createAlbum(data, o),
+                      );
+                      save({ ...albums, [r.albumId]: data.name });
+                      name('');
+                      await load(r.albumId);
+                      return 'Album ID · ' + r.albumId;
+                    })
+                  }
+                />
+              </Box>
+            )}
+            {!!id && <Label kind="muted">{id}</Label>}
+          </>
         )}
-        {!!id && <Label kind="muted">{id}</Label>}
         <Box kind="row">
           <Button
+            primary
             label="Choose photo"
             selected
             disabled={pending}
@@ -165,6 +178,7 @@ export function Photos() {
       {selected && (
         <Box kind="card">
           <Photo
+            full
             url={selected.url}
             label="Full photo · close"
             on={() => view('')}
@@ -207,7 +221,7 @@ export function Photos() {
           </Box>
         </Box>
       )}
-      <Box kind="grid">
+      <Box kind="gallery">
         {[...rows]
           .sort((a, b) => Number(b.isCover) - Number(a.isCover))
           .map((p) => (
