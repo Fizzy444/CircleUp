@@ -74,9 +74,11 @@ export function GroupsPanel({
   const selectedGroup = groups.find(g => g.groupId === selectedGroupId) ?? groups[0];
 
   const loadGroups = useCallback(
-    async (preferredId?: string) => {
-      setLoading(true);
-      setError('');
+    async (preferredId?: string, silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
       try {
         const res = await groupsClient.listMyGroups({ page: { limit: 50 } });
         setGroups(res.groups);
@@ -84,10 +86,11 @@ export function GroupsPanel({
         const selected =
           res.groups.find(group => group.groupId === (preferredId ?? selectedId.current)) ?? res.groups[0];
         onSelectGroup(selected?.groupId ?? '', selected?.name ?? '');
+        if (silent) setError('');
       } catch (reason) {
         setError(ConnectError.from(reason).rawMessage);
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     },
     [onSelectGroup, onGroupsChange],
@@ -109,12 +112,18 @@ export function GroupsPanel({
 
   useEffect(() => {
     void loadGroups();
+    const timer = setInterval(() => void loadGroups(undefined, true), 15_000);
+    return () => clearInterval(timer);
   }, [loadGroups]);
 
   useEffect(() => {
     setMembers([]);
     setGeneratedToken('');
-    void loadMembers(selectedGroup?.groupId ?? '');
+    const groupId = selectedGroup?.groupId ?? '';
+    void loadMembers(groupId);
+    if (!groupId) return;
+    const timer = setInterval(() => void loadMembers(groupId), 15_000);
+    return () => clearInterval(timer);
   }, [selectedGroup?.groupId, loadMembers]);
 
   async function handleCreateInviteLink() {
@@ -252,14 +261,6 @@ export function GroupsPanel({
             <div className={styles.rowBetween}>
               <h2 className={styles.cardTitle}>Your circles</h2>
               <div className={styles.row}>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={loading}
-                  onClick={() => void loadGroups()}
-                >
-                  Refresh
-                </button>
                 <button type="button" className={styles.secondaryBtn} onClick={() => onOpenDialog('join')}>
                   Join group
                 </button>

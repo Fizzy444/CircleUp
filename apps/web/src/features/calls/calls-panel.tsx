@@ -70,7 +70,6 @@ export function CallsPanel({
   const [activeCall, setActiveCall] = useState<CallSummary>();
   const [livekit, setLivekit] = useState<LiveKitConnection>();
   const [pending, setPending] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -79,7 +78,6 @@ export function CallsPanel({
       setCalls([]);
       return;
     }
-    setLoading(true);
     try {
       const res = await callsClient.listCalls({ groupId, page: { limit: 25 } });
       setCalls(res.calls);
@@ -114,8 +112,6 @@ export function CallsPanel({
       }
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setLoading(false);
     }
   }, [activeCall, groupId, groupName, onIncomingCall]);
 
@@ -227,20 +223,12 @@ export function CallsPanel({
       <div className={styles.container}>
         <div className={styles.headerRow}>
           <div>
-            <h1 className={styles.title}>Calls — {groupName || 'Select a group'}</h1>
+            <h1 className={styles.title}>Calls</h1>
             <p className={styles.subtitle}>
               Group audio and video rooms. Limit: {maxParticipantsLimit} participants,{' '}
               {formatDuration(maxDurationSecondsLimit)} max.
             </p>
           </div>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            onClick={() => void loadCalls()}
-            disabled={!groupId || loading}
-          >
-            Refresh
-          </button>
         </div>
 
         {!featureEnabled && (

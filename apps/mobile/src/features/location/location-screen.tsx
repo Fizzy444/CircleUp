@@ -294,7 +294,7 @@ export function LocationScreen({
       <View style={styles.headerRow}>
         <View>
           <Text accessibilityRole="header" style={styles.title}>Location</Text>
-          <Text style={styles.subtitle}>{groupName || 'Select a group in Groups tab'}</Text>
+          <Text style={styles.subtitle}>{groupId ? 'Timed sharing and expiring map pins.' : 'Select a group in Groups tab'}</Text>
         </View>
         <View style={styles.row}>
           <Pressable
@@ -304,9 +304,6 @@ export function LocationScreen({
             onPress={() => setFitAllSignal(v => v + 1)}
           >
             <Text style={styles.secondaryButtonText}>Fit all</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadState()}>
-            <Text style={styles.secondaryButtonText}>Refresh</Text>
           </Pressable>
         </View>
       </View>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { RulesPanel, PlacesPanel } from './settings-panels';
-import { identity, session } from './grpc';
+import { identity, renewSession, session } from './grpc';
 import { errorMessage } from './ui';
 import { Dashboard, AuditPanel } from './audit-panel';
 import { DirectoryPanel } from './directory-panel';
@@ -17,16 +17,6 @@ function Brand() {
   return <div className="brand"><svg width="30" height="30" viewBox="0 0 1024 1024" aria-hidden="true"><g transform="translate(512 512) scale(1.25) translate(-476 -512)"><path d="M 672.14 672.14 A 242 242 0 1 1 672.14 351.86" fill="none" stroke="currentColor" strokeWidth="64" strokeLinecap="round"/><path d="M 556.07 645.28 A 144 144 0 1 1 603.30 417.66" fill="none" stroke="currentColor" strokeWidth="34" strokeLinecap="round"/><circle cx="611" cy="611" r="26" fill="currentColor"/></g></svg><span>CircleUp <small>Admin</small></span></div>;
 }
 
-let renewal: Promise<boolean> | undefined;
-function restore(): Promise<boolean> {
-  if (!renewal) {
-    const refresh = async () => (await session.renew({})).signedIn;
-    const run = async () => navigator.locks ? await navigator.locks.request('circleup-session-renewal', refresh) : await refresh();
-    renewal = run().finally(() => { renewal = undefined; });
-  }
-  return renewal;
-}
-
 export function AdminPortal() {
   const [account, setAccount] = useState<Account>();
   const [page, setPage] = useState<Page>('Overview');
@@ -37,7 +27,7 @@ export function AdminPortal() {
 
   useEffect(() => {
     let active = true;
-    restore().then(signedIn => signedIn ? fetchAccount() : undefined).then(value => { if (active) setAccount(value); }).catch(reason => { if (active) setError(errorMessage(reason)); }).finally(() => { if (active) setPending(false); });
+    renewSession().then(signedIn => signedIn ? fetchAccount() : undefined).then(value => { if (active) setAccount(value); }).catch(reason => { if (active) setError(errorMessage(reason)); }).finally(() => { if (active) setPending(false); });
     return () => { active = false; };
   }, [fetchAccount]);
 

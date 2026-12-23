@@ -70,8 +70,8 @@ export function GuardianPanel() {
     });
   }, []);
 
-  const loadLinks = useCallback(async () => {
-    setLoading(true);
+  const loadLinks = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await guardianClient.listGuardianLinks({});
       setAsGuardian(res.asGuardian);
@@ -81,12 +81,14 @@ export function GuardianPanel() {
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [loadConsents]);
 
   useEffect(() => {
     void loadLinks();
+    const timer = setInterval(() => void loadLinks(true), 15_000);
+    return () => clearInterval(timer);
   }, [loadLinks]);
 
   async function handleRequest(event: FormEvent) {
@@ -179,9 +181,6 @@ export function GuardianPanel() {
             <h1 className={styles.title}>Guardian & Consent</h1>
             <p className={styles.subtitle}>Manage supervised account links and per-scope consent records.</p>
           </div>
-          <button type="button" className={styles.secondaryBtn} onClick={() => void loadLinks()} disabled={loading}>
-            Refresh
-          </button>
         </div>
 
         {error && <p className={styles.error} role="alert">{error}</p>}

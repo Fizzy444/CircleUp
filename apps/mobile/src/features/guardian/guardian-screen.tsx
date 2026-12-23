@@ -49,8 +49,8 @@ export function GuardianScreen({ accessToken }: { accessToken: string }) {
 
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
 
-  const loadLinks = useCallback(async () => {
-    setLoading(true);
+  const loadLinks = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
       const res = await guardianClient.listGuardianLinks({}, { headers });
@@ -79,12 +79,14 @@ export function GuardianScreen({ accessToken }: { accessToken: string }) {
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [accessToken]);
 
   useEffect(() => {
     void loadLinks();
+    const timer = setInterval(() => void loadLinks(true), 15_000);
+    return () => clearInterval(timer);
   }, [loadLinks]);
 
   async function handleRequest() {
@@ -183,9 +185,6 @@ export function GuardianScreen({ accessToken }: { accessToken: string }) {
           <Text accessibilityRole="header" style={styles.title}>Guardian & Consent</Text>
           <Text style={styles.subtitle}>Supervised account links and permissions.</Text>
         </View>
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadLinks()}>
-          <Text style={styles.secondaryButtonText}>Refresh</Text>
-        </Pressable>
       </View>
 
       {error ? <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text></View> : null}

@@ -47,8 +47,8 @@ export function NotificationsPanel({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadInbox = useCallback(async () => {
-    setLoading(true);
+  const loadInbox = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await notificationsClient.listNotifications({ page: { limit: 40 } });
       setItems(res.items);
@@ -58,12 +58,14 @@ export function NotificationsPanel({
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [onUnreadCountChange]);
 
   useEffect(() => {
     void loadInbox();
+    const timer = setInterval(() => void loadInbox(true), 15_000);
+    return () => clearInterval(timer);
   }, [loadInbox]);
 
   async function handleMarkRead(notificationId: string) {
@@ -134,14 +136,6 @@ export function NotificationsPanel({
               onClick={() => void handleMarkAllRead()}
             >
               Mark all read
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              disabled={loading}
-              onClick={() => void loadInbox()}
-            >
-              Refresh
             </button>
           </div>
         </div>

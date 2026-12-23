@@ -11,11 +11,11 @@ function AuditTable({ entries }: { entries: AuditLogEntry[] }) {
 
 export function Dashboard() {
   const load = useCallback((signal: AbortSignal) => audit.getDashboardSummary({}, { signal }), []);
-  const { data, error, reload } = useRemote(load);
+  const { data, error, reload } = useRemote(load, { pollIntervalMs: 15_000 });
   if (!data) return <RemoteState error={error} retry={reload} />;
   const metrics = [ ['Total users', data.totalUsers], ['Active users', data.activeUsers], ['Pending users', data.pendingUsers], ['Suspended users', data.suspendedUsers], ['Groups', data.totalGroups], ['Active sessions', data.activeSessions], ['Open reports', data.openReports], ['Reports in review', data.reviewingReports] ] as const;
   return <>
-    <div className="summary-heading"><h2>Platform summary</h2><button className="secondary" onClick={reload}>Refresh</button></div>
+    <div className="summary-heading"><h2>Platform summary</h2></div>
     <div className="metric-grid">{metrics.map(([label, value]) => <div className="metric" key={label}><span>{label}</span><strong>{value.toLocaleString()}</strong></div>)}</div>
     <p className="muted timestamp">Updated {formatDate(data.generatedAt)}</p>
     <section className="section"><h2>Recent activity</h2><AuditTable entries={data.recentAuditLogs} /></section>

@@ -42,10 +42,12 @@ export function Expenses() {
   >([]);
   const name = (id: string) =>
     members.find((m) => m.userId === id)?.displayName || id;
-  async function refresh() {
+  async function refresh(silent = false) {
     if (demo) return;
-    setLoaded(false);
-    setDebts([]);
+    if (!silent) {
+      setLoaded(false);
+      setDebts([]);
+    }
     const data = await api.expenses.getBalances(
       { groupId, currency: 'INR' },
       api.read,
@@ -58,7 +60,12 @@ export function Expenses() {
   }
   useEffect(() => {
     void run(refresh);
-  }, []);
+    if (demo) return;
+    const timer = setInterval(() => {
+      void refresh(true).catch(() => {});
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [demo, groupId, api]);
   let preview: bigint[] = [];
   try {
     preview = allocate(ids, values, mode, minor(amount)).preview;
@@ -299,9 +306,6 @@ export function Expenses() {
           <Box kind="list">
             <Box kind="between">
               <Label kind="heading">Member balances</Label>
-              {!demo && (
-                <Button label="Refresh balances" on={() => run(refresh)} />
-              )}
             </Box>
             {members.map((m) => {
               const n = net[m.userId] ?? 0n;

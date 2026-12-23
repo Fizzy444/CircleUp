@@ -5,18 +5,31 @@ import { ConnectError } from '@connectrpc/connect';
 
 export const errorMessage = (reason: unknown) => ConnectError.from(reason).rawMessage;
 
-export function useRemote<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useRemote<T>(load: (signal: AbortSignal) => Promise<T>, options?: { pollIntervalMs?: number }) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const pollIntervalMs = options?.pollIntervalMs;
   useEffect(() => {
     const controller = new AbortController();
     setData(undefined); setError('');
     load(controller.signal).then(value => {
       if (!controller.signal.aborted) setData(value);
     }).catch(reason => { if (!controller.signal.aborted) setError(errorMessage(reason)); });
-    return () => controller.abort();
-  }, [load, attempt]);
+    let inFlight = false;
+    const timer = pollIntervalMs
+      ? setInterval(() => {
+          if (inFlight) return;
+          inFlight = true;
+          load(controller.signal).then(value => {
+            if (!controller.signal.aborted) { setData(value); setError(''); }
+          }).catch(reason => {
+            if (!controller.signal.aborted) setError(errorMessage(reason));
+          }).finally(() => { inFlight = false; });
+        }, pollIntervalMs)
+      : undefined;
+    return () => { if (timer) clearInterval(timer); controller.abort(); };
+  }, [load, attempt, pollIntervalMs]);
   return { data, error, reload: () => setAttempt(value => value + 1) };
 }
 
