@@ -17,6 +17,9 @@ service GroupsService {
   rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse);
   rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse);
   rpc InviteMemberByContact(InviteMemberByContactRequest) returns (InviteMemberByContactResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
+  rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
 }
 
 enum GroupStatus {
@@ -116,6 +119,33 @@ message InviteMemberByContactResponse {
   string masked_destination = 3;
   google.protobuf.Timestamp expires_at = 4;
   bool delivery_queued = 5;
+}
+
+message RemoveMemberRequest {
+  string group_id = 1;
+  string user_id = 2;
+}
+message RemoveMemberResponse {
+  string group_id = 1;
+  string removed_user_id = 2;
+}
+
+message TransferOwnershipRequest {
+  string group_id = 1;
+  string new_owner_id = 2;
+}
+message TransferOwnershipResponse {
+  string group_id = 1;
+  string previous_owner_id = 2;
+  string new_owner_id = 3;
+}
+
+message LeaveGroupRequest {
+  string group_id = 1;
+}
+message LeaveGroupResponse {
+  string group_id = 1;
+  bool left = 2;
 }
 
 message GetGroupRequest { string group_id = 1; }
