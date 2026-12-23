@@ -107,7 +107,7 @@ export function RulesPanel() {
       const request = {
         ...base,
         key,
-        expectedVersion: versions[0]?.version ?? 0,
+        expectedVersion: versions[0]?.version,
       };
       if (target)
         await rules.rollbackRule(
