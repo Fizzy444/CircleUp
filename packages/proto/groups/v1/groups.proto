@@ -1,16 +1,95 @@
 syntax = "proto3";
 package groups.v1;
+import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
 
 service GroupsService {
   rpc GetMembership(GetMembershipRequest) returns (GetMembershipResponse);
   rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
   rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
+  rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
+  rpc ListMyGroups(ListMyGroupsRequest) returns (ListMyGroupsResponse);
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  rpc UpdateMemberRole(UpdateMemberRoleRequest) returns (UpdateMemberRoleResponse);
+  rpc UpdateGroupState(UpdateGroupStateRequest) returns (UpdateGroupStateResponse);
+}
+
+enum GroupStatus {
+  GROUP_STATUS_UNSPECIFIED = 0;
+  GROUP_STATUS_ACTIVE = 1;
+  GROUP_STATUS_ARCHIVED = 2;
+  GROUP_STATUS_DELETED = 3;
+}
+
+enum GroupRole {
+  GROUP_ROLE_UNSPECIFIED = 0;
+  GROUP_ROLE_OWNER = 1;
+  GROUP_ROLE_ADMIN = 2;
+  GROUP_ROLE_MEMBER = 3;
+}
+
+message GroupSummary {
+  string group_id = 1;
+  string name = 2;
+  string owner_id = 3;
+  GroupStatus status = 4;
+  uint32 member_count = 5;
+  GroupRole my_role = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message GroupMember {
+  string membership_id = 1;
+  string user_id = 2;
+  string display_name = 3;
+  GroupRole role = 4;
+  google.protobuf.Timestamp joined_at = 5;
 }
 
 message GetMembershipRequest { string group_id = 1; string user_id = 2; }
 message GetMembershipResponse { string membership_id = 1; string group_role = 2; }
 message CreateGroupRequest { string name = 1; }
-message CreateGroupResponse { string group_id = 1; }
+message CreateGroupResponse { string group_id = 1; GroupStatus status = 2; }
 message InviteMemberRequest { string group_id = 1; uint32 usage_limit = 2; google.protobuf.Timestamp expires_at = 3; }
 message InviteMemberResponse { string invitation_id = 1; }
+
+message GetGroupRequest { string group_id = 1; }
+message GetGroupResponse { GroupSummary group = 1; }
+
+message ListMyGroupsRequest {
+  optional GroupStatus status = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListMyGroupsResponse {
+  repeated GroupSummary groups = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message ListMembersRequest {
+  string group_id = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListMembersResponse {
+  repeated GroupMember members = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message UpdateMemberRoleRequest {
+  string group_id = 1;
+  string user_id = 2;
+  GroupRole role = 3;
+}
+message UpdateMemberRoleResponse {
+  string membership_id = 1;
+  GroupRole role = 2;
+}
+
+message UpdateGroupStateRequest {
+  string group_id = 1;
+  GroupStatus status = 2;
+}
+message UpdateGroupStateResponse {
+  string group_id = 1;
+  GroupStatus status = 2;
+}

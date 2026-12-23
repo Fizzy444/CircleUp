@@ -102,14 +102,22 @@ model VerificationToken {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
 
+enum GroupStatus {
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
 model Group {
   id String @id @default(uuid()) @db.Uuid
   name String
   ownerId String @db.Uuid
+  status GroupStatus @default(ACTIVE)
   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   memberships GroupMembership[]
   invitations GroupInvitation[]
   @@index([ownerId])
+  @@index([status])
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
