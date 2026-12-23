@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { restoreSession, saveSession, revokeSession } from './session';
 import { loginClient, verificationClient } from './grpc';
-import { AccountDetails } from '../users/account-details';
+import { WorkspaceHub } from '../workspace-hub';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -55,8 +55,8 @@ export function LoginScreen() {
   }
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.panel}>
-      <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>{signedIn ? 'My account' : 'Sign in to CircleUp'}</Text>
-      {accessToken ? <><AccountDetails accessToken={accessToken} />{!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}<Pressable accessibilityRole="button" disabled={pending} onPress={signOut} style={[styles.button, { marginTop: 24 }]}><Text style={styles.buttonText}>{pending ? 'Please wait…' : 'Sign out'}</Text></Pressable></> : <>
+      <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>{signedIn ? 'CircleUp Hub' : 'Sign in to CircleUp'}</Text>
+      {accessToken ? <><WorkspaceHub accessToken={accessToken} pending={pending} onSignOut={() => void signOut()} />{!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}</> : <>
         <Text style={styles.label}>Email address</Text><TextInput accessibilityLabel="Email address" style={styles.input} autoComplete="email" keyboardType="email-address" autoCapitalize="none" maxLength={254} value={email} onChangeText={setEmail} />
         <Text style={styles.label}>Password</Text><TextInput accessibilityLabel="Password" style={styles.input} autoComplete="current-password" secureTextEntry maxLength={256} value={password} onChangeText={setPassword} />
         {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
