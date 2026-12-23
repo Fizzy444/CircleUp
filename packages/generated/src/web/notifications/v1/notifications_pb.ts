@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file notifications/v1/notifications.proto.
  */
 export const file_notifications_v1_notifications: GenFile = /*@__PURE__*/
-  fileDesc("CiRub3RpZmljYXRpb25zL3YxL25vdGlmaWNhdGlvbnMucHJvdG8SEG5vdGlmaWNhdGlvbnMudjEiigEKGkVucXVldWVOb3RpZmljYXRpb25SZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSFAoMdGVtcGxhdGVfa2V5GAIgASgJEhkKEWRlZHVwbGljYXRpb25fa2V5GAMgASgJEioKB2NoYW5uZWwYBCABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwiNgobRW5xdWV1ZU5vdGlmaWNhdGlvblJlc3BvbnNlEhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSJAChhMaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QSJAoEcGFnZRgBIAEoCzIWLmNvbW1vbi52MS5QYWdlUmVxdWVzdCJYChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEhgKEG5vdGlmaWNhdGlvbl9pZHMYASADKAkSIQoEcGFnZRgCIAEoCzITLmNvbW1vbi52MS5QYWdlSW5mbyKoAgoWTm90aWZpY2F0aW9uUHJlZmVyZW5jZRIKCgJpZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJEioKB2NoYW5uZWwYAyABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwSEAoIY2F0ZWdvcnkYBCABKAkSDwoHZW5hYmxlZBgFIAEoCBIXCg9ndWFyZGlhbl9sb2NrZWQYBiABKAgSGQoMbG9ja2VkX2J5X2lkGAcgASgJSACIAQESLQoJbG9ja2VkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIPCg1fbG9ja2VkX2J5X2lkIjkKFUdldFByZWZlcmVuY2VzUmVxdWVzdBIUCgd1c2VyX2lkGAEgASgJSACIAQFCCgoIX3VzZXJfaWQiVwoWR2V0UHJlZmVyZW5jZXNSZXNwb25zZRI9CgtwcmVmZXJlbmNlcxgBIAMoCzIoLm5vdGlmaWNhdGlvbnMudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSJoChdVcGRhdGVQcmVmZXJlbmNlUmVxdWVzdBIqCgdjaGFubmVsGAEgASgOMhkubm90aWZpY2F0aW9ucy52MS5DaGFubmVsEhAKCGNhdGVnb3J5GAIgASgJEg8KB2VuYWJsZWQYAyABKAgiWAoYVXBkYXRlUHJlZmVyZW5jZVJlc3BvbnNlEjwKCnByZWZlcmVuY2UYASABKAsyKC5ub3RpZmljYXRpb25zLnYxLk5vdGlmaWNhdGlvblByZWZlcmVuY2UimQEKFlNldEd1YXJkaWFuTG9ja1JlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIqCgdjaGFubmVsGAIgASgOMhkubm90aWZpY2F0aW9ucy52MS5DaGFubmVsEhAKCGNhdGVnb3J5GAMgASgJEg4KBmxvY2tlZBgEIAEoCBIUCgdlbmFibGVkGAUgASgISACIAQFCCgoIX2VuYWJsZWQiVwoXU2V0R3VhcmRpYW5Mb2NrUmVzcG9uc2USPAoKcHJlZmVyZW5jZRgBIAEoCzIoLm5vdGlmaWNhdGlvbnMudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSJnChZDaGVja1ByZWZlcmVuY2VSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSKgoHY2hhbm5lbBgCIAEoDjIZLm5vdGlmaWNhdGlvbnMudjEuQ2hhbm5lbBIQCghjYXRlZ29yeRgDIAEoCSJUChdDaGVja1ByZWZlcmVuY2VSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIEg8KB2VuYWJsZWQYAiABKAgSFwoPZ3VhcmRpYW5fbG9ja2VkGAMgASgIKlgKB0NoYW5uZWwSFwoTQ0hBTk5FTF9VTlNQRUNJRklFRBAAEhAKDENIQU5ORUxfUFVTSBABEhEKDUNIQU5ORUxfRU1BSUwQAhIPCgtDSEFOTkVMX1NNUxADMpgFChROb3RpZmljYXRpb25zU2VydmljZRJyChNFbnF1ZXVlTm90aWZpY2F0aW9uEiwubm90aWZpY2F0aW9ucy52MS5FbnF1ZXVlTm90aWZpY2F0aW9uUmVxdWVzdBotLm5vdGlmaWNhdGlvbnMudjEuRW5xdWV1ZU5vdGlmaWNhdGlvblJlc3BvbnNlEmwKEUxpc3ROb3RpZmljYXRpb25zEioubm90aWZpY2F0aW9ucy52MS5MaXN0Tm90aWZpY2F0aW9uc1JlcXVlc3QaKy5ub3RpZmljYXRpb25zLnYxLkxpc3ROb3RpZmljYXRpb25zUmVzcG9uc2USYwoOR2V0UHJlZmVyZW5jZXMSJy5ub3RpZmljYXRpb25zLnYxLkdldFByZWZlcmVuY2VzUmVxdWVzdBooLm5vdGlmaWNhdGlvbnMudjEuR2V0UHJlZmVyZW5jZXNSZXNwb25zZRJpChBVcGRhdGVQcmVmZXJlbmNlEikubm90aWZpY2F0aW9ucy52MS5VcGRhdGVQcmVmZXJlbmNlUmVxdWVzdBoqLm5vdGlmaWNhdGlvbnMudjEuVXBkYXRlUHJlZmVyZW5jZVJlc3BvbnNlEmYKD1NldEd1YXJkaWFuTG9jaxIoLm5vdGlmaWNhdGlvbnMudjEuU2V0R3VhcmRpYW5Mb2NrUmVxdWVzdBopLm5vdGlmaWNhdGlvbnMudjEuU2V0R3VhcmRpYW5Mb2NrUmVzcG9uc2USZgoPQ2hlY2tQcmVmZXJlbmNlEigubm90aWZpY2F0aW9ucy52MS5DaGVja1ByZWZlcmVuY2VSZXF1ZXN0Gikubm90aWZpY2F0aW9ucy52MS5DaGVja1ByZWZlcmVuY2VSZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
+  fileDesc("CiRub3RpZmljYXRpb25zL3YxL25vdGlmaWNhdGlvbnMucHJvdG8SEG5vdGlmaWNhdGlvbnMudjEiigEKGkVucXVldWVOb3RpZmljYXRpb25SZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSFAoMdGVtcGxhdGVfa2V5GAIgASgJEhkKEWRlZHVwbGljYXRpb25fa2V5GAMgASgJEioKB2NoYW5uZWwYBCABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwiNgobRW5xdWV1ZU5vdGlmaWNhdGlvblJlc3BvbnNlEhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSKQAgoQTm90aWZpY2F0aW9uSXRlbRIKCgJpZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJEhQKDHRlbXBsYXRlX2tleRgDIAEoCRINCgV0aXRsZRgEIAEoCRIMCgRib2R5GAUgASgJEhAKCGNhdGVnb3J5GAYgASgJEhQKDHBheWxvYWRfanNvbhgHIAEoCRIZChFkZWR1cGxpY2F0aW9uX2tleRgIIAEoCRIMCgRyZWFkGAkgASgIEisKB3JlYWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYCyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIkAKGExpc3ROb3RpZmljYXRpb25zUmVxdWVzdBIkCgRwYWdlGAEgASgLMhYuY29tbW9uLnYxLlBhZ2VSZXF1ZXN0IqEBChlMaXN0Tm90aWZpY2F0aW9uc1Jlc3BvbnNlEhgKEG5vdGlmaWNhdGlvbl9pZHMYASADKAkSIQoEcGFnZRgCIAEoCzITLmNvbW1vbi52MS5QYWdlSW5mbxIxCgVpdGVtcxgDIAMoCzIiLm5vdGlmaWNhdGlvbnMudjEuTm90aWZpY2F0aW9uSXRlbRIUCgx1bnJlYWRfY291bnQYBCABKA0iNgobTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0EhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCSJkChxNYXJrTm90aWZpY2F0aW9uUmVhZFJlc3BvbnNlEhcKD25vdGlmaWNhdGlvbl9pZBgBIAEoCRIrCgdyZWFkX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIhCh9NYXJrQWxsTm90aWZpY2F0aW9uc1JlYWRSZXF1ZXN0IjkKIE1hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlEhUKDXVwZGF0ZWRfY291bnQYASABKA0iFwoVR2V0VW5yZWFkQ291bnRSZXF1ZXN0Ii4KFkdldFVucmVhZENvdW50UmVzcG9uc2USFAoMdW5yZWFkX2NvdW50GAEgASgNIqgCChZOb3RpZmljYXRpb25QcmVmZXJlbmNlEgoKAmlkGAEgASgJEg8KB3VzZXJfaWQYAiABKAkSKgoHY2hhbm5lbBgDIAEoDjIZLm5vdGlmaWNhdGlvbnMudjEuQ2hhbm5lbBIQCghjYXRlZ29yeRgEIAEoCRIPCgdlbmFibGVkGAUgASgIEhcKD2d1YXJkaWFuX2xvY2tlZBgGIAEoCBIZCgxsb2NrZWRfYnlfaWQYByABKAlIAIgBARItCglsb2NrZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQg8KDV9sb2NrZWRfYnlfaWQiOQoVR2V0UHJlZmVyZW5jZXNSZXF1ZXN0EhQKB3VzZXJfaWQYASABKAlIAIgBAUIKCghfdXNlcl9pZCJXChZHZXRQcmVmZXJlbmNlc1Jlc3BvbnNlEj0KC3ByZWZlcmVuY2VzGAEgAygLMigubm90aWZpY2F0aW9ucy52MS5Ob3RpZmljYXRpb25QcmVmZXJlbmNlImgKF1VwZGF0ZVByZWZlcmVuY2VSZXF1ZXN0EioKB2NoYW5uZWwYASABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwSEAoIY2F0ZWdvcnkYAiABKAkSDwoHZW5hYmxlZBgDIAEoCCJYChhVcGRhdGVQcmVmZXJlbmNlUmVzcG9uc2USPAoKcHJlZmVyZW5jZRgBIAEoCzIoLm5vdGlmaWNhdGlvbnMudjEuTm90aWZpY2F0aW9uUHJlZmVyZW5jZSKZAQoWU2V0R3VhcmRpYW5Mb2NrUmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEioKB2NoYW5uZWwYAiABKA4yGS5ub3RpZmljYXRpb25zLnYxLkNoYW5uZWwSEAoIY2F0ZWdvcnkYAyABKAkSDgoGbG9ja2VkGAQgASgIEhQKB2VuYWJsZWQYBSABKAhIAIgBAUIKCghfZW5hYmxlZCJXChdTZXRHdWFyZGlhbkxvY2tSZXNwb25zZRI8CgpwcmVmZXJlbmNlGAEgASgLMigubm90aWZpY2F0aW9ucy52MS5Ob3RpZmljYXRpb25QcmVmZXJlbmNlImcKFkNoZWNrUHJlZmVyZW5jZVJlcXVlc3QSDwoHdXNlcl9pZBgBIAEoCRIqCgdjaGFubmVsGAIgASgOMhkubm90aWZpY2F0aW9ucy52MS5DaGFubmVsEhAKCGNhdGVnb3J5GAMgASgJIlQKF0NoZWNrUHJlZmVyZW5jZVJlc3BvbnNlEg8KB2FsbG93ZWQYASABKAgSDwoHZW5hYmxlZBgCIAEoCBIXCg9ndWFyZGlhbl9sb2NrZWQYAyABKAgqWAoHQ2hhbm5lbBIXChNDSEFOTkVMX1VOU1BFQ0lGSUVEEAASEAoMQ0hBTk5FTF9QVVNIEAESEQoNQ0hBTk5FTF9FTUFJTBACEg8KC0NIQU5ORUxfU01TEAMy+AcKFE5vdGlmaWNhdGlvbnNTZXJ2aWNlEnIKE0VucXVldWVOb3RpZmljYXRpb24SLC5ub3RpZmljYXRpb25zLnYxLkVucXVldWVOb3RpZmljYXRpb25SZXF1ZXN0Gi0ubm90aWZpY2F0aW9ucy52MS5FbnF1ZXVlTm90aWZpY2F0aW9uUmVzcG9uc2USbAoRTGlzdE5vdGlmaWNhdGlvbnMSKi5ub3RpZmljYXRpb25zLnYxLkxpc3ROb3RpZmljYXRpb25zUmVxdWVzdBorLm5vdGlmaWNhdGlvbnMudjEuTGlzdE5vdGlmaWNhdGlvbnNSZXNwb25zZRJ1ChRNYXJrTm90aWZpY2F0aW9uUmVhZBItLm5vdGlmaWNhdGlvbnMudjEuTWFya05vdGlmaWNhdGlvblJlYWRSZXF1ZXN0Gi4ubm90aWZpY2F0aW9ucy52MS5NYXJrTm90aWZpY2F0aW9uUmVhZFJlc3BvbnNlEoEBChhNYXJrQWxsTm90aWZpY2F0aW9uc1JlYWQSMS5ub3RpZmljYXRpb25zLnYxLk1hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlcXVlc3QaMi5ub3RpZmljYXRpb25zLnYxLk1hcmtBbGxOb3RpZmljYXRpb25zUmVhZFJlc3BvbnNlEmMKDkdldFVucmVhZENvdW50Eicubm90aWZpY2F0aW9ucy52MS5HZXRVbnJlYWRDb3VudFJlcXVlc3QaKC5ub3RpZmljYXRpb25zLnYxLkdldFVucmVhZENvdW50UmVzcG9uc2USYwoOR2V0UHJlZmVyZW5jZXMSJy5ub3RpZmljYXRpb25zLnYxLkdldFByZWZlcmVuY2VzUmVxdWVzdBooLm5vdGlmaWNhdGlvbnMudjEuR2V0UHJlZmVyZW5jZXNSZXNwb25zZRJpChBVcGRhdGVQcmVmZXJlbmNlEikubm90aWZpY2F0aW9ucy52MS5VcGRhdGVQcmVmZXJlbmNlUmVxdWVzdBoqLm5vdGlmaWNhdGlvbnMudjEuVXBkYXRlUHJlZmVyZW5jZVJlc3BvbnNlEmYKD1NldEd1YXJkaWFuTG9jaxIoLm5vdGlmaWNhdGlvbnMudjEuU2V0R3VhcmRpYW5Mb2NrUmVxdWVzdBopLm5vdGlmaWNhdGlvbnMudjEuU2V0R3VhcmRpYW5Mb2NrUmVzcG9uc2USZgoPQ2hlY2tQcmVmZXJlbmNlEigubm90aWZpY2F0aW9ucy52MS5DaGVja1ByZWZlcmVuY2VSZXF1ZXN0Gikubm90aWZpY2F0aW9ucy52MS5DaGVja1ByZWZlcmVuY2VSZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message notifications.v1.EnqueueNotificationRequest
@@ -66,6 +66,73 @@ export const EnqueueNotificationResponseSchema: GenMessage<EnqueueNotificationRe
   messageDesc(file_notifications_v1_notifications, 1);
 
 /**
+ * @generated from message notifications.v1.NotificationItem
+ */
+export type NotificationItem = Message<"notifications.v1.NotificationItem"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string template_key = 3;
+   */
+  templateKey: string;
+
+  /**
+   * @generated from field: string title = 4;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string body = 5;
+   */
+  body: string;
+
+  /**
+   * @generated from field: string category = 6;
+   */
+  category: string;
+
+  /**
+   * @generated from field: string payload_json = 7;
+   */
+  payloadJson: string;
+
+  /**
+   * @generated from field: string deduplication_key = 8;
+   */
+  deduplicationKey: string;
+
+  /**
+   * @generated from field: bool read = 9;
+   */
+  read: boolean;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp read_at = 10;
+   */
+  readAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 11;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.NotificationItem.
+ * Use `create(NotificationItemSchema)` to create a new message.
+ */
+export const NotificationItemSchema: GenMessage<NotificationItem> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 2);
+
+/**
  * @generated from message notifications.v1.ListNotificationsRequest
  */
 export type ListNotificationsRequest = Message<"notifications.v1.ListNotificationsRequest"> & {
@@ -80,7 +147,7 @@ export type ListNotificationsRequest = Message<"notifications.v1.ListNotificatio
  * Use `create(ListNotificationsRequestSchema)` to create a new message.
  */
 export const ListNotificationsRequestSchema: GenMessage<ListNotificationsRequest> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 2);
+  messageDesc(file_notifications_v1_notifications, 3);
 
 /**
  * @generated from message notifications.v1.ListNotificationsResponse
@@ -95,6 +162,16 @@ export type ListNotificationsResponse = Message<"notifications.v1.ListNotificati
    * @generated from field: common.v1.PageInfo page = 2;
    */
   page?: PageInfo | undefined;
+
+  /**
+   * @generated from field: repeated notifications.v1.NotificationItem items = 3;
+   */
+  items: NotificationItem[];
+
+  /**
+   * @generated from field: uint32 unread_count = 4;
+   */
+  unreadCount: number;
 };
 
 /**
@@ -102,7 +179,106 @@ export type ListNotificationsResponse = Message<"notifications.v1.ListNotificati
  * Use `create(ListNotificationsResponseSchema)` to create a new message.
  */
 export const ListNotificationsResponseSchema: GenMessage<ListNotificationsResponse> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 3);
+  messageDesc(file_notifications_v1_notifications, 4);
+
+/**
+ * @generated from message notifications.v1.MarkNotificationReadRequest
+ */
+export type MarkNotificationReadRequest = Message<"notifications.v1.MarkNotificationReadRequest"> & {
+  /**
+   * @generated from field: string notification_id = 1;
+   */
+  notificationId: string;
+};
+
+/**
+ * Describes the message notifications.v1.MarkNotificationReadRequest.
+ * Use `create(MarkNotificationReadRequestSchema)` to create a new message.
+ */
+export const MarkNotificationReadRequestSchema: GenMessage<MarkNotificationReadRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 5);
+
+/**
+ * @generated from message notifications.v1.MarkNotificationReadResponse
+ */
+export type MarkNotificationReadResponse = Message<"notifications.v1.MarkNotificationReadResponse"> & {
+  /**
+   * @generated from field: string notification_id = 1;
+   */
+  notificationId: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp read_at = 2;
+   */
+  readAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message notifications.v1.MarkNotificationReadResponse.
+ * Use `create(MarkNotificationReadResponseSchema)` to create a new message.
+ */
+export const MarkNotificationReadResponseSchema: GenMessage<MarkNotificationReadResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 6);
+
+/**
+ * @generated from message notifications.v1.MarkAllNotificationsReadRequest
+ */
+export type MarkAllNotificationsReadRequest = Message<"notifications.v1.MarkAllNotificationsReadRequest"> & {
+};
+
+/**
+ * Describes the message notifications.v1.MarkAllNotificationsReadRequest.
+ * Use `create(MarkAllNotificationsReadRequestSchema)` to create a new message.
+ */
+export const MarkAllNotificationsReadRequestSchema: GenMessage<MarkAllNotificationsReadRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 7);
+
+/**
+ * @generated from message notifications.v1.MarkAllNotificationsReadResponse
+ */
+export type MarkAllNotificationsReadResponse = Message<"notifications.v1.MarkAllNotificationsReadResponse"> & {
+  /**
+   * @generated from field: uint32 updated_count = 1;
+   */
+  updatedCount: number;
+};
+
+/**
+ * Describes the message notifications.v1.MarkAllNotificationsReadResponse.
+ * Use `create(MarkAllNotificationsReadResponseSchema)` to create a new message.
+ */
+export const MarkAllNotificationsReadResponseSchema: GenMessage<MarkAllNotificationsReadResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 8);
+
+/**
+ * @generated from message notifications.v1.GetUnreadCountRequest
+ */
+export type GetUnreadCountRequest = Message<"notifications.v1.GetUnreadCountRequest"> & {
+};
+
+/**
+ * Describes the message notifications.v1.GetUnreadCountRequest.
+ * Use `create(GetUnreadCountRequestSchema)` to create a new message.
+ */
+export const GetUnreadCountRequestSchema: GenMessage<GetUnreadCountRequest> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 9);
+
+/**
+ * @generated from message notifications.v1.GetUnreadCountResponse
+ */
+export type GetUnreadCountResponse = Message<"notifications.v1.GetUnreadCountResponse"> & {
+  /**
+   * @generated from field: uint32 unread_count = 1;
+   */
+  unreadCount: number;
+};
+
+/**
+ * Describes the message notifications.v1.GetUnreadCountResponse.
+ * Use `create(GetUnreadCountResponseSchema)` to create a new message.
+ */
+export const GetUnreadCountResponseSchema: GenMessage<GetUnreadCountResponse> = /*@__PURE__*/
+  messageDesc(file_notifications_v1_notifications, 10);
 
 /**
  * @generated from message notifications.v1.NotificationPreference
@@ -159,7 +335,7 @@ export type NotificationPreference = Message<"notifications.v1.NotificationPrefe
  * Use `create(NotificationPreferenceSchema)` to create a new message.
  */
 export const NotificationPreferenceSchema: GenMessage<NotificationPreference> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 4);
+  messageDesc(file_notifications_v1_notifications, 11);
 
 /**
  * @generated from message notifications.v1.GetPreferencesRequest
@@ -176,7 +352,7 @@ export type GetPreferencesRequest = Message<"notifications.v1.GetPreferencesRequ
  * Use `create(GetPreferencesRequestSchema)` to create a new message.
  */
 export const GetPreferencesRequestSchema: GenMessage<GetPreferencesRequest> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 5);
+  messageDesc(file_notifications_v1_notifications, 12);
 
 /**
  * @generated from message notifications.v1.GetPreferencesResponse
@@ -193,7 +369,7 @@ export type GetPreferencesResponse = Message<"notifications.v1.GetPreferencesRes
  * Use `create(GetPreferencesResponseSchema)` to create a new message.
  */
 export const GetPreferencesResponseSchema: GenMessage<GetPreferencesResponse> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 6);
+  messageDesc(file_notifications_v1_notifications, 13);
 
 /**
  * @generated from message notifications.v1.UpdatePreferenceRequest
@@ -220,7 +396,7 @@ export type UpdatePreferenceRequest = Message<"notifications.v1.UpdatePreference
  * Use `create(UpdatePreferenceRequestSchema)` to create a new message.
  */
 export const UpdatePreferenceRequestSchema: GenMessage<UpdatePreferenceRequest> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 7);
+  messageDesc(file_notifications_v1_notifications, 14);
 
 /**
  * @generated from message notifications.v1.UpdatePreferenceResponse
@@ -237,7 +413,7 @@ export type UpdatePreferenceResponse = Message<"notifications.v1.UpdatePreferenc
  * Use `create(UpdatePreferenceResponseSchema)` to create a new message.
  */
 export const UpdatePreferenceResponseSchema: GenMessage<UpdatePreferenceResponse> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 8);
+  messageDesc(file_notifications_v1_notifications, 15);
 
 /**
  * @generated from message notifications.v1.SetGuardianLockRequest
@@ -274,7 +450,7 @@ export type SetGuardianLockRequest = Message<"notifications.v1.SetGuardianLockRe
  * Use `create(SetGuardianLockRequestSchema)` to create a new message.
  */
 export const SetGuardianLockRequestSchema: GenMessage<SetGuardianLockRequest> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 9);
+  messageDesc(file_notifications_v1_notifications, 16);
 
 /**
  * @generated from message notifications.v1.SetGuardianLockResponse
@@ -291,7 +467,7 @@ export type SetGuardianLockResponse = Message<"notifications.v1.SetGuardianLockR
  * Use `create(SetGuardianLockResponseSchema)` to create a new message.
  */
 export const SetGuardianLockResponseSchema: GenMessage<SetGuardianLockResponse> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 10);
+  messageDesc(file_notifications_v1_notifications, 17);
 
 /**
  * @generated from message notifications.v1.CheckPreferenceRequest
@@ -318,7 +494,7 @@ export type CheckPreferenceRequest = Message<"notifications.v1.CheckPreferenceRe
  * Use `create(CheckPreferenceRequestSchema)` to create a new message.
  */
 export const CheckPreferenceRequestSchema: GenMessage<CheckPreferenceRequest> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 11);
+  messageDesc(file_notifications_v1_notifications, 18);
 
 /**
  * @generated from message notifications.v1.CheckPreferenceResponse
@@ -345,7 +521,7 @@ export type CheckPreferenceResponse = Message<"notifications.v1.CheckPreferenceR
  * Use `create(CheckPreferenceResponseSchema)` to create a new message.
  */
 export const CheckPreferenceResponseSchema: GenMessage<CheckPreferenceResponse> = /*@__PURE__*/
-  messageDesc(file_notifications_v1_notifications, 12);
+  messageDesc(file_notifications_v1_notifications, 19);
 
 /**
  * @generated from enum notifications.v1.Channel
@@ -397,6 +573,30 @@ export const NotificationsService: GenService<{
     methodKind: "unary";
     input: typeof ListNotificationsRequestSchema;
     output: typeof ListNotificationsResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.MarkNotificationRead
+   */
+  markNotificationRead: {
+    methodKind: "unary";
+    input: typeof MarkNotificationReadRequestSchema;
+    output: typeof MarkNotificationReadResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.MarkAllNotificationsRead
+   */
+  markAllNotificationsRead: {
+    methodKind: "unary";
+    input: typeof MarkAllNotificationsReadRequestSchema;
+    output: typeof MarkAllNotificationsReadResponseSchema;
+  },
+  /**
+   * @generated from rpc notifications.v1.NotificationsService.GetUnreadCount
+   */
+  getUnreadCount: {
+    methodKind: "unary";
+    input: typeof GetUnreadCountRequestSchema;
+    output: typeof GetUnreadCountResponseSchema;
   },
   /**
    * @generated from rpc notifications.v1.NotificationsService.GetPreferences
