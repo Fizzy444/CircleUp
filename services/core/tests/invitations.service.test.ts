@@ -3,7 +3,12 @@ import { test } from 'node:test';
 import { GrpcAppError, GrpcStatusCode, type ActorContext, type DomainEvent, type EventPublisher } from '@circleup/common';
 import { Prisma, PrismaClient } from '../generated/prisma';
 import { GroupRoleProto } from '../src/groups/groups.types';
-import { hashInviteToken, InvitationsService } from '../src/invitations/invitations.service';
+import {
+  hashInviteToken,
+  InvitationsService,
+  InviteChannelProto,
+  normalizeAndValidateDestination,
+} from '../src/invitations/invitations.service';
 import type { RulesService } from '../src/rules/rules.service';
 
 const ADMIN_ID = '00000000-0000-4000-8000-000000000001';
@@ -192,4 +197,70 @@ test('declineInvitation records audit without consuming usage limit and revokeIn
   const revoked = await service.revokeInvitation({ invitationId: INVITE_ID }, adminActor);
   assert.deepEqual(revoked, { invitationId: INVITE_ID });
   assert.equal(deletedInvite, true);
+});
+
+test('inviteMemberByContact validates email/phone, masks PII in audit logs, and queues notification for existing user', async () => {
+  assert.deepEqual(normalizeAndValidateDestination('EMAIL', ' Alice.Smith@Example.com ', REQUEST_ID), {
+    normalized: 'alice.smith@example.com',
+    masked: 'a***h@example.com',
+  });
+  assert.deepEqual(normalizeAndValidateDestination('SMS', '+91 98765-43210', REQUEST_ID), {
+    normalized: '+919876543210',
+    masked: '+91******3210',
+  });
+  assert.throws(
+    () => normalizeAndValidateDestination('EMAIL', 'not-an-email', REQUEST_ID),
+    error => appErrorCode(error, GrpcStatusCode.INVALID_ARGUMENT),
+  );
+  assert.throws(
+    () => normalizeAndValidateDestination('SMS', '98765', REQUEST_ID),
+    error => appErrorCode(error, GrpcStatusCode.INVALID_ARGUMENT),
+  );
+
+  const { publisher, published } = createFakePublisher();
+  let capturedAuditDetails: Record<string, unknown> | undefined;
+  let storedUsageLimit = 0;
+  const expiresAt = new Date(Date.now() + 3600 * 1000);
+  const tx = {
+    groupInvitation: {
+      create: async ({ data }: { data: { usageLimit: number } }) => {
+        storedUsageLimit = data.usageLimit;
+        return { id: INVITE_ID, expiresAt };
+      },
+    },
+    auditLog: {
+      create: async ({ data }: { data: { details: Record<string, unknown> } }) => {
+        capturedAuditDetails = data.details;
+        return { id: 'audit-1' };
+      },
+    },
+  };
+  const db = {
+    group: { findUnique: async () => ({ id: GROUP_ID, status: 'ACTIVE' }) },
+    groupMembership: { findUnique: async () => ({ role: 'OWNER' }) },
+    user: {
+      findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
+        where.email === 'friend@example.com'
+          ? { id: JOINER_ID }
+          : { regionId: REGION_ID, organizationId: null },
+    },
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  } as unknown as PrismaClient;
+
+  const result = await new InvitationsService(db, createFakeRules(), publisher).inviteMemberByContact(
+    { groupId: GROUP_ID, channel: InviteChannelProto.EMAIL, destination: 'Friend@Example.com' },
+    adminActor,
+  );
+
+  assert.equal(storedUsageLimit, 1);
+  assert.equal(result.maskedDestination, 'f***d@example.com');
+  assert.equal(result.deliveryQueued, true);
+  assert.equal(capturedAuditDetails?.maskedDestination, 'f***d@example.com');
+  assert.equal(JSON.stringify(capturedAuditDetails).includes('friend@example.com'), false);
+  assert.equal(published[0].name, 'notification.requested');
+  assert.deepEqual(published[0].payload, {
+    userId: JOINER_ID,
+    templateKey: 'group.invitation.email',
+    deduplicationKey: `group-invite:${INVITE_ID}`,
+  });
 });

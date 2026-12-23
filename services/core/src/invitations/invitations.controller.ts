@@ -40,4 +40,9 @@ export class InvitationsController {
   revokeInvitation(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.revokeInvitation(input, actor));
   }
+
+  @GrpcMethod('GroupsService', 'InviteMemberByContact')
+  inviteMemberByContact(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.invitations.inviteMemberByContact(input, actor));
+  }
 }

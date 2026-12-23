@@ -16,6 +16,7 @@ service GroupsService {
   rpc DeclineInvitation(DeclineInvitationRequest) returns (DeclineInvitationResponse);
   rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse);
   rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse);
+  rpc InviteMemberByContact(InviteMemberByContactRequest) returns (InviteMemberByContactResponse);
 }
 
 enum GroupStatus {
@@ -96,6 +97,26 @@ message ListInvitationsResponse {
 
 message RevokeInvitationRequest { string invitation_id = 1; }
 message RevokeInvitationResponse { string invitation_id = 1; }
+
+enum InviteChannel {
+  INVITE_CHANNEL_UNSPECIFIED = 0;
+  INVITE_CHANNEL_EMAIL = 1;
+  INVITE_CHANNEL_SMS = 2;
+}
+
+message InviteMemberByContactRequest {
+  string group_id = 1;
+  InviteChannel channel = 2;
+  string destination = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+message InviteMemberByContactResponse {
+  string invitation_id = 1;
+  InviteChannel channel = 2;
+  string masked_destination = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  bool delivery_queued = 5;
+}
 
 message GetGroupRequest { string group_id = 1; }
 message GetGroupResponse { GroupSummary group = 1; }

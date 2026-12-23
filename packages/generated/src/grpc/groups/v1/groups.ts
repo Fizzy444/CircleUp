@@ -115,6 +115,45 @@ export function groupRoleToJSON(object: GroupRole): string {
   }
 }
 
+export enum InviteChannel {
+  INVITE_CHANNEL_UNSPECIFIED = 0,
+  INVITE_CHANNEL_EMAIL = 1,
+  INVITE_CHANNEL_SMS = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function inviteChannelFromJSON(object: any): InviteChannel {
+  switch (object) {
+    case 0:
+    case "INVITE_CHANNEL_UNSPECIFIED":
+      return InviteChannel.INVITE_CHANNEL_UNSPECIFIED;
+    case 1:
+    case "INVITE_CHANNEL_EMAIL":
+      return InviteChannel.INVITE_CHANNEL_EMAIL;
+    case 2:
+    case "INVITE_CHANNEL_SMS":
+      return InviteChannel.INVITE_CHANNEL_SMS;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return InviteChannel.UNRECOGNIZED;
+  }
+}
+
+export function inviteChannelToJSON(object: InviteChannel): string {
+  switch (object) {
+    case InviteChannel.INVITE_CHANNEL_UNSPECIFIED:
+      return "INVITE_CHANNEL_UNSPECIFIED";
+    case InviteChannel.INVITE_CHANNEL_EMAIL:
+      return "INVITE_CHANNEL_EMAIL";
+    case InviteChannel.INVITE_CHANNEL_SMS:
+      return "INVITE_CHANNEL_SMS";
+    case InviteChannel.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface GroupSummary {
   groupId: string;
   name: string;
@@ -210,6 +249,21 @@ export interface RevokeInvitationRequest {
 
 export interface RevokeInvitationResponse {
   invitationId: string;
+}
+
+export interface InviteMemberByContactRequest {
+  groupId: string;
+  channel: InviteChannel;
+  destination: string;
+  expiresAt?: Date | undefined;
+}
+
+export interface InviteMemberByContactResponse {
+  invitationId: string;
+  channel: InviteChannel;
+  maskedDestination: string;
+  expiresAt?: Date | undefined;
+  deliveryQueued: boolean;
 }
 
 export interface GetGroupRequest {
@@ -2049,6 +2103,282 @@ export const RevokeInvitationResponse: MessageFns<RevokeInvitationResponse> = {
   },
 };
 
+function createBaseInviteMemberByContactRequest(): InviteMemberByContactRequest {
+  return { groupId: "", channel: 0, destination: "", expiresAt: undefined };
+}
+
+export const InviteMemberByContactRequest: MessageFns<InviteMemberByContactRequest> = {
+  encode(message: InviteMemberByContactRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.channel !== 0) {
+      writer.uint32(16).int32(message.channel);
+    }
+    if (message.destination !== "") {
+      writer.uint32(26).string(message.destination);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InviteMemberByContactRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInviteMemberByContactRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.channel = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.destination = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InviteMemberByContactRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      channel: isSet(object.channel) ? inviteChannelFromJSON(object.channel) : 0,
+      destination: isSet(object.destination) ? globalThis.String(object.destination) : "",
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: InviteMemberByContactRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.channel !== 0) {
+      obj.channel = inviteChannelToJSON(message.channel);
+    }
+    if (message.destination !== "") {
+      obj.destination = message.destination;
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<InviteMemberByContactRequest>, I>>(base?: I): InviteMemberByContactRequest {
+    return InviteMemberByContactRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<InviteMemberByContactRequest>, I>>(object: I): InviteMemberByContactRequest {
+    const message = createBaseInviteMemberByContactRequest();
+    message.groupId = object.groupId ?? "";
+    message.channel = object.channel ?? 0;
+    message.destination = object.destination ?? "";
+    message.expiresAt = object.expiresAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseInviteMemberByContactResponse(): InviteMemberByContactResponse {
+  return { invitationId: "", channel: 0, maskedDestination: "", expiresAt: undefined, deliveryQueued: false };
+}
+
+export const InviteMemberByContactResponse: MessageFns<InviteMemberByContactResponse> = {
+  encode(message: InviteMemberByContactResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.invitationId !== "") {
+      writer.uint32(10).string(message.invitationId);
+    }
+    if (message.channel !== 0) {
+      writer.uint32(16).int32(message.channel);
+    }
+    if (message.maskedDestination !== "") {
+      writer.uint32(26).string(message.maskedDestination);
+    }
+    if (message.expiresAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiresAt), writer.uint32(34).fork()).join();
+    }
+    if (message.deliveryQueued !== false) {
+      writer.uint32(40).bool(message.deliveryQueued);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): InviteMemberByContactResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseInviteMemberByContactResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.invitationId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.channel = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.maskedDestination = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.expiresAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.deliveryQueued = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): InviteMemberByContactResponse {
+    return {
+      invitationId: isSet(object.invitationId)
+        ? globalThis.String(object.invitationId)
+        : isSet(object.invitation_id)
+        ? globalThis.String(object.invitation_id)
+        : "",
+      channel: isSet(object.channel) ? inviteChannelFromJSON(object.channel) : 0,
+      maskedDestination: isSet(object.maskedDestination)
+        ? globalThis.String(object.maskedDestination)
+        : isSet(object.masked_destination)
+        ? globalThis.String(object.masked_destination)
+        : "",
+      expiresAt: isSet(object.expiresAt)
+        ? fromJsonTimestamp(object.expiresAt)
+        : isSet(object.expires_at)
+        ? fromJsonTimestamp(object.expires_at)
+        : undefined,
+      deliveryQueued: isSet(object.deliveryQueued)
+        ? globalThis.Boolean(object.deliveryQueued)
+        : isSet(object.delivery_queued)
+        ? globalThis.Boolean(object.delivery_queued)
+        : false,
+    };
+  },
+
+  toJSON(message: InviteMemberByContactResponse): unknown {
+    const obj: any = {};
+    if (message.invitationId !== "") {
+      obj.invitationId = message.invitationId;
+    }
+    if (message.channel !== 0) {
+      obj.channel = inviteChannelToJSON(message.channel);
+    }
+    if (message.maskedDestination !== "") {
+      obj.maskedDestination = message.maskedDestination;
+    }
+    if (message.expiresAt !== undefined) {
+      obj.expiresAt = message.expiresAt.toISOString();
+    }
+    if (message.deliveryQueued !== false) {
+      obj.deliveryQueued = message.deliveryQueued;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<InviteMemberByContactResponse>, I>>(base?: I): InviteMemberByContactResponse {
+    return InviteMemberByContactResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<InviteMemberByContactResponse>, I>>(
+    object: I,
+  ): InviteMemberByContactResponse {
+    const message = createBaseInviteMemberByContactResponse();
+    message.invitationId = object.invitationId ?? "";
+    message.channel = object.channel ?? 0;
+    message.maskedDestination = object.maskedDestination ?? "";
+    message.expiresAt = object.expiresAt ?? undefined;
+    message.deliveryQueued = object.deliveryQueued ?? false;
+    return message;
+  },
+};
+
 function createBaseGetGroupRequest(): GetGroupRequest {
   return { groupId: "" };
 }
@@ -3040,6 +3370,17 @@ export const GroupsServiceService = {
       Buffer.from(RevokeInvitationResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): RevokeInvitationResponse => RevokeInvitationResponse.decode(value),
   },
+  inviteMemberByContact: {
+    path: "/groups.v1.GroupsService/InviteMemberByContact" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: InviteMemberByContactRequest): Buffer =>
+      Buffer.from(InviteMemberByContactRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): InviteMemberByContactRequest => InviteMemberByContactRequest.decode(value),
+    responseSerialize: (value: InviteMemberByContactResponse): Buffer =>
+      Buffer.from(InviteMemberByContactResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): InviteMemberByContactResponse => InviteMemberByContactResponse.decode(value),
+  },
 } as const;
 
 export interface GroupsServiceServer extends UntypedServiceImplementation {
@@ -3055,6 +3396,7 @@ export interface GroupsServiceServer extends UntypedServiceImplementation {
   declineInvitation: handleUnaryCall<DeclineInvitationRequest, DeclineInvitationResponse>;
   listInvitations: handleUnaryCall<ListInvitationsRequest, ListInvitationsResponse>;
   revokeInvitation: handleUnaryCall<RevokeInvitationRequest, RevokeInvitationResponse>;
+  inviteMemberByContact: handleUnaryCall<InviteMemberByContactRequest, InviteMemberByContactResponse>;
 }
 
 export interface GroupsServiceClient extends Client {
@@ -3237,6 +3579,21 @@ export interface GroupsServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: RevokeInvitationResponse) => void,
+  ): ClientUnaryCall;
+  inviteMemberByContact(
+    request: InviteMemberByContactRequest,
+    callback: (error: ServiceError | null, response: InviteMemberByContactResponse) => void,
+  ): ClientUnaryCall;
+  inviteMemberByContact(
+    request: InviteMemberByContactRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: InviteMemberByContactResponse) => void,
+  ): ClientUnaryCall;
+  inviteMemberByContact(
+    request: InviteMemberByContactRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: InviteMemberByContactResponse) => void,
   ): ClientUnaryCall;
 }
 
