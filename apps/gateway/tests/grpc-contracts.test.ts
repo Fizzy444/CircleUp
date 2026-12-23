@@ -162,6 +162,7 @@ test('gateway package route matchers allow only registered packages and buf poli
   assert.equal(isActiveGatewayGrpcPath('/gateway.v1.BrowserSessionService/SignIn'), true);
   assert.equal(isActiveGatewayGrpcPath('/common.v1.HealthService/Check'), true);
   assert.equal(isActiveGatewayGrpcPath('/location.v1.LocationService/ListVisibleLocations'), true);
+  assert.equal(isActiveGatewayGrpcPath('/calls.v1.CallsService/StartCall'), true);
   assert.equal(isActiveGatewayGrpcPath('/admin.v1.AdminDirectoryService/ListRegions'), true);
   assert.equal(isActiveGatewayGrpcPath('/identity.v2.IdentityService/RegisterUser'), false);
 
