@@ -19,6 +19,9 @@ export function Events() {
     } = useCircle(),
     { Label, Box, Field, Button } = ui;
   const { run, pending, status } = useAction(ui);
+  const [view, filter] = useState('All');
+  const [places, showPlaces] = useState(false);
+  const [fromPoll, togglePoll] = useState(false);
   const [items, fill] = useState<Item[]>(() => {
       if (!demo) return [];
       const d = new Date();
@@ -71,6 +74,11 @@ export function Events() {
     describe(e?.description || '');
     locate(e?.location || '');
     poll('');
+    togglePoll(false);
+    showPlaces(false);
+    options([]);
+    x('');
+    y('');
     from(local(e ? Number(e.startsAt?.seconds) * 1000 : Date.now() + 3600000));
     to(local(e ? Number(e.endsAt?.seconds) * 1000 : Date.now() + 7200000));
     show(true);
@@ -110,9 +118,28 @@ export function Events() {
       await api.write('create', data, (o) => api.events.createEvent(data, o));
     }
     show(false);
+    filter('All');
     await load();
     return 'Event saved.';
   }
+  const now = Date.now();
+  const category = (e: Item) =>
+    e.status === 'CANCELLED'
+      ? 'Cancelled'
+      : Number(e.endsAt?.seconds) * 1000 <= now
+        ? 'Past'
+        : 'Upcoming';
+  const visible = items
+    .filter((e) => view === 'All' || category(e) === view)
+    .sort((a, b) => {
+      const rank = (e: Item) =>
+        category(e) === 'Upcoming' ? 0 : category(e) === 'Past' ? 1 : 2;
+      return (
+        rank(a) - rank(b) ||
+        (Number(a.startsAt?.seconds) - Number(b.startsAt?.seconds)) *
+          (rank(a) ? -1 : 1)
+      );
+    });
   return (
     <>
       <Box kind="between">
@@ -121,12 +148,33 @@ export function Events() {
         {!demo && <Button label="Refresh" on={() => run(() => load())} />}
       </Box>
       {status}
+      {!open && (
+        <Box kind="row">
+          {['All', 'Upcoming', 'Past', 'Cancelled'].map((v) => (
+            <Button
+              key={v}
+              label={v === 'Cancelled' ? 'Cancelled events' : v}
+              selected={v === view}
+              on={() => filter(v)}
+            />
+          ))}
+        </Box>
+      )}
       {open && (
         <Box kind="card">
           <Label kind="heading">
             {editing ? 'Edit event' : 'Plan an event'}
           </Label>
           {!demo && !editing && (
+            <Button
+              label={fromPoll ? 'Enter event details' : 'Use a poll result'}
+              on={() => {
+                togglePoll(!fromPoll);
+                poll('');
+              }}
+            />
+          )}
+          {!demo && !editing && fromPoll && (
             <Field
               name="Winning poll ID (optional)"
               value={pollId}
@@ -139,6 +187,12 @@ export function Events() {
               <Field name="Description" value={description} set={describe} />
               <Field name="Meeting place" value={location} set={locate} />
               {!demo && (
+                <Button
+                  label={places ? 'Hide nearby search' : 'Search nearby places'}
+                  on={() => showPlaces(!places)}
+                />
+              )}
+              {!demo && places && (
                 <>
                   <Box kind="row">
                     <Field name="Latitude" value={lat} set={x} />
@@ -186,7 +240,11 @@ export function Events() {
               name="Starts · local time"
               type="date"
               value={start}
-              set={from}
+              set={(v) => {
+                from(v);
+                if (v && v >= end && Number.isFinite(Date.parse(v)))
+                  to(local(Date.parse(v) + 3600000));
+              }}
             />
             <Field name="Ends · local time" type="date" value={end} set={to} />
           </Box>
@@ -202,13 +260,17 @@ export function Events() {
           </Box>
         </Box>
       )}
-      {!items.length && !pending && !open && (
+      {!visible.length && !pending && !open && (
         <Label kind="muted">
-          No events loaded. Plan a meetup to get started.
+          {cursor
+            ? 'No matches on this page. Load more events below.'
+            : view === 'All'
+              ? 'Plan your first meetup.'
+              : 'No ' + view.toLowerCase() + ' events.'}
         </Label>
       )}
       <Box kind="grid">
-        {items.map((e) => {
+        {visible.map((e) => {
           const eventId = e.eventId;
           const start = new Date(Number(e.startsAt?.seconds) * 1000),
             end = new Date(Number(e.endsAt?.seconds) * 1000);
@@ -247,6 +309,8 @@ export function Events() {
               {!!e.description && <Label kind="muted">{e.description}</Label>}
               {e.status === 'CANCELLED' ? (
                 <Label kind="error">Cancelled</Label>
+              ) : category(e) === 'Past' ? (
+                <Label kind="muted">Ended</Label>
               ) : (
                 <>
                   <Box kind="row">
