@@ -14,7 +14,7 @@ import { getGatewayServiceDefinition, PROTO_ROOT, type GatewayServiceKey } from 
 
 type UnaryClient = Record<string, (input: object, metadata: Metadata, options: { deadline: Date }) => Observable<object>>;
 
-export function createDomainRoutes(client: ClientGrpc, key: GatewayServiceKey, services: readonly DescService[]) {
+export function createDomainRoutes(client: ClientGrpc, key: GatewayServiceKey, services: readonly DescService[], allowed?: readonly string[]) {
   const definition = getGatewayServiceDefinition(key);
   const packages = loadSync(definition.protoFiles.map(file => resolve(PROTO_ROOT, file)), { includeDirs: [PROTO_ROOT] });
 
@@ -23,9 +23,10 @@ export function createDomainRoutes(client: ClientGrpc, key: GatewayServiceKey, s
       const downstream = client.getService<UnaryClient>(service.name);
       const native = packages[service.typeName] as ServiceDefinition;
       for (const method of service.methods) {
+        if (allowed && !allowed.includes(method.name)) continue;
         if (method.methodKind !== 'unary') throw new Error(`Unsupported streaming RPC: ${service.typeName}/${method.name}`);
         const codec = native?.[method.name];
-        const call = downstream[method.localName];
+        const call = downstream[method.localName] ?? downstream[method.name];
         if (!codec || typeof call !== 'function') throw new Error(`Missing native RPC: ${service.typeName}/${method.name}`);
 
         const unary = method as DescMethodUnary<DescMessage, DescMessage>;
@@ -44,7 +45,8 @@ export function createDomainRoutes(client: ClientGrpc, key: GatewayServiceKey, s
             // Use the existing proto-loader codecs to preserve optional fields, enum values,
             // nested timestamps and int64 values across the two protobuf representations.
             const input = codec.requestDeserialize(Buffer.from(toBinary(method.input, request)));
-            const deadline = new Date(Date.now() + Math.min(ctx.timeoutMs() ?? 10_000, 10_000));
+            const limit = key === 'media' ? 45_000 : 10_000;
+            const deadline = new Date(Date.now() + Math.min(ctx.timeoutMs() ?? limit, limit));
             const response = await firstValueFrom(call(input, metadata, { deadline }));
             return fromBinary(method.output, codec.responseSerialize(response));
           } catch (error) {

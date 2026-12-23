@@ -1,3 +1,5 @@
+import { PlacesService } from '@circleup/generated/web/admin/v1/places_pb';
+import { PollsService } from '@circleup/generated/web/polls/v1/polls_pb';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -135,6 +137,8 @@ test('all registered proto files load cleanly and match generated ConnectRPC des
     ExpensesService,
     MediaService,
     EventsService,
+    PollsService,
+    PlacesService,
   ];
 
   for (const generated of generatedServices) {
