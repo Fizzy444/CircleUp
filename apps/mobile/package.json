@@ -8,16 +8,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@circleup/circles": "workspace:*",
     "@circleup/generated": "workspace:*",
     "@connectrpc/connect": "^2.4.2",
     "@connectrpc/connect-web": "^2.4.2",
     "expo": "~54.0.0",
+    "expo-crypto": "~15.0.9",
+    "expo-image": "~3.0.11",
+    "expo-image-picker": "~17.0.11",
+    "expo-location": "~19.0.8",
     "expo-secure-store": "~15.0.8",
     "react": "19.1.0",
-    "react-native": "0.81.5",
-    "@circleup/circles": "workspace:*",
-    "expo-crypto": "~15.0.9",
-    "expo-image-picker": "~17.0.11"
+    "react-native": "0.81.5"
   },
   "devDependencies": {
     "@types/react": "~19.1.0",

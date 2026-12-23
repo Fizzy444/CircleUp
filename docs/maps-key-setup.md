@@ -1,31 +1,22 @@
-# Google Cloud Maps Key Setup & Restrictions (CU-134)
+# OpenStreetMap (OSM) Tile Setup (replaces Google Maps API)
 
-Coordinate billing and project access with **Mantraa** (DevOps).
+CircleUp uses **OpenStreetMap raster tiles** on both Web and Mobile—no Google Cloud billing account, paid map SDK, or Google Maps API key is required.
 
-## 1. Google Cloud Project Setup
-1. Create or select the team project `circleup-<env>` (separate keys for `dev`, `staging`, `prod`).
-2. Link a billing account and configure a **budget alert** (recommended: \$10 / \$25 / \$50 thresholds).
-3. Enable only required APIs:
-   * **Maps JavaScript API** (Web `apps/web`)
-   * **Maps SDK for Android** (Mobile Android `apps/mobile`)
-   * **Maps SDK for iOS** (Mobile iOS `apps/mobile`)
-   * **Places API (New)** *(optional — coordinate with Prakash for `CU-143` recommended places)*
+## Architecture
+- **Web (`apps/web`)**: Leaflet (`leaflet`) loaded dynamically with `ssr: false` in `apps/web/src/features/location/osm-map.tsx`.
+  - Tile URL: `https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`
+  - Dark-theme invert filter applied on `.leaflet-tile-pane` to match CircleUp's dark-slate web UI.
+  - Uses browser `navigator.geolocation` (`getCurrentPosition` with high→low accuracy fallback and `watchPosition`) with manual coordinate entry fallback.
+- **Mobile (`apps/mobile`)**: Lightweight Web Mercator raster tile viewer (`apps/mobile/src/features/location/osm-tile-map.tsx`) using `expo-image` and `PanResponder`.
+  - Tile URL: `https://tile.openstreetmap.org/{z}/{x}/{y}.png` with `User-Agent: CircleUp/1.0`.
+  - Attribution footer links to `https://www.openstreetmap.org/` for the full interactive map.
+  - Uses `expo-location` (`requestForegroundPermissionsAsync`, `getCurrentPositionAsync`, `watchPositionAsync`) with manual coordinate entry fallback.
 
-## 2. Create & Restrict Separate Keys
+## Fair-Use Policy
+OpenStreetMap's public tile servers (`tile.openstreetmap.org`) are intended for light development and modest traffic.
+- Always keep the visible **© OpenStreetMap contributors** attribution.
+- Keep the explicit app `User-Agent` header (`CircleUp/1.0`) on mobile tile requests.
+- For heavy production traffic, switch the tile URL to a self-hosted tile server or commercial OSM provider (e.g., Stadia Maps, MapTiler, Protomaps).
 
-Never reuse one unrestricted API key across web and mobile.
-
-| Platform | Env Variable | Application Restriction | API Restriction |
-|---|---|---|---|
-| **Web (`apps/web`)** | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | HTTP referrers: `http://localhost:3001/*`, `https://<staging-domain>/*`, `https://<prod-domain>/*` | Maps JavaScript API |
-| **Android (`apps/mobile`)** | `EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY` | Package name `com.circleup.app` + SHA-1 fingerprint (dev debug & release keystore) | Maps SDK for Android |
-| **iOS (`apps/mobile`)** | `EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY` | Bundle ID `com.circleup.app` | Maps SDK for iOS |
-
-## 3. Local Development Without Billing / Key
-* Both web (`apps/web/src/features/location/location-panel.tsx`) and mobile (`apps/mobile/src/features/location/location-screen.tsx`) include a clean **coordinate grid fallback map** so all live-sharing, marker freshness, stale status, and expiring-pin flows work locally even before a Google Maps key is added.
-* When `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is configured, enable Google Maps tiles using the restricted key.
-
-## 4. Security Checklist
-* Never commit real API keys into `.env.example`, Git, or screenshots.
-* Store staging/prod keys in Secrets Manager (`CU-011`) and CI environment variables.
-* Rotate immediately if a key appears in logs or public commits.
+## Recommended Places Note
+CircleUp's recommended places feature (`CU-082` / `CU-143`) is backed by CircleUp's own PostgreSQL data rather than Google Places API. No Google Geocoding, Places, or Directions API replacement is currently required.

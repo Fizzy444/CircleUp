@@ -210,51 +210,68 @@
   color: #e6f6ec;
   font-size: 13px;
 }
-.mapCanvas {
-  position: relative;
-  height: 290px;
+.osmMapHost {
+  height: 320px;
+  width: 100%;
   border-radius: 6px;
   border: 1px solid var(--divider);
-  background-color: #202329;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 32px 32px;
-  overflow: hidden;
-}
-.mapMarker {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 4px;
   background: var(--bg-dock);
-  border: 1px solid var(--green);
-  color: var(--ink);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
+  overflow: hidden;
+  z-index: 0;
 }
-.mapMarkerStale { border-color: var(--muted); color: var(--muted); }
-.mapPin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.mapHint {
-  position: absolute;
-  bottom: 8px;
-  left: 10px;
-  font-size: 11px;
+.osmMapLoading {
+  height: 320px;
+  border-radius: 6px;
+  border: 1px solid var(--divider);
+  background: var(--bg-dock);
   color: var(--muted);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.osmMapHost :global(.leaflet-tile-pane) {
+  filter: invert(92%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+.osmMapHost :global(.leaflet-popup-content-wrapper),
+.osmMapHost :global(.leaflet-popup-tip) {
+  background: var(--bg-dock);
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.osmMapHost :global(.leaflet-control-attribution) {
+  background: rgba(30, 31, 34, 0.85);
+  color: var(--muted);
+  font-size: 10px;
+}
+.osmMapHost :global(.leaflet-control-attribution a) {
+  color: var(--focus);
+}
+.osmDivIconReset {
+  background: transparent;
+  border: 0;
+}
+.osmPinCircle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.osmPinLive {
+  background: var(--green);
+  border: 2px solid #ffffff;
+}
+.osmPinStale {
+  background: #5c626e;
+  border: 2px dashed #dbdee1;
+}
+.osmPinStatic {
+  background: var(--accent);
+  border: 2px solid #ffffff;
 }
 .callGrid {
   display: grid;
