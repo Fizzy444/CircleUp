@@ -390,4 +390,182 @@ export class GroupsService implements OnModuleDestroy {
       status: toProtoGroupStatus(nextStatus),
     };
   }
+
+  async removeMember(input: Record<string, unknown>, actor: ActorContext) {
+    const groupId = parseUuid(input.groupId, 'groupId', actor.requestId);
+    const targetUserId = parseUuid(input.userId, 'userId', actor.requestId);
+
+    const group = await this.db.group.findUnique({
+      where: { id: groupId },
+      select: { id: true, ownerId: true, status: true },
+    });
+    if (!group || group.status === 'DELETED') {
+      throw GrpcAppError.notFound('Group not found.', actor.requestId);
+    }
+    if (group.status !== 'ACTIVE') {
+      throw GrpcAppError.failedPrecondition('Members can only be removed from an active group.', actor.requestId);
+    }
+    if (targetUserId === actor.userId) {
+      throw GrpcAppError.invalidArgument('Use leaveGroup to remove yourself from a group.', actor.requestId);
+    }
+    if (targetUserId === group.ownerId) {
+      throw GrpcAppError.failedPrecondition('Cannot remove the group owner. Transfer ownership first.', actor.requestId);
+    }
+
+    const caller = await this.db.groupMembership.findUnique({
+      where: { groupId_userId: { groupId, userId: actor.userId } },
+      select: { role: true },
+    });
+    if (!caller || (caller.role !== 'OWNER' && caller.role !== 'ADMIN')) {
+      throw GrpcAppError.permissionDenied('Only group owners and admins can remove members.', actor.requestId);
+    }
+
+    await this.db.$transaction(async tx => {
+      const target = await tx.groupMembership.findUnique({
+        where: { groupId_userId: { groupId, userId: targetUserId } },
+        select: { id: true, role: true },
+      });
+      if (!target) {
+        throw GrpcAppError.notFound('Group membership not found.', actor.requestId);
+      }
+      if (caller.role === 'ADMIN' && target.role !== 'MEMBER') {
+        throw GrpcAppError.permissionDenied('Admins can only remove regular members.', actor.requestId);
+      }
+
+      await tx.groupMembership.delete({ where: { id: target.id } });
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.userId,
+          action: 'GROUP_MEMBER_REMOVED',
+          resourceType: 'GroupMembership',
+          resourceId: target.id,
+          details: { groupId, removedUserId: targetUserId, removedRole: target.role } as Prisma.InputJsonValue,
+        },
+      });
+    });
+
+    await this.publishSafely(
+      createDomainEvent('group.member.removed', { groupId, userId: targetUserId }, { requestId: actor.requestId }),
+    );
+
+    this.logger.log(JSON.stringify({ msg: 'group_member_removed', groupId, removedUserId: targetUserId, requestId: actor.requestId }));
+    return { groupId, removedUserId: targetUserId };
+  }
+
+  async transferOwnership(input: Record<string, unknown>, actor: ActorContext) {
+    const groupId = parseUuid(input.groupId, 'groupId', actor.requestId);
+    const newOwnerId = parseUuid(input.newOwnerId, 'newOwnerId', actor.requestId);
+
+    const group = await this.db.group.findUnique({
+      where: { id: groupId },
+      select: { id: true, ownerId: true, status: true },
+    });
+    if (!group || group.status === 'DELETED') {
+      throw GrpcAppError.notFound('Group not found.', actor.requestId);
+    }
+    if (group.status !== 'ACTIVE') {
+      throw GrpcAppError.failedPrecondition('Ownership can only be transferred in an active group.', actor.requestId);
+    }
+    if (group.ownerId !== actor.userId) {
+      throw GrpcAppError.permissionDenied('Only the current group owner can transfer ownership.', actor.requestId);
+    }
+    if (newOwnerId === actor.userId) {
+      throw GrpcAppError.invalidArgument('You are already the owner of this group.', actor.requestId);
+    }
+
+    await this.db.$transaction(async tx => {
+      const targetMembership = await tx.groupMembership.findUnique({
+        where: { groupId_userId: { groupId, userId: newOwnerId } },
+        select: { id: true },
+      });
+      if (!targetMembership) {
+        throw GrpcAppError.notFound('The new owner must already be a member of the group.', actor.requestId);
+      }
+
+      const previousOwnerMembership = await tx.groupMembership.findUnique({
+        where: { groupId_userId: { groupId, userId: actor.userId } },
+        select: { id: true },
+      });
+
+      await tx.group.update({
+        where: { id: groupId },
+        data: { ownerId: newOwnerId },
+      });
+      await tx.groupMembership.update({
+        where: { id: targetMembership.id },
+        data: { role: 'OWNER' },
+      });
+      if (previousOwnerMembership) {
+        await tx.groupMembership.update({
+          where: { id: previousOwnerMembership.id },
+          data: { role: 'ADMIN' },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.userId,
+          action: 'GROUP_OWNERSHIP_TRANSFERRED',
+          resourceType: 'Group',
+          resourceId: groupId,
+          details: { previousOwnerId: actor.userId, newOwnerId } as Prisma.InputJsonValue,
+        },
+      });
+    });
+
+    this.logger.log(
+      JSON.stringify({ msg: 'group_ownership_transferred', groupId, previousOwnerId: actor.userId, newOwnerId, requestId: actor.requestId }),
+    );
+    return {
+      groupId,
+      previousOwnerId: actor.userId,
+      newOwnerId,
+    };
+  }
+
+  async leaveGroup(input: Record<string, unknown>, actor: ActorContext) {
+    const groupId = parseUuid(input.groupId, 'groupId', actor.requestId);
+
+    const group = await this.db.group.findUnique({
+      where: { id: groupId },
+      select: { id: true, ownerId: true, status: true },
+    });
+    if (!group || group.status === 'DELETED') {
+      throw GrpcAppError.notFound('Group not found.', actor.requestId);
+    }
+    if (group.ownerId === actor.userId) {
+      throw GrpcAppError.failedPrecondition(
+        'Group owners must transfer ownership or delete the group before leaving.',
+        actor.requestId,
+      );
+    }
+
+    await this.db.$transaction(async tx => {
+      const membership = await tx.groupMembership.findUnique({
+        where: { groupId_userId: { groupId, userId: actor.userId } },
+        select: { id: true, role: true },
+      });
+      if (!membership) {
+        throw GrpcAppError.notFound('You are not a member of this group.', actor.requestId);
+      }
+
+      await tx.groupMembership.delete({ where: { id: membership.id } });
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.userId,
+          action: 'GROUP_MEMBER_LEFT',
+          resourceType: 'GroupMembership',
+          resourceId: membership.id,
+          details: { groupId, previousRole: membership.role } as Prisma.InputJsonValue,
+        },
+      });
+    });
+
+    await this.publishSafely(
+      createDomainEvent('group.member.removed', { groupId, userId: actor.userId }, { requestId: actor.requestId }),
+    );
+
+    this.logger.log(JSON.stringify({ msg: 'group_member_left', groupId, requestId: actor.requestId }));
+    return { groupId, left: true };
+  }
 }
