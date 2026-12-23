@@ -9,6 +9,7 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "^2.6.0",
     "@circleup/common": "workspace:*",
     "@circleup/config": "workspace:*",
     "@circleup/generated": "workspace:*",

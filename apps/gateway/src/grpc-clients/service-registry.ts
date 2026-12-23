@@ -35,6 +35,10 @@ export const GATEWAY_SERVICE_DEFINITIONS: readonly GatewayServiceDefinition[] = 
       'groups/v1/groups.proto',
       'rules/v1/rules.proto',
       'admin/v1/admin.proto',
+      'admin/v1/directory.proto',
+      'admin/v1/moderation.proto',
+      'admin/v1/audit.proto',
+      'admin/v1/admin_ops.proto',
     ],
     publicPackages: ['common.v1', 'identity.v1', 'groups.v1', 'rules.v1', 'admin.v1'],
   },
@@ -100,6 +104,8 @@ export const ACTIVE_GATEWAY_PACKAGES: readonly string[] = [
   'gateway.v1',
   'common.v1',
   'notifications.v1',
+  'admin.v1',
+  'location.v1',
 ];
 
 function buildPackagePrefixPattern(packages: readonly string[]): RegExp {

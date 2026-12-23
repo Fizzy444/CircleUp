@@ -37,7 +37,7 @@ export function SignupForm({ regionId }: { regionId: string }) {
         <form onSubmit={submit} className={styles.form}>
           <label>Your name<input name="displayName" autoComplete="name" required maxLength={80} /></label>
           <label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <label>Password<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={256} aria-describedby="password-help" /><small id="password-help">Use at least 12 characters.</small></label>
+          <label>Password<input name="password" type="password" autoComplete="new-password" required minLength={6} maxLength={256} aria-describedby="password-help" /><small id="password-help">Use at least 6 characters.</small></label>
           <label>Date of birth<input name="dateOfBirth" type="date" autoComplete="bday" required max={new Date().toISOString().slice(0, 10)} /></label>
           {error && <p role="alert" className={styles.error}>{error}</p>}
           <button className={styles.button} type="submit" disabled={pending}>{pending ? 'Creating account…' : 'Create account'}</button>

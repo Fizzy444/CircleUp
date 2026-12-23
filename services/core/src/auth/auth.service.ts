@@ -17,7 +17,7 @@ function invalid(message: string): never {
 function parseRegistration(input: Record<string, unknown>) {
   const { email, password, dateOfBirth, regionId, organizationId, displayName } = input;
   if (typeof email !== 'string' || email.length > 254 || !emailPattern.test(email.trim())) invalid('Enter a valid email address.');
-  if (!isValidPassword(password)) invalid('Password must contain at least 12 characters and at most 256 bytes.');
+  if (!isValidPassword(password)) invalid('Password must contain at least 6 characters and at most 256 bytes.');
   if (typeof dateOfBirth !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) invalid('Enter a valid birth date.');
   const birthDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
   if (!Number.isFinite(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== dateOfBirth || birthDate >= new Date()) invalid('Enter a valid birth date.');

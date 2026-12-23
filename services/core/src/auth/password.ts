@@ -1,6 +1,6 @@
 import { randomBytes, scrypt } from 'node:crypto';
 
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 6;
 export const PASSWORD_MAX_BYTES = 256;
 
 export function isValidPassword(value: unknown): value is string {

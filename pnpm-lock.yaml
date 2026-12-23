@@ -203,6 +203,15 @@ importers:
 
   apps/admin:
     dependencies:
+      '@circleup/generated':
+        specifier: workspace:*
+        version: link:../../packages/generated
+      '@connectrpc/connect':
+        specifier: ^2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)
+      '@connectrpc/connect-web':
+        specifier: ^2.4.2
+        version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       next:
         specifier: ^15.5.0
         version: 15.5.31(@babel/core@7.29.20(supports-color@8.1.1))(@types/node@22.20.8)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -231,6 +240,9 @@ importers:
 
   apps/gateway:
     dependencies:
+      '@bufbuild/protobuf':
+        specifier: ^2.6.0
+        version: 2.17.0
       '@circleup/common':
         specifier: workspace:*
         version: link:../../packages/common
