@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './member-workspace.module.css';
+import { AccountPanel } from '../features/users/account-panel';
+import { SafetyPanel } from '../features/users/safety-panel';
 
 const paths = {
   Chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.6A8.5 8.5 0 1 1 21 11.5Z',
@@ -18,8 +20,9 @@ function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) 
   </svg>;
 }
 
-export function MemberWorkspace({ email }: { email: string }) {
+export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const [view, setView] = useState<'messages' | 'account' | 'safety'>('messages');
   const navigationTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   function closeNavigation() {
@@ -43,9 +46,9 @@ export function MemberWorkspace({ email }: { email: string }) {
     {navigationOpen && <button type="button" className={styles.navigationShade} aria-label="Close navigation" tabIndex={-1} onClick={closeNavigation} />}
     <aside className={`${styles.serverNavigation} ${navigationOpen ? styles.navigationOpen : ''}`} id="circle-navigation" aria-label="CircleUp navigation">
       <nav className={styles.circleRail} aria-label="Groups">
-        <a href="/" className={styles.circleTile} aria-label="Direct Messages" aria-current="page" title="Direct Messages">
+        <button type="button" onClick={() => { setView('messages'); closeNavigation(); }} className={styles.circleTile} aria-label="Direct Messages" aria-current={view === 'messages' ? 'page' : undefined} title="Direct Messages">
           <Icon name="Chat" size={21} />
-        </a>
+        </button>
         <span className={styles.circleRailDivider} aria-hidden="true" />
         <button type="button" className={`${styles.circleTile} ${styles.createCircle}`} disabled aria-label="New group (coming later)" title="Group creation is not available yet">
           <Icon name="plus" />
@@ -64,29 +67,30 @@ export function MemberWorkspace({ email }: { email: string }) {
           </div>
           <h2 className={styles.railSection}>Direct Messages</h2>
           <p>Direct messaging will appear here when it is available.</p>
+          <button type="button" className={styles.sidebarLink} aria-current={view === 'safety' ? 'page' : undefined} onClick={() => { setView('safety'); closeNavigation(); }}>Safety and privacy</button>
         </div>
       </div>
-      <div className={styles.userDock} aria-label="Your account">
+      <button type="button" className={styles.userDock} aria-label="My account" aria-current={view === 'account' ? 'page' : undefined} onClick={() => { setView('account'); closeNavigation(); }}>
         <div className={styles.avatar}>{email ? email.charAt(0).toUpperCase() : 'C'}</div>
         <div className={styles.userMetaText}>
           <strong title={email || 'Your account'}>{email || 'Your account'}</strong>
           <small>Signed in</small>
         </div>
-      </div>
+      </button>
     </aside>
     <main className={styles.conversationStage}>
       <header className={styles.conversationHeader}>
         <button ref={navigationTrigger} type="button" className={`${styles.iconButton} ${styles.mobileBack}`} aria-label="Open navigation" aria-expanded={navigationOpen} aria-controls="circle-navigation" onClick={() => setNavigationOpen(true)}>
           <Icon name="menu" />
         </button>
-        <Icon name="Chat" size={20} />
-        <strong>Direct Messages</strong>
+        {view === 'messages' && <Icon name="Chat" size={20} />}
+        <strong>{view === 'account' ? 'My account' : view === 'safety' ? 'Safety and privacy' : 'Direct Messages'}</strong>
       </header>
-      <div className={styles.workspaceEmpty}>
+      {view === 'account' ? <AccountPanel onSignOut={onSignOut} /> : view === 'safety' ? <SafetyPanel /> : <div className={styles.workspaceEmpty}>
         <span className={styles.emptyIcon}><Icon name="Chat" size={30} /></span>
         <h1>Your conversations</h1>
         <p role="status">Your account is active. Groups and direct messages will be available as those features are implemented.</p>
-      </div>
+      </div>}
     </main>
   </div>;
 }

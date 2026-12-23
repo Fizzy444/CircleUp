@@ -30,11 +30,15 @@
 .iconButton:disabled { opacity: .5; cursor: not-allowed; }
 .channelList { display: flex; flex-direction: column; padding: 10px 8px; gap: 10px; overflow-y: auto; }
 .channelList p { padding: 5px 6px; color: var(--muted); font-size: 13px; }
+.sidebarLink { border: 0; border-radius: 4px; background: transparent; color: var(--ink-secondary); cursor: pointer; text-align: left; min-height: 40px; padding: 8px 10px; }
+.sidebarLink:hover, .sidebarLink[aria-current="page"] { background: var(--bg-selected); color: var(--ink); }
 .dmSearchWrap { display: flex; align-items: center; gap: 6px; border-radius: 4px; background: var(--bg-dock); color: var(--muted); padding: 4px 8px; }
 .dmSearchWrap input { min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink); font-size: 13px; min-height: 26px; }
 .dmSearchWrap input:disabled { cursor: not-allowed; }
 .railSection { margin: 4px 6px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); letter-spacing: .03em; }
 .userDock { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--divider); background: var(--bg-user); }
+.userDock { border: 0; border-top: 1px solid var(--divider); color: var(--ink); text-align: left; cursor: pointer; }
+.userDock:hover, .userDock[aria-current="page"] { background: var(--bg-selected); }
 .avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--accent); color: white; font-weight: 600; }
 .userMetaText { min-width: 0; }
 .userMetaText strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }

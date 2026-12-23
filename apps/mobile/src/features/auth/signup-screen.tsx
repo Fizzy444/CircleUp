@@ -14,8 +14,8 @@ export function SignupScreen() {
   async function submit() {
     if (pending) return;
     setError('');
-    if (!displayName.trim() || !email.trim() || !dateOfBirth || password.length < 12) {
-      setError('Complete each field and use a password with at least 12 characters.');
+    if (!displayName.trim() || !email.trim() || !dateOfBirth || password.length < 6) {
+      setError('Complete each field and use a password with at least 6 characters.');
       return;
     }
     const regionId = process.env.EXPO_PUBLIC_REGISTRATION_REGION_ID;
@@ -45,8 +45,8 @@ export function SignupScreen() {
             <Text style={styles.label}>Date of birth (YYYY-MM-DD)</Text>
             <TextInput accessibilityLabel="Date of birth, YYYY-MM-DD" style={styles.input} value={dateOfBirth} onChangeText={setDateOfBirth} placeholder="1990-01-31" placeholderTextColor="#65756b" maxLength={10} autoComplete="birthdate-full" />
             <Text style={styles.label}>Password</Text>
-            <TextInput accessibilityLabel="Password, at least 12 characters" style={styles.input} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" maxLength={256} />
-            <Text style={styles.help}>Use at least 12 characters.</Text>
+            <TextInput accessibilityLabel="Password, at least 6 characters" style={styles.input} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" maxLength={256} />
+            <Text style={styles.help}>Use at least 6 characters.</Text>
             {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending, busy: pending }} disabled={pending} onPress={submit} style={[styles.button, pending && styles.disabled]}>
               <Text style={styles.buttonText}>{pending ? 'Creating account…' : 'Create account'}</Text>

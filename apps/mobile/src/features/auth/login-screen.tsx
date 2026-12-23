@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { restoreSession, saveSession } from './session';
-import { loginClient } from './grpc';
+import { restoreSession, saveSession, revokeSession } from './session';
+import { loginClient, verificationClient } from './grpc';
+import { AccountDetails } from '../users/account-details';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [signedIn, setSignedIn] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
+  const [accessToken, setAccessToken] = useState<string>();
+  const signedIn = Boolean(accessToken);
   const busy = useRef(false);
   useEffect(() => {
     let mounted = true;
@@ -16,8 +19,8 @@ export function LoginScreen() {
       if (busy.current && !initial) return;
       busy.current = true;
       setPending(true);
-      try { const session = await restoreSession(); if (mounted) { setSignedIn(Boolean(session)); setError(''); } }
-      catch { if (mounted) { setSignedIn(false); setError('Unable to restore your session. Sign in again.'); } }
+      try { const session = await restoreSession(); if (mounted) { setAccessToken(session?.accessToken); setError(''); } }
+      catch { if (mounted) { setAccessToken(undefined); setError('Unable to restore your session. Sign in again.'); } }
       finally { busy.current = false; if (mounted) setPending(false); }
     };
     void restore(true);
@@ -30,19 +33,36 @@ export function LoginScreen() {
     busy.current = true; setPending(true); setError('');
     try {
       const result = await loginClient.login({ email, password });
-      await saveSession(result);
-      setPassword(''); setSignedIn(true);
+      const session = await saveSession(result);
+      setPassword(''); setAccessToken(session.accessToken);
     } catch (err) { setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }
+    finally { busy.current = false; setPending(false); }
+  }
+  async function signOut() {
+    if (busy.current) return;
+    busy.current = true; setPending(true); setError('');
+    try { await revokeSession(); setAccessToken(undefined); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to sign out. Try again.'); }
+    finally { busy.current = false; setPending(false); }
+  }
+  async function requestReset() {
+    if (busy.current) return;
+    if (!email.trim()) { setError('Enter your email address first.'); return; }
+    busy.current = true; setPending(true); setError(''); setResetMessage('');
+    try { await verificationClient.requestPasswordReset({ email: email.trim() }); setResetMessage('If an account exists, a password reset link will be sent to your email.'); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to send reset link.'); }
     finally { busy.current = false; setPending(false); }
   }
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.panel}>
-      <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>{signedIn ? 'Signed in' : 'Sign in to CircleUp'}</Text>
-      {signedIn ? <Text accessibilityLiveRegion="polite" style={styles.description}>Your session is active.</Text> : <>
+      <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>{signedIn ? 'My account' : 'Sign in to CircleUp'}</Text>
+      {accessToken ? <><AccountDetails accessToken={accessToken} />{!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}<Pressable accessibilityRole="button" disabled={pending} onPress={signOut} style={[styles.button, { marginTop: 24 }]}><Text style={styles.buttonText}>{pending ? 'Please wait…' : 'Sign out'}</Text></Pressable></> : <>
         <Text style={styles.label}>Email address</Text><TextInput accessibilityLabel="Email address" style={styles.input} autoComplete="email" keyboardType="email-address" autoCapitalize="none" maxLength={254} value={email} onChangeText={setEmail} />
         <Text style={styles.label}>Password</Text><TextInput accessibilityLabel="Password" style={styles.input} autoComplete="current-password" secureTextEntry maxLength={256} value={password} onChangeText={setPassword} />
         {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending, busy: pending }} disabled={pending} onPress={submit} style={[styles.button, pending && { opacity: .7 }]}><Text style={styles.buttonText}>{pending ? 'Signing in…' : 'Sign in'}</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={pending} onPress={requestReset} style={{ paddingVertical: 14 }}><Text style={{ color: '#17603e', fontWeight: '600' }}>Forgot your password?</Text></Pressable>
+        {!!resetMessage && <Text accessibilityLiveRegion="polite" style={styles.description}>{resetMessage}</Text>}
       </>}
     </View></ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;

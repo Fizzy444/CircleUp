@@ -18,6 +18,8 @@ import {
   type ServiceError,
   type UntypedServiceImplementation,
 } from "@grpc/grpc-js";
+import { ConditionalRequest, PageInfo, PageRequest, ResourceVersion } from "../../common/v1/common";
+import { Timestamp } from "../../google/protobuf/timestamp";
 
 export const protobufPackage = "rules.v1";
 
@@ -82,6 +84,19 @@ export interface GetEffectiveRulesResponse {
   rules: RuleEntry[];
 }
 
+export interface GetEffectiveConfigurationRequest {
+  regionId: string;
+  organizationId: string;
+  conditional?: ConditionalRequest | undefined;
+}
+
+export interface GetEffectiveConfigurationResponse {
+  notModified: boolean;
+  version?: ResourceVersion | undefined;
+  pollIntervalMs: number;
+  rules: RuleEntry[];
+}
+
 export interface CheckRuleRequest {
   key: string;
   regionId: string;
@@ -105,6 +120,43 @@ export interface UpdateRuleResponse {
   ruleValueId: string;
   ruleVersionId: string;
   version: number;
+}
+
+export interface RuleVersionEntry {
+  ruleVersionId: string;
+  ruleValueId: string;
+  version: number;
+  valueJson: string;
+  changedById: string;
+  createdAt?: Date | undefined;
+}
+
+export interface ListRuleVersionsRequest {
+  key: string;
+  scope: RuleScope;
+  scopeKey: string;
+  page?: PageRequest | undefined;
+}
+
+export interface ListRuleVersionsResponse {
+  versions: RuleVersionEntry[];
+  page?: PageInfo | undefined;
+}
+
+export interface RollbackRuleRequest {
+  key: string;
+  scope: RuleScope;
+  scopeKey: string;
+  targetVersion: number;
+  expectedVersion?: number | undefined;
+}
+
+export interface RollbackRuleResponse {
+  ruleValueId: string;
+  ruleVersionId: string;
+  version: number;
+  rolledBackFromVersion: number;
+  valueJson: string;
 }
 
 function createBaseRuleEntry(): RuleEntry {
@@ -353,6 +405,252 @@ export const GetEffectiveRulesResponse: MessageFns<GetEffectiveRulesResponse> = 
   },
   fromPartial<I extends Exact<DeepPartial<GetEffectiveRulesResponse>, I>>(object: I): GetEffectiveRulesResponse {
     const message = createBaseGetEffectiveRulesResponse();
+    message.rules = object.rules?.map((e) => RuleEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseGetEffectiveConfigurationRequest(): GetEffectiveConfigurationRequest {
+  return { regionId: "", organizationId: "", conditional: undefined };
+}
+
+export const GetEffectiveConfigurationRequest: MessageFns<GetEffectiveConfigurationRequest> = {
+  encode(message: GetEffectiveConfigurationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.regionId !== "") {
+      writer.uint32(10).string(message.regionId);
+    }
+    if (message.organizationId !== "") {
+      writer.uint32(18).string(message.organizationId);
+    }
+    if (message.conditional !== undefined) {
+      ConditionalRequest.encode(message.conditional, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetEffectiveConfigurationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetEffectiveConfigurationRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.regionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.organizationId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.conditional = ConditionalRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetEffectiveConfigurationRequest {
+    return {
+      regionId: isSet(object.regionId)
+        ? globalThis.String(object.regionId)
+        : isSet(object.region_id)
+        ? globalThis.String(object.region_id)
+        : "",
+      organizationId: isSet(object.organizationId)
+        ? globalThis.String(object.organizationId)
+        : isSet(object.organization_id)
+        ? globalThis.String(object.organization_id)
+        : "",
+      conditional: isSet(object.conditional) ? ConditionalRequest.fromJSON(object.conditional) : undefined,
+    };
+  },
+
+  toJSON(message: GetEffectiveConfigurationRequest): unknown {
+    const obj: any = {};
+    if (message.regionId !== "") {
+      obj.regionId = message.regionId;
+    }
+    if (message.organizationId !== "") {
+      obj.organizationId = message.organizationId;
+    }
+    if (message.conditional !== undefined) {
+      obj.conditional = ConditionalRequest.toJSON(message.conditional);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetEffectiveConfigurationRequest>, I>>(
+    base?: I,
+  ): GetEffectiveConfigurationRequest {
+    return GetEffectiveConfigurationRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetEffectiveConfigurationRequest>, I>>(
+    object: I,
+  ): GetEffectiveConfigurationRequest {
+    const message = createBaseGetEffectiveConfigurationRequest();
+    message.regionId = object.regionId ?? "";
+    message.organizationId = object.organizationId ?? "";
+    message.conditional = (object.conditional !== undefined && object.conditional !== null)
+      ? ConditionalRequest.fromPartial(object.conditional)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseGetEffectiveConfigurationResponse(): GetEffectiveConfigurationResponse {
+  return { notModified: false, version: undefined, pollIntervalMs: 0, rules: [] };
+}
+
+export const GetEffectiveConfigurationResponse: MessageFns<GetEffectiveConfigurationResponse> = {
+  encode(message: GetEffectiveConfigurationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.notModified !== false) {
+      writer.uint32(8).bool(message.notModified);
+    }
+    if (message.version !== undefined) {
+      ResourceVersion.encode(message.version, writer.uint32(18).fork()).join();
+    }
+    if (message.pollIntervalMs !== 0) {
+      writer.uint32(24).uint32(message.pollIntervalMs);
+    }
+    for (const v of message.rules) {
+      RuleEntry.encode(v!, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetEffectiveConfigurationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetEffectiveConfigurationResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.notModified = reader.bool();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.version = ResourceVersion.decode(reader, reader.uint32());
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.pollIntervalMs = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.rules.push(RuleEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetEffectiveConfigurationResponse {
+    return {
+      notModified: isSet(object.notModified)
+        ? globalThis.Boolean(object.notModified)
+        : isSet(object.not_modified)
+        ? globalThis.Boolean(object.not_modified)
+        : false,
+      version: isSet(object.version) ? ResourceVersion.fromJSON(object.version) : undefined,
+      pollIntervalMs: isSet(object.pollIntervalMs)
+        ? globalThis.Number(object.pollIntervalMs)
+        : isSet(object.poll_interval_ms)
+        ? globalThis.Number(object.poll_interval_ms)
+        : 0,
+      rules: globalThis.Array.isArray(object?.rules) ? object.rules.map((e: any) => RuleEntry.fromJSON(e)) : [],
+    };
+  },
+
+  toJSON(message: GetEffectiveConfigurationResponse): unknown {
+    const obj: any = {};
+    if (message.notModified !== false) {
+      obj.notModified = message.notModified;
+    }
+    if (message.version !== undefined) {
+      obj.version = ResourceVersion.toJSON(message.version);
+    }
+    if (message.pollIntervalMs !== 0) {
+      obj.pollIntervalMs = Math.round(message.pollIntervalMs);
+    }
+    if (message.rules?.length) {
+      obj.rules = message.rules.map((e) => RuleEntry.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetEffectiveConfigurationResponse>, I>>(
+    base?: I,
+  ): GetEffectiveConfigurationResponse {
+    return GetEffectiveConfigurationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetEffectiveConfigurationResponse>, I>>(
+    object: I,
+  ): GetEffectiveConfigurationResponse {
+    const message = createBaseGetEffectiveConfigurationResponse();
+    message.notModified = object.notModified ?? false;
+    message.version = (object.version !== undefined && object.version !== null)
+      ? ResourceVersion.fromPartial(object.version)
+      : undefined;
+    message.pollIntervalMs = object.pollIntervalMs ?? 0;
     message.rules = object.rules?.map((e) => RuleEntry.fromPartial(e)) || [];
     return message;
   },
@@ -808,6 +1106,679 @@ export const UpdateRuleResponse: MessageFns<UpdateRuleResponse> = {
   },
 };
 
+function createBaseRuleVersionEntry(): RuleVersionEntry {
+  return { ruleVersionId: "", ruleValueId: "", version: 0, valueJson: "", changedById: "", createdAt: undefined };
+}
+
+export const RuleVersionEntry: MessageFns<RuleVersionEntry> = {
+  encode(message: RuleVersionEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.ruleVersionId !== "") {
+      writer.uint32(10).string(message.ruleVersionId);
+    }
+    if (message.ruleValueId !== "") {
+      writer.uint32(18).string(message.ruleValueId);
+    }
+    if (message.version !== 0) {
+      writer.uint32(24).uint32(message.version);
+    }
+    if (message.valueJson !== "") {
+      writer.uint32(34).string(message.valueJson);
+    }
+    if (message.changedById !== "") {
+      writer.uint32(42).string(message.changedById);
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(50).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RuleVersionEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRuleVersionEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.ruleVersionId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ruleValueId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.valueJson = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.changedById = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RuleVersionEntry {
+    return {
+      ruleVersionId: isSet(object.ruleVersionId)
+        ? globalThis.String(object.ruleVersionId)
+        : isSet(object.rule_version_id)
+        ? globalThis.String(object.rule_version_id)
+        : "",
+      ruleValueId: isSet(object.ruleValueId)
+        ? globalThis.String(object.ruleValueId)
+        : isSet(object.rule_value_id)
+        ? globalThis.String(object.rule_value_id)
+        : "",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+      valueJson: isSet(object.valueJson)
+        ? globalThis.String(object.valueJson)
+        : isSet(object.value_json)
+        ? globalThis.String(object.value_json)
+        : "",
+      changedById: isSet(object.changedById)
+        ? globalThis.String(object.changedById)
+        : isSet(object.changed_by_id)
+        ? globalThis.String(object.changed_by_id)
+        : "",
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: RuleVersionEntry): unknown {
+    const obj: any = {};
+    if (message.ruleVersionId !== "") {
+      obj.ruleVersionId = message.ruleVersionId;
+    }
+    if (message.ruleValueId !== "") {
+      obj.ruleValueId = message.ruleValueId;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    if (message.valueJson !== "") {
+      obj.valueJson = message.valueJson;
+    }
+    if (message.changedById !== "") {
+      obj.changedById = message.changedById;
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RuleVersionEntry>, I>>(base?: I): RuleVersionEntry {
+    return RuleVersionEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RuleVersionEntry>, I>>(object: I): RuleVersionEntry {
+    const message = createBaseRuleVersionEntry();
+    message.ruleVersionId = object.ruleVersionId ?? "";
+    message.ruleValueId = object.ruleValueId ?? "";
+    message.version = object.version ?? 0;
+    message.valueJson = object.valueJson ?? "";
+    message.changedById = object.changedById ?? "";
+    message.createdAt = object.createdAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseListRuleVersionsRequest(): ListRuleVersionsRequest {
+  return { key: "", scope: 0, scopeKey: "", page: undefined };
+}
+
+export const ListRuleVersionsRequest: MessageFns<ListRuleVersionsRequest> = {
+  encode(message: ListRuleVersionsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.scope !== 0) {
+      writer.uint32(16).int32(message.scope);
+    }
+    if (message.scopeKey !== "") {
+      writer.uint32(26).string(message.scopeKey);
+    }
+    if (message.page !== undefined) {
+      PageRequest.encode(message.page, writer.uint32(34).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListRuleVersionsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListRuleVersionsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.scope = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.scopeKey = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.page = PageRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListRuleVersionsRequest {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      scope: isSet(object.scope) ? ruleScopeFromJSON(object.scope) : 0,
+      scopeKey: isSet(object.scopeKey)
+        ? globalThis.String(object.scopeKey)
+        : isSet(object.scope_key)
+        ? globalThis.String(object.scope_key)
+        : "",
+      page: isSet(object.page) ? PageRequest.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListRuleVersionsRequest): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.scope !== 0) {
+      obj.scope = ruleScopeToJSON(message.scope);
+    }
+    if (message.scopeKey !== "") {
+      obj.scopeKey = message.scopeKey;
+    }
+    if (message.page !== undefined) {
+      obj.page = PageRequest.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListRuleVersionsRequest>, I>>(base?: I): ListRuleVersionsRequest {
+    return ListRuleVersionsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListRuleVersionsRequest>, I>>(object: I): ListRuleVersionsRequest {
+    const message = createBaseListRuleVersionsRequest();
+    message.key = object.key ?? "";
+    message.scope = object.scope ?? 0;
+    message.scopeKey = object.scopeKey ?? "";
+    message.page = (object.page !== undefined && object.page !== null)
+      ? PageRequest.fromPartial(object.page)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListRuleVersionsResponse(): ListRuleVersionsResponse {
+  return { versions: [], page: undefined };
+}
+
+export const ListRuleVersionsResponse: MessageFns<ListRuleVersionsResponse> = {
+  encode(message: ListRuleVersionsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.versions) {
+      RuleVersionEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.page !== undefined) {
+      PageInfo.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListRuleVersionsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListRuleVersionsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.versions.push(RuleVersionEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageInfo.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListRuleVersionsResponse {
+    return {
+      versions: globalThis.Array.isArray(object?.versions)
+        ? object.versions.map((e: any) => RuleVersionEntry.fromJSON(e))
+        : [],
+      page: isSet(object.page) ? PageInfo.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListRuleVersionsResponse): unknown {
+    const obj: any = {};
+    if (message.versions?.length) {
+      obj.versions = message.versions.map((e) => RuleVersionEntry.toJSON(e));
+    }
+    if (message.page !== undefined) {
+      obj.page = PageInfo.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListRuleVersionsResponse>, I>>(base?: I): ListRuleVersionsResponse {
+    return ListRuleVersionsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListRuleVersionsResponse>, I>>(object: I): ListRuleVersionsResponse {
+    const message = createBaseListRuleVersionsResponse();
+    message.versions = object.versions?.map((e) => RuleVersionEntry.fromPartial(e)) || [];
+    message.page = (object.page !== undefined && object.page !== null) ? PageInfo.fromPartial(object.page) : undefined;
+    return message;
+  },
+};
+
+function createBaseRollbackRuleRequest(): RollbackRuleRequest {
+  return { key: "", scope: 0, scopeKey: "", targetVersion: 0, expectedVersion: undefined };
+}
+
+export const RollbackRuleRequest: MessageFns<RollbackRuleRequest> = {
+  encode(message: RollbackRuleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.key !== "") {
+      writer.uint32(10).string(message.key);
+    }
+    if (message.scope !== 0) {
+      writer.uint32(16).int32(message.scope);
+    }
+    if (message.scopeKey !== "") {
+      writer.uint32(26).string(message.scopeKey);
+    }
+    if (message.targetVersion !== 0) {
+      writer.uint32(32).uint32(message.targetVersion);
+    }
+    if (message.expectedVersion !== undefined) {
+      writer.uint32(40).uint32(message.expectedVersion);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RollbackRuleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRollbackRuleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.key = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.scope = reader.int32() as any;
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.scopeKey = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.targetVersion = reader.uint32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.expectedVersion = reader.uint32();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RollbackRuleRequest {
+    return {
+      key: isSet(object.key) ? globalThis.String(object.key) : "",
+      scope: isSet(object.scope) ? ruleScopeFromJSON(object.scope) : 0,
+      scopeKey: isSet(object.scopeKey)
+        ? globalThis.String(object.scopeKey)
+        : isSet(object.scope_key)
+        ? globalThis.String(object.scope_key)
+        : "",
+      targetVersion: isSet(object.targetVersion)
+        ? globalThis.Number(object.targetVersion)
+        : isSet(object.target_version)
+        ? globalThis.Number(object.target_version)
+        : 0,
+      expectedVersion: isSet(object.expectedVersion)
+        ? globalThis.Number(object.expectedVersion)
+        : isSet(object.expected_version)
+        ? globalThis.Number(object.expected_version)
+        : undefined,
+    };
+  },
+
+  toJSON(message: RollbackRuleRequest): unknown {
+    const obj: any = {};
+    if (message.key !== "") {
+      obj.key = message.key;
+    }
+    if (message.scope !== 0) {
+      obj.scope = ruleScopeToJSON(message.scope);
+    }
+    if (message.scopeKey !== "") {
+      obj.scopeKey = message.scopeKey;
+    }
+    if (message.targetVersion !== 0) {
+      obj.targetVersion = Math.round(message.targetVersion);
+    }
+    if (message.expectedVersion !== undefined) {
+      obj.expectedVersion = Math.round(message.expectedVersion);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RollbackRuleRequest>, I>>(base?: I): RollbackRuleRequest {
+    return RollbackRuleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RollbackRuleRequest>, I>>(object: I): RollbackRuleRequest {
+    const message = createBaseRollbackRuleRequest();
+    message.key = object.key ?? "";
+    message.scope = object.scope ?? 0;
+    message.scopeKey = object.scopeKey ?? "";
+    message.targetVersion = object.targetVersion ?? 0;
+    message.expectedVersion = object.expectedVersion ?? undefined;
+    return message;
+  },
+};
+
+function createBaseRollbackRuleResponse(): RollbackRuleResponse {
+  return { ruleValueId: "", ruleVersionId: "", version: 0, rolledBackFromVersion: 0, valueJson: "" };
+}
+
+export const RollbackRuleResponse: MessageFns<RollbackRuleResponse> = {
+  encode(message: RollbackRuleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.ruleValueId !== "") {
+      writer.uint32(10).string(message.ruleValueId);
+    }
+    if (message.ruleVersionId !== "") {
+      writer.uint32(18).string(message.ruleVersionId);
+    }
+    if (message.version !== 0) {
+      writer.uint32(24).uint32(message.version);
+    }
+    if (message.rolledBackFromVersion !== 0) {
+      writer.uint32(32).uint32(message.rolledBackFromVersion);
+    }
+    if (message.valueJson !== "") {
+      writer.uint32(42).string(message.valueJson);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RollbackRuleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRollbackRuleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.ruleValueId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.ruleVersionId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.version = reader.uint32();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.rolledBackFromVersion = reader.uint32();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.valueJson = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RollbackRuleResponse {
+    return {
+      ruleValueId: isSet(object.ruleValueId)
+        ? globalThis.String(object.ruleValueId)
+        : isSet(object.rule_value_id)
+        ? globalThis.String(object.rule_value_id)
+        : "",
+      ruleVersionId: isSet(object.ruleVersionId)
+        ? globalThis.String(object.ruleVersionId)
+        : isSet(object.rule_version_id)
+        ? globalThis.String(object.rule_version_id)
+        : "",
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+      rolledBackFromVersion: isSet(object.rolledBackFromVersion)
+        ? globalThis.Number(object.rolledBackFromVersion)
+        : isSet(object.rolled_back_from_version)
+        ? globalThis.Number(object.rolled_back_from_version)
+        : 0,
+      valueJson: isSet(object.valueJson)
+        ? globalThis.String(object.valueJson)
+        : isSet(object.value_json)
+        ? globalThis.String(object.value_json)
+        : "",
+    };
+  },
+
+  toJSON(message: RollbackRuleResponse): unknown {
+    const obj: any = {};
+    if (message.ruleValueId !== "") {
+      obj.ruleValueId = message.ruleValueId;
+    }
+    if (message.ruleVersionId !== "") {
+      obj.ruleVersionId = message.ruleVersionId;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    if (message.rolledBackFromVersion !== 0) {
+      obj.rolledBackFromVersion = Math.round(message.rolledBackFromVersion);
+    }
+    if (message.valueJson !== "") {
+      obj.valueJson = message.valueJson;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RollbackRuleResponse>, I>>(base?: I): RollbackRuleResponse {
+    return RollbackRuleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RollbackRuleResponse>, I>>(object: I): RollbackRuleResponse {
+    const message = createBaseRollbackRuleResponse();
+    message.ruleValueId = object.ruleValueId ?? "";
+    message.ruleVersionId = object.ruleVersionId ?? "";
+    message.version = object.version ?? 0;
+    message.rolledBackFromVersion = object.rolledBackFromVersion ?? 0;
+    message.valueJson = object.valueJson ?? "";
+    return message;
+  },
+};
+
 export type RulesServiceService = typeof RulesServiceService;
 export const RulesServiceService = {
   getEffectiveRules: {
@@ -820,6 +1791,19 @@ export const RulesServiceService = {
     responseSerialize: (value: GetEffectiveRulesResponse): Buffer =>
       Buffer.from(GetEffectiveRulesResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): GetEffectiveRulesResponse => GetEffectiveRulesResponse.decode(value),
+  },
+  getEffectiveConfiguration: {
+    path: "/rules.v1.RulesService/GetEffectiveConfiguration" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetEffectiveConfigurationRequest): Buffer =>
+      Buffer.from(GetEffectiveConfigurationRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetEffectiveConfigurationRequest =>
+      GetEffectiveConfigurationRequest.decode(value),
+    responseSerialize: (value: GetEffectiveConfigurationResponse): Buffer =>
+      Buffer.from(GetEffectiveConfigurationResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetEffectiveConfigurationResponse =>
+      GetEffectiveConfigurationResponse.decode(value),
   },
   checkRule: {
     path: "/rules.v1.RulesService/CheckRule" as const,
@@ -839,12 +1823,36 @@ export const RulesServiceService = {
     responseSerialize: (value: UpdateRuleResponse): Buffer => Buffer.from(UpdateRuleResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): UpdateRuleResponse => UpdateRuleResponse.decode(value),
   },
+  listRuleVersions: {
+    path: "/rules.v1.RulesService/ListRuleVersions" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListRuleVersionsRequest): Buffer =>
+      Buffer.from(ListRuleVersionsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListRuleVersionsRequest => ListRuleVersionsRequest.decode(value),
+    responseSerialize: (value: ListRuleVersionsResponse): Buffer =>
+      Buffer.from(ListRuleVersionsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListRuleVersionsResponse => ListRuleVersionsResponse.decode(value),
+  },
+  rollbackRule: {
+    path: "/rules.v1.RulesService/RollbackRule" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: RollbackRuleRequest): Buffer => Buffer.from(RollbackRuleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RollbackRuleRequest => RollbackRuleRequest.decode(value),
+    responseSerialize: (value: RollbackRuleResponse): Buffer =>
+      Buffer.from(RollbackRuleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RollbackRuleResponse => RollbackRuleResponse.decode(value),
+  },
 } as const;
 
 export interface RulesServiceServer extends UntypedServiceImplementation {
   getEffectiveRules: handleUnaryCall<GetEffectiveRulesRequest, GetEffectiveRulesResponse>;
+  getEffectiveConfiguration: handleUnaryCall<GetEffectiveConfigurationRequest, GetEffectiveConfigurationResponse>;
   checkRule: handleUnaryCall<CheckRuleRequest, CheckRuleResponse>;
   updateRule: handleUnaryCall<UpdateRuleRequest, UpdateRuleResponse>;
+  listRuleVersions: handleUnaryCall<ListRuleVersionsRequest, ListRuleVersionsResponse>;
+  rollbackRule: handleUnaryCall<RollbackRuleRequest, RollbackRuleResponse>;
 }
 
 export interface RulesServiceClient extends Client {
@@ -863,6 +1871,21 @@ export interface RulesServiceClient extends Client {
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetEffectiveRulesResponse) => void,
   ): ClientUnaryCall;
+  getEffectiveConfiguration(
+    request: GetEffectiveConfigurationRequest,
+    callback: (error: ServiceError | null, response: GetEffectiveConfigurationResponse) => void,
+  ): ClientUnaryCall;
+  getEffectiveConfiguration(
+    request: GetEffectiveConfigurationRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetEffectiveConfigurationResponse) => void,
+  ): ClientUnaryCall;
+  getEffectiveConfiguration(
+    request: GetEffectiveConfigurationRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetEffectiveConfigurationResponse) => void,
+  ): ClientUnaryCall;
   checkRule(
     request: CheckRuleRequest,
     callback: (error: ServiceError | null, response: CheckRuleResponse) => void,
@@ -892,6 +1915,36 @@ export interface RulesServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: UpdateRuleResponse) => void,
+  ): ClientUnaryCall;
+  listRuleVersions(
+    request: ListRuleVersionsRequest,
+    callback: (error: ServiceError | null, response: ListRuleVersionsResponse) => void,
+  ): ClientUnaryCall;
+  listRuleVersions(
+    request: ListRuleVersionsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListRuleVersionsResponse) => void,
+  ): ClientUnaryCall;
+  listRuleVersions(
+    request: ListRuleVersionsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListRuleVersionsResponse) => void,
+  ): ClientUnaryCall;
+  rollbackRule(
+    request: RollbackRuleRequest,
+    callback: (error: ServiceError | null, response: RollbackRuleResponse) => void,
+  ): ClientUnaryCall;
+  rollbackRule(
+    request: RollbackRuleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RollbackRuleResponse) => void,
+  ): ClientUnaryCall;
+  rollbackRule(
+    request: RollbackRuleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RollbackRuleResponse) => void,
   ): ClientUnaryCall;
 }
 
@@ -918,6 +1971,28 @@ export type Exact<P, I> = P extends Builtin ? P
     & P
     & { [K in keyof P as Extract<K, keyof I>]: Exact<P[K], I[K & keyof I]> }
     & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.floor(date.getTime() / 1_000).toString();
+  const nanos = (((date.getTime() % 1_000) + 1_000) % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (globalThis.Number(t.seconds) || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

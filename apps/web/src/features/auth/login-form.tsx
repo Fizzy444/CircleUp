@@ -44,7 +44,7 @@ export function LoginForm() {
     } catch (err) { setError(err instanceof ConnectError ? err.rawMessage : err instanceof Error ? err.message : 'Unable to sign in. Try again.'); }
     finally { setPending(false); }
   }
-  if (signedIn) return <MemberWorkspace email={email} />;
+  if (signedIn) return <MemberWorkspace email={email} onSignOut={() => { setSignedIn(false); setEmail(''); }} />;
 
   return <AuthLayout title="Sign in to CircleUp">
       <form onSubmit={submit} className={styles.form}>
@@ -55,5 +55,6 @@ export function LoginForm() {
       </form>
       <p className={styles.footer}><a href="/sign-up">Create an account</a></p>
       <p className={styles.footer}><a href="/verify-email">Verify your email</a></p>
+      <p className={styles.footer}><a href="/reset-password">Forgot your password?</a></p>
   </AuthLayout>;
 }

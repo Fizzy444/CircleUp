@@ -111,7 +111,7 @@ export class PasswordResetService implements OnModuleDestroy {
     if (!isValidPassword(newPassword)) {
       throw new RpcException({
         code: status.INVALID_ARGUMENT,
-        message: 'Password must contain at least 12 characters and at most 256 bytes.',
+        message: 'Password must contain at least 6 characters and at most 256 bytes.',
       });
     }
 
