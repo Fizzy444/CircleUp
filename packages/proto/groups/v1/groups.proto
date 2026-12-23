@@ -12,6 +12,10 @@ service GroupsService {
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
   rpc UpdateMemberRole(UpdateMemberRoleRequest) returns (UpdateMemberRoleResponse);
   rpc UpdateGroupState(UpdateGroupStateRequest) returns (UpdateGroupStateResponse);
+  rpc AcceptInvitation(AcceptInvitationRequest) returns (AcceptInvitationResponse);
+  rpc DeclineInvitation(DeclineInvitationRequest) returns (DeclineInvitationResponse);
+  rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse);
+  rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse);
 }
 
 enum GroupStatus {
@@ -52,7 +56,46 @@ message GetMembershipResponse { string membership_id = 1; string group_role = 2;
 message CreateGroupRequest { string name = 1; }
 message CreateGroupResponse { string group_id = 1; GroupStatus status = 2; }
 message InviteMemberRequest { string group_id = 1; uint32 usage_limit = 2; google.protobuf.Timestamp expires_at = 3; }
-message InviteMemberResponse { string invitation_id = 1; }
+message InviteMemberResponse {
+  string invitation_id = 1;
+  string invite_token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message GroupInvitationSummary {
+  string invitation_id = 1;
+  string group_id = 2;
+  string created_by_id = 3;
+  uint32 usage_limit = 4;
+  uint32 usage_count = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message AcceptInvitationRequest { string token = 1; }
+message AcceptInvitationResponse {
+  string group_id = 1;
+  string membership_id = 2;
+  GroupRole role = 3;
+}
+
+message DeclineInvitationRequest { string token = 1; }
+message DeclineInvitationResponse {
+  bool declined = 1;
+  string group_id = 2;
+}
+
+message ListInvitationsRequest {
+  string group_id = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListInvitationsResponse {
+  repeated GroupInvitationSummary invitations = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message RevokeInvitationRequest { string invitation_id = 1; }
+message RevokeInvitationResponse { string invitation_id = 1; }
 
 message GetGroupRequest { string group_id = 1; }
 message GetGroupResponse { GroupSummary group = 1; }
