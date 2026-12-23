@@ -70,6 +70,51 @@ export function channelToJSON(object: Channel): string {
   }
 }
 
+export enum DevicePlatform {
+  DEVICE_PLATFORM_UNSPECIFIED = 0,
+  DEVICE_PLATFORM_ANDROID = 1,
+  DEVICE_PLATFORM_IOS = 2,
+  DEVICE_PLATFORM_WEB = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function devicePlatformFromJSON(object: any): DevicePlatform {
+  switch (object) {
+    case 0:
+    case "DEVICE_PLATFORM_UNSPECIFIED":
+      return DevicePlatform.DEVICE_PLATFORM_UNSPECIFIED;
+    case 1:
+    case "DEVICE_PLATFORM_ANDROID":
+      return DevicePlatform.DEVICE_PLATFORM_ANDROID;
+    case 2:
+    case "DEVICE_PLATFORM_IOS":
+      return DevicePlatform.DEVICE_PLATFORM_IOS;
+    case 3:
+    case "DEVICE_PLATFORM_WEB":
+      return DevicePlatform.DEVICE_PLATFORM_WEB;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return DevicePlatform.UNRECOGNIZED;
+  }
+}
+
+export function devicePlatformToJSON(object: DevicePlatform): string {
+  switch (object) {
+    case DevicePlatform.DEVICE_PLATFORM_UNSPECIFIED:
+      return "DEVICE_PLATFORM_UNSPECIFIED";
+    case DevicePlatform.DEVICE_PLATFORM_ANDROID:
+      return "DEVICE_PLATFORM_ANDROID";
+    case DevicePlatform.DEVICE_PLATFORM_IOS:
+      return "DEVICE_PLATFORM_IOS";
+    case DevicePlatform.DEVICE_PLATFORM_WEB:
+      return "DEVICE_PLATFORM_WEB";
+    case DevicePlatform.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
 export interface EnqueueNotificationRequest {
   userId: string;
   templateKey: string;
@@ -127,6 +172,42 @@ export interface GetUnreadCountRequest {
 
 export interface GetUnreadCountResponse {
   unreadCount: number;
+}
+
+export interface DeviceTokenSummary {
+  id: string;
+  userId: string;
+  platform: DevicePlatform;
+  tokenPreview: string;
+  revoked: boolean;
+  createdAt?: Date | undefined;
+  updatedAt?: Date | undefined;
+}
+
+export interface RegisterDeviceTokenRequest {
+  token: string;
+  platform: DevicePlatform;
+}
+
+export interface RegisterDeviceTokenResponse {
+  deviceTokenId: string;
+  platform: DevicePlatform;
+}
+
+export interface RevokeDeviceTokenRequest {
+  deviceTokenId?: string | undefined;
+  token?: string | undefined;
+}
+
+export interface RevokeDeviceTokenResponse {
+  revoked: boolean;
+}
+
+export interface ListDeviceTokensRequest {
+}
+
+export interface ListDeviceTokensResponse {
+  tokens: DeviceTokenSummary[];
 }
 
 export interface NotificationPreference {
@@ -1264,6 +1345,648 @@ export const GetUnreadCountResponse: MessageFns<GetUnreadCountResponse> = {
   },
 };
 
+function createBaseDeviceTokenSummary(): DeviceTokenSummary {
+  return {
+    id: "",
+    userId: "",
+    platform: 0,
+    tokenPreview: "",
+    revoked: false,
+    createdAt: undefined,
+    updatedAt: undefined,
+  };
+}
+
+export const DeviceTokenSummary: MessageFns<DeviceTokenSummary> = {
+  encode(message: DeviceTokenSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.id !== "") {
+      writer.uint32(10).string(message.id);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.platform !== 0) {
+      writer.uint32(24).int32(message.platform);
+    }
+    if (message.tokenPreview !== "") {
+      writer.uint32(34).string(message.tokenPreview);
+    }
+    if (message.revoked !== false) {
+      writer.uint32(40).bool(message.revoked);
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(50).fork()).join();
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(58).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DeviceTokenSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDeviceTokenSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.id = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.platform = reader.int32() as any;
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.tokenPreview = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.revoked = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DeviceTokenSummary {
+    return {
+      id: isSet(object.id) ? globalThis.String(object.id) : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      platform: isSet(object.platform) ? devicePlatformFromJSON(object.platform) : 0,
+      tokenPreview: isSet(object.tokenPreview)
+        ? globalThis.String(object.tokenPreview)
+        : isSet(object.token_preview)
+        ? globalThis.String(object.token_preview)
+        : "",
+      revoked: isSet(object.revoked) ? globalThis.Boolean(object.revoked) : false,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: DeviceTokenSummary): unknown {
+    const obj: any = {};
+    if (message.id !== "") {
+      obj.id = message.id;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.platform !== 0) {
+      obj.platform = devicePlatformToJSON(message.platform);
+    }
+    if (message.tokenPreview !== "") {
+      obj.tokenPreview = message.tokenPreview;
+    }
+    if (message.revoked !== false) {
+      obj.revoked = message.revoked;
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DeviceTokenSummary>, I>>(base?: I): DeviceTokenSummary {
+    return DeviceTokenSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DeviceTokenSummary>, I>>(object: I): DeviceTokenSummary {
+    const message = createBaseDeviceTokenSummary();
+    message.id = object.id ?? "";
+    message.userId = object.userId ?? "";
+    message.platform = object.platform ?? 0;
+    message.tokenPreview = object.tokenPreview ?? "";
+    message.revoked = object.revoked ?? false;
+    message.createdAt = object.createdAt ?? undefined;
+    message.updatedAt = object.updatedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseRegisterDeviceTokenRequest(): RegisterDeviceTokenRequest {
+  return { token: "", platform: 0 };
+}
+
+export const RegisterDeviceTokenRequest: MessageFns<RegisterDeviceTokenRequest> = {
+  encode(message: RegisterDeviceTokenRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.token !== "") {
+      writer.uint32(10).string(message.token);
+    }
+    if (message.platform !== 0) {
+      writer.uint32(16).int32(message.platform);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RegisterDeviceTokenRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRegisterDeviceTokenRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.token = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.platform = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RegisterDeviceTokenRequest {
+    return {
+      token: isSet(object.token) ? globalThis.String(object.token) : "",
+      platform: isSet(object.platform) ? devicePlatformFromJSON(object.platform) : 0,
+    };
+  },
+
+  toJSON(message: RegisterDeviceTokenRequest): unknown {
+    const obj: any = {};
+    if (message.token !== "") {
+      obj.token = message.token;
+    }
+    if (message.platform !== 0) {
+      obj.platform = devicePlatformToJSON(message.platform);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RegisterDeviceTokenRequest>, I>>(base?: I): RegisterDeviceTokenRequest {
+    return RegisterDeviceTokenRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RegisterDeviceTokenRequest>, I>>(object: I): RegisterDeviceTokenRequest {
+    const message = createBaseRegisterDeviceTokenRequest();
+    message.token = object.token ?? "";
+    message.platform = object.platform ?? 0;
+    return message;
+  },
+};
+
+function createBaseRegisterDeviceTokenResponse(): RegisterDeviceTokenResponse {
+  return { deviceTokenId: "", platform: 0 };
+}
+
+export const RegisterDeviceTokenResponse: MessageFns<RegisterDeviceTokenResponse> = {
+  encode(message: RegisterDeviceTokenResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.deviceTokenId !== "") {
+      writer.uint32(10).string(message.deviceTokenId);
+    }
+    if (message.platform !== 0) {
+      writer.uint32(16).int32(message.platform);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RegisterDeviceTokenResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRegisterDeviceTokenResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.deviceTokenId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.platform = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RegisterDeviceTokenResponse {
+    return {
+      deviceTokenId: isSet(object.deviceTokenId)
+        ? globalThis.String(object.deviceTokenId)
+        : isSet(object.device_token_id)
+        ? globalThis.String(object.device_token_id)
+        : "",
+      platform: isSet(object.platform) ? devicePlatformFromJSON(object.platform) : 0,
+    };
+  },
+
+  toJSON(message: RegisterDeviceTokenResponse): unknown {
+    const obj: any = {};
+    if (message.deviceTokenId !== "") {
+      obj.deviceTokenId = message.deviceTokenId;
+    }
+    if (message.platform !== 0) {
+      obj.platform = devicePlatformToJSON(message.platform);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RegisterDeviceTokenResponse>, I>>(base?: I): RegisterDeviceTokenResponse {
+    return RegisterDeviceTokenResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RegisterDeviceTokenResponse>, I>>(object: I): RegisterDeviceTokenResponse {
+    const message = createBaseRegisterDeviceTokenResponse();
+    message.deviceTokenId = object.deviceTokenId ?? "";
+    message.platform = object.platform ?? 0;
+    return message;
+  },
+};
+
+function createBaseRevokeDeviceTokenRequest(): RevokeDeviceTokenRequest {
+  return { deviceTokenId: undefined, token: undefined };
+}
+
+export const RevokeDeviceTokenRequest: MessageFns<RevokeDeviceTokenRequest> = {
+  encode(message: RevokeDeviceTokenRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.deviceTokenId !== undefined) {
+      writer.uint32(10).string(message.deviceTokenId);
+    }
+    if (message.token !== undefined) {
+      writer.uint32(18).string(message.token);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RevokeDeviceTokenRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRevokeDeviceTokenRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.deviceTokenId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.token = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RevokeDeviceTokenRequest {
+    return {
+      deviceTokenId: isSet(object.deviceTokenId)
+        ? globalThis.String(object.deviceTokenId)
+        : isSet(object.device_token_id)
+        ? globalThis.String(object.device_token_id)
+        : undefined,
+      token: isSet(object.token) ? globalThis.String(object.token) : undefined,
+    };
+  },
+
+  toJSON(message: RevokeDeviceTokenRequest): unknown {
+    const obj: any = {};
+    if (message.deviceTokenId !== undefined) {
+      obj.deviceTokenId = message.deviceTokenId;
+    }
+    if (message.token !== undefined) {
+      obj.token = message.token;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RevokeDeviceTokenRequest>, I>>(base?: I): RevokeDeviceTokenRequest {
+    return RevokeDeviceTokenRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RevokeDeviceTokenRequest>, I>>(object: I): RevokeDeviceTokenRequest {
+    const message = createBaseRevokeDeviceTokenRequest();
+    message.deviceTokenId = object.deviceTokenId ?? undefined;
+    message.token = object.token ?? undefined;
+    return message;
+  },
+};
+
+function createBaseRevokeDeviceTokenResponse(): RevokeDeviceTokenResponse {
+  return { revoked: false };
+}
+
+export const RevokeDeviceTokenResponse: MessageFns<RevokeDeviceTokenResponse> = {
+  encode(message: RevokeDeviceTokenResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.revoked !== false) {
+      writer.uint32(8).bool(message.revoked);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): RevokeDeviceTokenResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseRevokeDeviceTokenResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.revoked = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): RevokeDeviceTokenResponse {
+    return { revoked: isSet(object.revoked) ? globalThis.Boolean(object.revoked) : false };
+  },
+
+  toJSON(message: RevokeDeviceTokenResponse): unknown {
+    const obj: any = {};
+    if (message.revoked !== false) {
+      obj.revoked = message.revoked;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<RevokeDeviceTokenResponse>, I>>(base?: I): RevokeDeviceTokenResponse {
+    return RevokeDeviceTokenResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<RevokeDeviceTokenResponse>, I>>(object: I): RevokeDeviceTokenResponse {
+    const message = createBaseRevokeDeviceTokenResponse();
+    message.revoked = object.revoked ?? false;
+    return message;
+  },
+};
+
+function createBaseListDeviceTokensRequest(): ListDeviceTokensRequest {
+  return {};
+}
+
+export const ListDeviceTokensRequest: MessageFns<ListDeviceTokensRequest> = {
+  encode(_: ListDeviceTokensRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListDeviceTokensRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListDeviceTokensRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListDeviceTokensRequest {
+    return {};
+  },
+
+  toJSON(_: ListDeviceTokensRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListDeviceTokensRequest>, I>>(base?: I): ListDeviceTokensRequest {
+    return ListDeviceTokensRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListDeviceTokensRequest>, I>>(_: I): ListDeviceTokensRequest {
+    const message = createBaseListDeviceTokensRequest();
+    return message;
+  },
+};
+
+function createBaseListDeviceTokensResponse(): ListDeviceTokensResponse {
+  return { tokens: [] };
+}
+
+export const ListDeviceTokensResponse: MessageFns<ListDeviceTokensResponse> = {
+  encode(message: ListDeviceTokensResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.tokens) {
+      DeviceTokenSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListDeviceTokensResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListDeviceTokensResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.tokens.push(DeviceTokenSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListDeviceTokensResponse {
+    return {
+      tokens: globalThis.Array.isArray(object?.tokens)
+        ? object.tokens.map((e: any) => DeviceTokenSummary.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListDeviceTokensResponse): unknown {
+    const obj: any = {};
+    if (message.tokens?.length) {
+      obj.tokens = message.tokens.map((e) => DeviceTokenSummary.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListDeviceTokensResponse>, I>>(base?: I): ListDeviceTokensResponse {
+    return ListDeviceTokensResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListDeviceTokensResponse>, I>>(object: I): ListDeviceTokensResponse {
+    const message = createBaseListDeviceTokensResponse();
+    message.tokens = object.tokens?.map((e) => DeviceTokenSummary.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 function createBaseNotificationPreference(): NotificationPreference {
   return {
     id: "",
@@ -2280,6 +3003,39 @@ export const NotificationsServiceService = {
       Buffer.from(GetUnreadCountResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): GetUnreadCountResponse => GetUnreadCountResponse.decode(value),
   },
+  registerDeviceToken: {
+    path: "/notifications.v1.NotificationsService/RegisterDeviceToken" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: RegisterDeviceTokenRequest): Buffer =>
+      Buffer.from(RegisterDeviceTokenRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RegisterDeviceTokenRequest => RegisterDeviceTokenRequest.decode(value),
+    responseSerialize: (value: RegisterDeviceTokenResponse): Buffer =>
+      Buffer.from(RegisterDeviceTokenResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RegisterDeviceTokenResponse => RegisterDeviceTokenResponse.decode(value),
+  },
+  revokeDeviceToken: {
+    path: "/notifications.v1.NotificationsService/RevokeDeviceToken" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: RevokeDeviceTokenRequest): Buffer =>
+      Buffer.from(RevokeDeviceTokenRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): RevokeDeviceTokenRequest => RevokeDeviceTokenRequest.decode(value),
+    responseSerialize: (value: RevokeDeviceTokenResponse): Buffer =>
+      Buffer.from(RevokeDeviceTokenResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): RevokeDeviceTokenResponse => RevokeDeviceTokenResponse.decode(value),
+  },
+  listDeviceTokens: {
+    path: "/notifications.v1.NotificationsService/ListDeviceTokens" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListDeviceTokensRequest): Buffer =>
+      Buffer.from(ListDeviceTokensRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListDeviceTokensRequest => ListDeviceTokensRequest.decode(value),
+    responseSerialize: (value: ListDeviceTokensResponse): Buffer =>
+      Buffer.from(ListDeviceTokensResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListDeviceTokensResponse => ListDeviceTokensResponse.decode(value),
+  },
   getPreferences: {
     path: "/notifications.v1.NotificationsService/GetPreferences" as const,
     requestStream: false as const,
@@ -2332,6 +3088,9 @@ export interface NotificationsServiceServer extends UntypedServiceImplementation
   markNotificationRead: handleUnaryCall<MarkNotificationReadRequest, MarkNotificationReadResponse>;
   markAllNotificationsRead: handleUnaryCall<MarkAllNotificationsReadRequest, MarkAllNotificationsReadResponse>;
   getUnreadCount: handleUnaryCall<GetUnreadCountRequest, GetUnreadCountResponse>;
+  registerDeviceToken: handleUnaryCall<RegisterDeviceTokenRequest, RegisterDeviceTokenResponse>;
+  revokeDeviceToken: handleUnaryCall<RevokeDeviceTokenRequest, RevokeDeviceTokenResponse>;
+  listDeviceTokens: handleUnaryCall<ListDeviceTokensRequest, ListDeviceTokensResponse>;
   getPreferences: handleUnaryCall<GetPreferencesRequest, GetPreferencesResponse>;
   updatePreference: handleUnaryCall<UpdatePreferenceRequest, UpdatePreferenceResponse>;
   setGuardianLock: handleUnaryCall<SetGuardianLockRequest, SetGuardianLockResponse>;
@@ -2413,6 +3172,51 @@ export interface NotificationsServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: GetUnreadCountResponse) => void,
+  ): ClientUnaryCall;
+  registerDeviceToken(
+    request: RegisterDeviceTokenRequest,
+    callback: (error: ServiceError | null, response: RegisterDeviceTokenResponse) => void,
+  ): ClientUnaryCall;
+  registerDeviceToken(
+    request: RegisterDeviceTokenRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RegisterDeviceTokenResponse) => void,
+  ): ClientUnaryCall;
+  registerDeviceToken(
+    request: RegisterDeviceTokenRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RegisterDeviceTokenResponse) => void,
+  ): ClientUnaryCall;
+  revokeDeviceToken(
+    request: RevokeDeviceTokenRequest,
+    callback: (error: ServiceError | null, response: RevokeDeviceTokenResponse) => void,
+  ): ClientUnaryCall;
+  revokeDeviceToken(
+    request: RevokeDeviceTokenRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: RevokeDeviceTokenResponse) => void,
+  ): ClientUnaryCall;
+  revokeDeviceToken(
+    request: RevokeDeviceTokenRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: RevokeDeviceTokenResponse) => void,
+  ): ClientUnaryCall;
+  listDeviceTokens(
+    request: ListDeviceTokensRequest,
+    callback: (error: ServiceError | null, response: ListDeviceTokensResponse) => void,
+  ): ClientUnaryCall;
+  listDeviceTokens(
+    request: ListDeviceTokensRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListDeviceTokensResponse) => void,
+  ): ClientUnaryCall;
+  listDeviceTokens(
+    request: ListDeviceTokensRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListDeviceTokensResponse) => void,
   ): ClientUnaryCall;
   getPreferences(
     request: GetPreferencesRequest,

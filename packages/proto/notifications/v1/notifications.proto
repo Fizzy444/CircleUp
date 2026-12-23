@@ -9,6 +9,9 @@ service NotificationsService {
   rpc MarkNotificationRead(MarkNotificationReadRequest) returns (MarkNotificationReadResponse);
   rpc MarkAllNotificationsRead(MarkAllNotificationsReadRequest) returns (MarkAllNotificationsReadResponse);
   rpc GetUnreadCount(GetUnreadCountRequest) returns (GetUnreadCountResponse);
+  rpc RegisterDeviceToken(RegisterDeviceTokenRequest) returns (RegisterDeviceTokenResponse);
+  rpc RevokeDeviceToken(RevokeDeviceTokenRequest) returns (RevokeDeviceTokenResponse);
+  rpc ListDeviceTokens(ListDeviceTokensRequest) returns (ListDeviceTokensResponse);
   rpc GetPreferences(GetPreferencesRequest) returns (GetPreferencesResponse);
   rpc UpdatePreference(UpdatePreferenceRequest) returns (UpdatePreferenceResponse);
   rpc SetGuardianLock(SetGuardianLockRequest) returns (SetGuardianLockResponse);
@@ -46,6 +49,45 @@ message MarkAllNotificationsReadRequest {}
 message MarkAllNotificationsReadResponse { uint32 updated_count = 1; }
 message GetUnreadCountRequest {}
 message GetUnreadCountResponse { uint32 unread_count = 1; }
+
+enum DevicePlatform {
+  DEVICE_PLATFORM_UNSPECIFIED = 0;
+  DEVICE_PLATFORM_ANDROID = 1;
+  DEVICE_PLATFORM_IOS = 2;
+  DEVICE_PLATFORM_WEB = 3;
+}
+
+message DeviceTokenSummary {
+  string id = 1;
+  string user_id = 2;
+  DevicePlatform platform = 3;
+  string token_preview = 4;
+  bool revoked = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message RegisterDeviceTokenRequest {
+  string token = 1;
+  DevicePlatform platform = 2;
+}
+message RegisterDeviceTokenResponse {
+  string device_token_id = 1;
+  DevicePlatform platform = 2;
+}
+
+message RevokeDeviceTokenRequest {
+  optional string device_token_id = 1;
+  optional string token = 2;
+}
+message RevokeDeviceTokenResponse {
+  bool revoked = 1;
+}
+
+message ListDeviceTokensRequest {}
+message ListDeviceTokensResponse {
+  repeated DeviceTokenSummary tokens = 1;
+}
 message NotificationPreference {
   string id = 1;
   string user_id = 2;
