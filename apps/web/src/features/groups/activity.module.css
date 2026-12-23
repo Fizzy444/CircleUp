@@ -1,0 +1,139 @@
+.frame {
+  overflow: auto;
+  min-height: 0;
+  padding: clamp(14px, 3vw, 38px);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.stack,
+.card,
+.section:not([hidden]),
+.grid,
+.hero {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+.stack {
+  max-width: 1120px;
+  margin: auto;
+}
+.row,
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.bar {
+  border-bottom: 1px solid #ffffff20;
+  padding-bottom: 16px;
+}
+.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+}
+.card,
+.hero {
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 16px;
+  border: 1px solid #ffffff12;
+  background: #282a30;
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 105% 100%, #514da5 0%, transparent 70%), #26284c;
+  gap: 6px;
+}
+.title,
+.heading,
+.value {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.title {
+  font-size: 24px;
+  margin-right: auto;
+}
+.heading {
+  font-size: 18px;
+}
+.value {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.label,
+.muted {
+  color: #c9cbd4;
+}
+.muted {
+  font-size: 13px;
+}
+.good {
+  color: #91ebbc;
+}
+.error {
+  color: #ffa9a7;
+}
+.frame button,
+.frame input {
+  min-height: 42px;
+  min-width: 0;
+  border: 1px solid #ffffff20;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: inherit;
+  background: var(--bg-input);
+  max-width: 100%;
+}
+.frame label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: #dedee6;
+  min-width: 0;
+  flex: 1 1 148px;
+}
+.frame input {
+  width: 100%;
+  background: #1e1f22;
+  font-size: 16px;
+}
+.frame button {
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.frame button:hover {
+  border-color: #b7bdff;
+}
+.frame button[aria-pressed='true'] {
+  background: #505bd5;
+  color: white;
+}
+.frame button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.frame .danger {
+  color: #ffaaa8;
+  background: #502e34;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+@media (max-width: 540px) {
+  .bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .frame button {
+    padding: 9px;
+  }
+}
