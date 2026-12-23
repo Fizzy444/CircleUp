@@ -8,6 +8,31 @@
       "android",
       "ios"
     ],
+    "ios": {
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "CircleUp uses your location while you actively share it with a group you choose.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "CircleUp keeps your timed group location sharing accurate while the app is in the background until your session expires or you tap Stop.",
+        "NSMicrophoneUsageDescription": "CircleUp uses your microphone for group audio and video calls.",
+        "NSCameraUsageDescription": "CircleUp uses your camera for group video calls.",
+        "UIBackgroundModes": [
+          "location",
+          "audio",
+          "voip"
+        ]
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "CAMERA",
+        "RECORD_AUDIO"
+      ]
+    },
     "plugins": [
       [
         "expo-image-picker",
