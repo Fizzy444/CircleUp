@@ -8,13 +8,14 @@
     "start": "next start -p 3001"
   },
   "dependencies": {
+    "@circleup/circles": "workspace:*",
     "@circleup/generated": "workspace:*",
     "@connectrpc/connect": "^2.4.2",
     "@connectrpc/connect-web": "^2.4.2",
+    "livekit-client": "^2.26.3",
     "next": "^15.5.0",
     "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "@circleup/circles": "workspace:*"
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

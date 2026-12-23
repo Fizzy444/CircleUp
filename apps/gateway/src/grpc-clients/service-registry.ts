@@ -107,6 +107,7 @@ export const ACTIVE_GATEWAY_PACKAGES: readonly string[] = [
   'notifications.v1',
   'admin.v1',
   'location.v1',
+  'calls.v1',
   'groups.v1', 'rules.v1', 'expenses.v1', 'events.v1', 'polls.v1', 'media.v1',
 ];
 
