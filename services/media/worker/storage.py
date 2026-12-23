@@ -21,7 +21,8 @@ def run(req):
     import boto3
     from botocore.config import Config
     s3 = boto3.client('s3', endpoint_url=os.getenv('S3_ENDPOINT') or None,
-                      config=Config(signature_version='s3v4', retries={'max_attempts': 2}))
+                      config=Config(s3={'addressing_style': 'path'} if os.getenv('S3_ENDPOINT') else {},
+                                    request_checksum_calculation='when_required', signature_version='s3v4', retries={'max_attempts': 2}))
     bucket = os.environ['MEDIA_BUCKET']
     key, op = req['key'], req['op']
     params = dict(Bucket=bucket, Key=key)
