@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './member-workspace.module.css';
+import { GroupActivity } from '../features/groups/activity';
 import { AccountPanel } from '../features/users/account-panel';
 import { SafetyPanel } from '../features/users/safety-panel';
 
@@ -22,7 +23,7 @@ function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) 
 
 export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [navigationOpen, setNavigationOpen] = useState(false);
-  const [view, setView] = useState<'messages' | 'account' | 'safety'>('messages');
+  const [view, setView] = useState<'messages' | 'groups' | 'account' | 'safety'>('messages');
   const navigationTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   function closeNavigation() {
@@ -65,6 +66,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             <Icon name="search" size={15} />
             <input disabled aria-label="Search direct messages (coming later)" placeholder="Search" />
           </div>
+          <button type="button" className={styles.sidebarLink} aria-current={view === 'groups' ? 'page' : undefined} onClick={() => { setView('groups'); closeNavigation(); }}>Group activity</button>
           <h2 className={styles.railSection}>Direct Messages</h2>
           <p>Direct messaging will appear here when it is available.</p>
           <button type="button" className={styles.sidebarLink} aria-current={view === 'safety' ? 'page' : undefined} onClick={() => { setView('safety'); closeNavigation(); }}>Safety and privacy</button>
@@ -84,12 +86,12 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
           <Icon name="menu" />
         </button>
         {view === 'messages' && <Icon name="Chat" size={20} />}
-        <strong>{view === 'account' ? 'My account' : view === 'safety' ? 'Safety and privacy' : 'Direct Messages'}</strong>
+        <strong>{view === 'groups' ? 'Groups' : view === 'account' ? 'My account' : view === 'safety' ? 'Safety and privacy' : 'Direct Messages'}</strong>
       </header>
-      {view === 'account' ? <AccountPanel onSignOut={onSignOut} /> : view === 'safety' ? <SafetyPanel /> : <div className={styles.workspaceEmpty}>
+      {view === 'groups' ? <GroupActivity /> : view === 'account' ? <AccountPanel onSignOut={onSignOut} /> : view === 'safety' ? <SafetyPanel /> : <div className={styles.workspaceEmpty}>
         <span className={styles.emptyIcon}><Icon name="Chat" size={30} /></span>
         <h1>Your conversations</h1>
-        <p role="status">Your account is active. Groups and direct messages will be available as those features are implemented.</p>
+        <p role="status">Your account is active. Open Group activity for expenses, events, polls and photos.</p>
       </div>}
     </main>
   </div>;

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file expenses/v1/expenses.proto.
  */
 export const file_expenses_v1_expenses: GenFile = /*@__PURE__*/
-  fileDesc("ChpleHBlbnNlcy92MS9leHBlbnNlcy5wcm90bxILZXhwZW5zZXMudjEikgEKEUV4cGVuc2VBbGxvY2F0aW9uEg8KB3VzZXJfaWQYASABKAkSGQoMYW1vdW50X21pbm9yGAIgASgDSACIAQESJAoXcGVyY2VudGFnZV9iYXNpc19wb2ludHMYAyABKA1IAYgBAUIPCg1fYW1vdW50X21pbm9yQhoKGF9wZXJjZW50YWdlX2Jhc2lzX3BvaW50cyLNAQoUQ3JlYXRlRXhwZW5zZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSIAoGYW1vdW50GAIgASgLMhAuY29tbW9uLnYxLk1vbmV5EhAKCHBheWVyX2lkGAMgASgJEi4KBnNoYXJlcxgEIAMoCzIeLmV4cGVuc2VzLnYxLkV4cGVuc2VBbGxvY2F0aW9uEioKCnNwbGl0X3R5cGUYBSABKA4yFi5leHBlbnNlcy52MS5TcGxpdFR5cGUSEwoLZGVzY3JpcHRpb24YBiABKAkiKwoVQ3JlYXRlRXhwZW5zZVJlc3BvbnNlEhIKCmV4cGVuc2VfaWQYASABKAkiYwoXUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSFAoMcmVjaXBpZW50X2lkGAIgASgJEiAKBmFtb3VudBgDIAEoCzIQLmNvbW1vbi52MS5Nb25leSIxChhSZWNvcmRTZXR0bGVtZW50UmVzcG9uc2USFQoNc2V0dGxlbWVudF9pZBgBIAEoCSpuCglTcGxpdFR5cGUSGgoWU1BMSVRfVFlQRV9VTlNQRUNJRklFRBAAEhQKEFNQTElUX1RZUEVfRVFVQUwQARIUChBTUExJVF9UWVBFX0VYQUNUEAISGQoVU1BMSVRfVFlQRV9QRVJDRU5UQUdFEAMyygEKD0V4cGVuc2VzU2VydmljZRJWCg1DcmVhdGVFeHBlbnNlEiEuZXhwZW5zZXMudjEuQ3JlYXRlRXhwZW5zZVJlcXVlc3QaIi5leHBlbnNlcy52MS5DcmVhdGVFeHBlbnNlUmVzcG9uc2USXwoQUmVjb3JkU2V0dGxlbWVudBIkLmV4cGVuc2VzLnYxLlJlY29yZFNldHRsZW1lbnRSZXF1ZXN0GiUuZXhwZW5zZXMudjEuUmVjb3JkU2V0dGxlbWVudFJlc3BvbnNlYgZwcm90bzM", [file_common_v1_common]);
+  fileDesc("ChpleHBlbnNlcy92MS9leHBlbnNlcy5wcm90bxILZXhwZW5zZXMudjEikgEKEUV4cGVuc2VBbGxvY2F0aW9uEg8KB3VzZXJfaWQYASABKAkSGQoMYW1vdW50X21pbm9yGAIgASgDSACIAQESJAoXcGVyY2VudGFnZV9iYXNpc19wb2ludHMYAyABKA1IAYgBAUIPCg1fYW1vdW50X21pbm9yQhoKGF9wZXJjZW50YWdlX2Jhc2lzX3BvaW50cyLNAQoUQ3JlYXRlRXhwZW5zZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSIAoGYW1vdW50GAIgASgLMhAuY29tbW9uLnYxLk1vbmV5EhAKCHBheWVyX2lkGAMgASgJEi4KBnNoYXJlcxgEIAMoCzIeLmV4cGVuc2VzLnYxLkV4cGVuc2VBbGxvY2F0aW9uEioKCnNwbGl0X3R5cGUYBSABKA4yFi5leHBlbnNlcy52MS5TcGxpdFR5cGUSEwoLZGVzY3JpcHRpb24YBiABKAkiKwoVQ3JlYXRlRXhwZW5zZVJlc3BvbnNlEhIKCmV4cGVuc2VfaWQYASABKAkiYwoXUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSFAoMcmVjaXBpZW50X2lkGAIgASgJEiAKBmFtb3VudBgDIAEoCzIQLmNvbW1vbi52MS5Nb25leSIxChhSZWNvcmRTZXR0bGVtZW50UmVzcG9uc2USFQoNc2V0dGxlbWVudF9pZBgBIAEoCSIxChhDb25maXJtU2V0dGxlbWVudFJlcXVlc3QSFQoNc2V0dGxlbWVudF9pZBgBIAEoCSIyChlDb25maXJtU2V0dGxlbWVudFJlc3BvbnNlEhUKDXNldHRsZW1lbnRfaWQYASABKAkiOAoSR2V0QmFsYW5jZXNSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgJEhAKCGN1cnJlbmN5GAIgASgJIjAKB0JhbGFuY2USDwoHdXNlcl9pZBgBIAEoCRIUCgxhbW91bnRfbWlub3IYAiABKAMiRAoERGVidBIQCghwYXllcl9pZBgBIAEoCRIUCgxyZWNpcGllbnRfaWQYAiABKAkSFAoMYW1vdW50X21pbm9yGAMgASgDIl8KE0dldEJhbGFuY2VzUmVzcG9uc2USJgoIYmFsYW5jZXMYASADKAsyFC5leHBlbnNlcy52MS5CYWxhbmNlEiAKBWRlYnRzGAIgAygLMhEuZXhwZW5zZXMudjEuRGVidCpuCglTcGxpdFR5cGUSGgoWU1BMSVRfVFlQRV9VTlNQRUNJRklFRBAAEhQKEFNQTElUX1RZUEVfRVFVQUwQARIUChBTUExJVF9UWVBFX0VYQUNUEAISGQoVU1BMSVRfVFlQRV9QRVJDRU5UQUdFEAMygAMKD0V4cGVuc2VzU2VydmljZRJiChFDb25maXJtU2V0dGxlbWVudBIlLmV4cGVuc2VzLnYxLkNvbmZpcm1TZXR0bGVtZW50UmVxdWVzdBomLmV4cGVuc2VzLnYxLkNvbmZpcm1TZXR0bGVtZW50UmVzcG9uc2USUAoLR2V0QmFsYW5jZXMSHy5leHBlbnNlcy52MS5HZXRCYWxhbmNlc1JlcXVlc3QaIC5leHBlbnNlcy52MS5HZXRCYWxhbmNlc1Jlc3BvbnNlElYKDUNyZWF0ZUV4cGVuc2USIS5leHBlbnNlcy52MS5DcmVhdGVFeHBlbnNlUmVxdWVzdBoiLmV4cGVuc2VzLnYxLkNyZWF0ZUV4cGVuc2VSZXNwb25zZRJfChBSZWNvcmRTZXR0bGVtZW50EiQuZXhwZW5zZXMudjEuUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QaJS5leHBlbnNlcy52MS5SZWNvcmRTZXR0bGVtZW50UmVzcG9uc2ViBnByb3RvMw", [file_common_v1_common]);
 
 /**
  * @generated from message expenses.v1.ExpenseAllocation
@@ -145,6 +145,133 @@ export const RecordSettlementResponseSchema: GenMessage<RecordSettlementResponse
   messageDesc(file_expenses_v1_expenses, 4);
 
 /**
+ * @generated from message expenses.v1.ConfirmSettlementRequest
+ */
+export type ConfirmSettlementRequest = Message<"expenses.v1.ConfirmSettlementRequest"> & {
+  /**
+   * @generated from field: string settlement_id = 1;
+   */
+  settlementId: string;
+};
+
+/**
+ * Describes the message expenses.v1.ConfirmSettlementRequest.
+ * Use `create(ConfirmSettlementRequestSchema)` to create a new message.
+ */
+export const ConfirmSettlementRequestSchema: GenMessage<ConfirmSettlementRequest> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 5);
+
+/**
+ * @generated from message expenses.v1.ConfirmSettlementResponse
+ */
+export type ConfirmSettlementResponse = Message<"expenses.v1.ConfirmSettlementResponse"> & {
+  /**
+   * @generated from field: string settlement_id = 1;
+   */
+  settlementId: string;
+};
+
+/**
+ * Describes the message expenses.v1.ConfirmSettlementResponse.
+ * Use `create(ConfirmSettlementResponseSchema)` to create a new message.
+ */
+export const ConfirmSettlementResponseSchema: GenMessage<ConfirmSettlementResponse> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 6);
+
+/**
+ * @generated from message expenses.v1.GetBalancesRequest
+ */
+export type GetBalancesRequest = Message<"expenses.v1.GetBalancesRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string currency = 2;
+   */
+  currency: string;
+};
+
+/**
+ * Describes the message expenses.v1.GetBalancesRequest.
+ * Use `create(GetBalancesRequestSchema)` to create a new message.
+ */
+export const GetBalancesRequestSchema: GenMessage<GetBalancesRequest> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 7);
+
+/**
+ * @generated from message expenses.v1.Balance
+ */
+export type Balance = Message<"expenses.v1.Balance"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: int64 amount_minor = 2;
+   */
+  amountMinor: bigint;
+};
+
+/**
+ * Describes the message expenses.v1.Balance.
+ * Use `create(BalanceSchema)` to create a new message.
+ */
+export const BalanceSchema: GenMessage<Balance> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 8);
+
+/**
+ * @generated from message expenses.v1.Debt
+ */
+export type Debt = Message<"expenses.v1.Debt"> & {
+  /**
+   * @generated from field: string payer_id = 1;
+   */
+  payerId: string;
+
+  /**
+   * @generated from field: string recipient_id = 2;
+   */
+  recipientId: string;
+
+  /**
+   * @generated from field: int64 amount_minor = 3;
+   */
+  amountMinor: bigint;
+};
+
+/**
+ * Describes the message expenses.v1.Debt.
+ * Use `create(DebtSchema)` to create a new message.
+ */
+export const DebtSchema: GenMessage<Debt> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 9);
+
+/**
+ * @generated from message expenses.v1.GetBalancesResponse
+ */
+export type GetBalancesResponse = Message<"expenses.v1.GetBalancesResponse"> & {
+  /**
+   * @generated from field: repeated expenses.v1.Balance balances = 1;
+   */
+  balances: Balance[];
+
+  /**
+   * @generated from field: repeated expenses.v1.Debt debts = 2;
+   */
+  debts: Debt[];
+};
+
+/**
+ * Describes the message expenses.v1.GetBalancesResponse.
+ * Use `create(GetBalancesResponseSchema)` to create a new message.
+ */
+export const GetBalancesResponseSchema: GenMessage<GetBalancesResponse> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 10);
+
+/**
  * @generated from enum expenses.v1.SplitType
  */
 export enum SplitType {
@@ -179,6 +306,22 @@ export const SplitTypeSchema: GenEnum<SplitType> = /*@__PURE__*/
  * @generated from service expenses.v1.ExpensesService
  */
 export const ExpensesService: GenService<{
+  /**
+   * @generated from rpc expenses.v1.ExpensesService.ConfirmSettlement
+   */
+  confirmSettlement: {
+    methodKind: "unary";
+    input: typeof ConfirmSettlementRequestSchema;
+    output: typeof ConfirmSettlementResponseSchema;
+  },
+  /**
+   * @generated from rpc expenses.v1.ExpensesService.GetBalances
+   */
+  getBalances: {
+    methodKind: "unary";
+    input: typeof GetBalancesRequestSchema;
+    output: typeof GetBalancesResponseSchema;
+  },
   /**
    * @generated from rpc expenses.v1.ExpensesService.CreateExpense
    */
