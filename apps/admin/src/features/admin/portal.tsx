@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { RulesPanel, PlacesPanel } from './settings-panels';
 import { identity, session } from './grpc';
 import { errorMessage } from './ui';
 import { Dashboard, AuditPanel } from './audit-panel';
@@ -8,7 +9,7 @@ import { DirectoryPanel } from './directory-panel';
 import { UsersPanel, GroupsPanel } from './operations-panel';
 import { ReportsPanel } from './reports-panel';
 
-const pages = ['Overview', 'Users', 'Groups', 'Regions', 'Organizations', 'Reports', 'Audit log'] as const;
+const pages = ['Overview', 'Users', 'Groups', 'Regions', 'Organizations', 'Reports', 'Rules', 'Places', 'Audit log'] as const;
 type Page = typeof pages[number];
 type Account = Awaited<ReturnType<typeof identity.getMe>>;
 
@@ -71,12 +72,14 @@ export function AdminPortal() {
 
   const canWrite = account.accountRole === 'ADMIN';
   return <div className="portal">
-    <aside className={`sidebar ${menuOpen ? 'open' : ''}`}><Brand /><nav aria-label="Administration">{pages.map(item => <button type="button" key={item} className={page === item ? 'nav-item selected' : 'nav-item'} aria-current={page === item ? 'page' : undefined} onClick={() => { setPage(item); setMenuOpen(false); }}>{item}</button>)}</nav>
+    <aside className={`sidebar ${menuOpen ? 'open' : ''}`}><Brand /><nav aria-label="Administration">{pages.filter(p=>canWrite||p!=='Rules').map(item => <button type="button" key={item} className={page === item ? 'nav-item selected' : 'nav-item'} aria-current={page === item ? 'page' : undefined} onClick={() => { setPage(item); setMenuOpen(false); }}>{item}</button>)}</nav>
       <div className="sidebar-account"><span className="account-avatar" aria-hidden="true">{(account.displayName || account.email).charAt(0).toUpperCase()}</span><div><strong>{account.displayName || account.email}</strong><small>{account.accountRole.toLowerCase()}</small></div><button className="secondary" onClick={signOut} disabled={pending}>Sign out</button></div>
     </aside>
     <main className="main-content"><header className="topbar"><button className="secondary mobile-menu" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen}>Menu</button><span>Administration</span><span className="topbar-account">{account.email}</span></header>
-      <div className="content"><header className="page-title"><h1>{page}</h1><p>{({ Overview: 'Monitor platform activity and account status.', Users: 'Review accounts, roles and access.', Groups: 'Inspect group ownership and membership.', Regions: 'Manage regional directories.', Organizations: 'Manage organizations and their regional assignments.', Reports: 'Review reported content and record moderation decisions.', 'Audit log': 'Inspect recorded administrative activity.' })[page]}</p></header>
+      <div className="content"><header className="page-title"><h1>{page}</h1><p>{({ Rules: 'Inspect effective rules, manage feature access and restore versions.', Places: 'Find recommendations by distance and manage their details.', Overview: 'Monitor platform activity and account status.', Users: 'Review accounts, roles and access.', Groups: 'Inspect group ownership and membership.', Regions: 'Manage regional directories.', Organizations: 'Manage organizations and their regional assignments.', Reports: 'Review reported content and record moderation decisions.', 'Audit log': 'Inspect recorded administrative activity.' })[page]}</p></header>
         {error && <p className="notice error" role="alert">{error}</p>}
+        {page==='Rules'&&canWrite&&<RulesPanel/>}
+        {page==='Places'&&<PlacesPanel canWrite={canWrite}/>}
         {page === 'Overview' && <Dashboard />}
         {page === 'Users' && <UsersPanel canWrite={canWrite} />}
         {page === 'Groups' && <GroupsPanel canWrite={canWrite} />}
