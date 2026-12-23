@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file events/v1/events.proto.
  */
 export const file_events_v1_events: GenFile = /*@__PURE__*/
-  fileDesc("ChZldmVudHMvdjEvZXZlbnRzLnByb3RvEglldmVudHMudjEiygEKEkNyZWF0ZUV2ZW50UmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRItCglzdGFydHNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKCGxvY2F0aW9uGAYgASgJSACIAQFCCwoJX2xvY2F0aW9uIicKE0NyZWF0ZUV2ZW50UmVzcG9uc2USEAoIZXZlbnRfaWQYASABKAkiTQoOU2V0UlNWUFJlcXVlc3QSEAoIZXZlbnRfaWQYASABKAkSKQoIcmVzcG9uc2UYAiABKA4yFy5ldmVudHMudjEuUnN2cFJlc3BvbnNlIiIKD1NldFJTVlBSZXNwb25zZRIPCgdyc3ZwX2lkGAEgASgJIiYKEkNhbmNlbEV2ZW50UmVxdWVzdBIQCghldmVudF9pZBgBIAEoCSInChNDYW5jZWxFdmVudFJlc3BvbnNlEhAKCGV2ZW50X2lkGAEgASgJKnsKDFJzdnBSZXNwb25zZRIdChlSU1ZQX1JFU1BPTlNFX1VOU1BFQ0lGSUVEEAASFwoTUlNWUF9SRVNQT05TRV9HT0lORxABEhoKFlJTVlBfUkVTUE9OU0VfREVDTElORUQQAhIXChNSU1ZQX1JFU1BPTlNFX01BWUJFEAMy7QEKDUV2ZW50c1NlcnZpY2USTAoLQ3JlYXRlRXZlbnQSHS5ldmVudHMudjEuQ3JlYXRlRXZlbnRSZXF1ZXN0Gh4uZXZlbnRzLnYxLkNyZWF0ZUV2ZW50UmVzcG9uc2USQAoHU2V0UlNWUBIZLmV2ZW50cy52MS5TZXRSU1ZQUmVxdWVzdBoaLmV2ZW50cy52MS5TZXRSU1ZQUmVzcG9uc2USTAoLQ2FuY2VsRXZlbnQSHS5ldmVudHMudjEuQ2FuY2VsRXZlbnRSZXF1ZXN0Gh4uZXZlbnRzLnYxLkNhbmNlbEV2ZW50UmVzcG9uc2ViBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("ChZldmVudHMvdjEvZXZlbnRzLnByb3RvEglldmVudHMudjEiygEKEkNyZWF0ZUV2ZW50UmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRItCglzdGFydHNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEisKB2VuZHNfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhUKCGxvY2F0aW9uGAYgASgJSACIAQFCCwoJX2xvY2F0aW9uIicKE0NyZWF0ZUV2ZW50UmVzcG9uc2USEAoIZXZlbnRfaWQYASABKAkiTQoOU2V0UlNWUFJlcXVlc3QSEAoIZXZlbnRfaWQYASABKAkSKQoIcmVzcG9uc2UYAiABKA4yFy5ldmVudHMudjEuUnN2cFJlc3BvbnNlIiIKD1NldFJTVlBSZXNwb25zZRIPCgdyc3ZwX2lkGAEgASgJIiYKEkNhbmNlbEV2ZW50UmVxdWVzdBIQCghldmVudF9pZBgBIAEoCSInChNDYW5jZWxFdmVudFJlc3BvbnNlEhAKCGV2ZW50X2lkGAEgASgJIsgBChBFZGl0RXZlbnRSZXF1ZXN0EhAKCGV2ZW50X2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEi0KCXN0YXJ0c19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZW5kc19hdBgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFQoIbG9jYXRpb24YBiABKAlIAIgBAUILCglfbG9jYXRpb24iJQoRRWRpdEV2ZW50UmVzcG9uc2USEAoIZXZlbnRfaWQYASABKAkiNQoRTGlzdEV2ZW50c1JlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSDgoGY3Vyc29yGAIgASgJIr8BCglFdmVudEl0ZW0SEAoIZXZlbnRfaWQYASABKAkSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSLQoJc3RhcnRzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIrCgdlbmRzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghsb2NhdGlvbhgGIAEoCRIOCgZzdGF0dXMYByABKAkiSgoSTGlzdEV2ZW50c1Jlc3BvbnNlEiQKBmV2ZW50cxgBIAMoCzIULmV2ZW50cy52MS5FdmVudEl0ZW0SDgoGY3Vyc29yGAIgASgJIikKFVN0YXJ0RXZlbnRDYWxsUmVxdWVzdBIQCghldmVudF9pZBgBIAEoCSIpChZTdGFydEV2ZW50Q2FsbFJlc3BvbnNlEg8KB2NhbGxfaWQYASABKAkilgEKFUNyZWF0ZUZyb21Qb2xsUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRIPCgdwb2xsX2lkGAIgASgJEi0KCXN0YXJ0c19hdBgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKwoHZW5kc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiKgoWQ3JlYXRlRnJvbVBvbGxSZXNwb25zZRIQCghldmVudF9pZBgBIAEoCSp7CgxSc3ZwUmVzcG9uc2USHQoZUlNWUF9SRVNQT05TRV9VTlNQRUNJRklFRBAAEhcKE1JTVlBfUkVTUE9OU0VfR09JTkcQARIaChZSU1ZQX1JFU1BPTlNFX0RFQ0xJTkVEEAISFwoTUlNWUF9SRVNQT05TRV9NQVlCRRADMq4ECg1FdmVudHNTZXJ2aWNlEkYKCUVkaXRFdmVudBIbLmV2ZW50cy52MS5FZGl0RXZlbnRSZXF1ZXN0GhwuZXZlbnRzLnYxLkVkaXRFdmVudFJlc3BvbnNlEkkKCkxpc3RFdmVudHMSHC5ldmVudHMudjEuTGlzdEV2ZW50c1JlcXVlc3QaHS5ldmVudHMudjEuTGlzdEV2ZW50c1Jlc3BvbnNlElUKDlN0YXJ0RXZlbnRDYWxsEiAuZXZlbnRzLnYxLlN0YXJ0RXZlbnRDYWxsUmVxdWVzdBohLmV2ZW50cy52MS5TdGFydEV2ZW50Q2FsbFJlc3BvbnNlElUKDkNyZWF0ZUZyb21Qb2xsEiAuZXZlbnRzLnYxLkNyZWF0ZUZyb21Qb2xsUmVxdWVzdBohLmV2ZW50cy52MS5DcmVhdGVGcm9tUG9sbFJlc3BvbnNlEkwKC0NyZWF0ZUV2ZW50Eh0uZXZlbnRzLnYxLkNyZWF0ZUV2ZW50UmVxdWVzdBoeLmV2ZW50cy52MS5DcmVhdGVFdmVudFJlc3BvbnNlEkAKB1NldFJTVlASGS5ldmVudHMudjEuU2V0UlNWUFJlcXVlc3QaGi5ldmVudHMudjEuU2V0UlNWUFJlc3BvbnNlEkwKC0NhbmNlbEV2ZW50Eh0uZXZlbnRzLnYxLkNhbmNlbEV2ZW50UmVxdWVzdBoeLmV2ZW50cy52MS5DYW5jZWxFdmVudFJlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message events.v1.CreateEventRequest
@@ -147,6 +147,239 @@ export const CancelEventResponseSchema: GenMessage<CancelEventResponse> = /*@__P
   messageDesc(file_events_v1_events, 5);
 
 /**
+ * @generated from message events.v1.EditEventRequest
+ */
+export type EditEventRequest = Message<"events.v1.EditEventRequest"> & {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp starts_at = 4;
+   */
+  startsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 5;
+   */
+  endsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: optional string location = 6;
+   */
+  location?: string | undefined;
+};
+
+/**
+ * Describes the message events.v1.EditEventRequest.
+ * Use `create(EditEventRequestSchema)` to create a new message.
+ */
+export const EditEventRequestSchema: GenMessage<EditEventRequest> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 6);
+
+/**
+ * @generated from message events.v1.EditEventResponse
+ */
+export type EditEventResponse = Message<"events.v1.EditEventResponse"> & {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+};
+
+/**
+ * Describes the message events.v1.EditEventResponse.
+ * Use `create(EditEventResponseSchema)` to create a new message.
+ */
+export const EditEventResponseSchema: GenMessage<EditEventResponse> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 7);
+
+/**
+ * @generated from message events.v1.ListEventsRequest
+ */
+export type ListEventsRequest = Message<"events.v1.ListEventsRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string cursor = 2;
+   */
+  cursor: string;
+};
+
+/**
+ * Describes the message events.v1.ListEventsRequest.
+ * Use `create(ListEventsRequestSchema)` to create a new message.
+ */
+export const ListEventsRequestSchema: GenMessage<ListEventsRequest> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 8);
+
+/**
+ * @generated from message events.v1.EventItem
+ */
+export type EventItem = Message<"events.v1.EventItem"> & {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp starts_at = 4;
+   */
+  startsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 5;
+   */
+  endsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: string location = 6;
+   */
+  location: string;
+
+  /**
+   * @generated from field: string status = 7;
+   */
+  status: string;
+};
+
+/**
+ * Describes the message events.v1.EventItem.
+ * Use `create(EventItemSchema)` to create a new message.
+ */
+export const EventItemSchema: GenMessage<EventItem> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 9);
+
+/**
+ * @generated from message events.v1.ListEventsResponse
+ */
+export type ListEventsResponse = Message<"events.v1.ListEventsResponse"> & {
+  /**
+   * @generated from field: repeated events.v1.EventItem events = 1;
+   */
+  events: EventItem[];
+
+  /**
+   * @generated from field: string cursor = 2;
+   */
+  cursor: string;
+};
+
+/**
+ * Describes the message events.v1.ListEventsResponse.
+ * Use `create(ListEventsResponseSchema)` to create a new message.
+ */
+export const ListEventsResponseSchema: GenMessage<ListEventsResponse> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 10);
+
+/**
+ * @generated from message events.v1.StartEventCallRequest
+ */
+export type StartEventCallRequest = Message<"events.v1.StartEventCallRequest"> & {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+};
+
+/**
+ * Describes the message events.v1.StartEventCallRequest.
+ * Use `create(StartEventCallRequestSchema)` to create a new message.
+ */
+export const StartEventCallRequestSchema: GenMessage<StartEventCallRequest> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 11);
+
+/**
+ * @generated from message events.v1.StartEventCallResponse
+ */
+export type StartEventCallResponse = Message<"events.v1.StartEventCallResponse"> & {
+  /**
+   * @generated from field: string call_id = 1;
+   */
+  callId: string;
+};
+
+/**
+ * Describes the message events.v1.StartEventCallResponse.
+ * Use `create(StartEventCallResponseSchema)` to create a new message.
+ */
+export const StartEventCallResponseSchema: GenMessage<StartEventCallResponse> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 12);
+
+/**
+ * @generated from message events.v1.CreateFromPollRequest
+ */
+export type CreateFromPollRequest = Message<"events.v1.CreateFromPollRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string poll_id = 2;
+   */
+  pollId: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp starts_at = 3;
+   */
+  startsAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp ends_at = 4;
+   */
+  endsAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message events.v1.CreateFromPollRequest.
+ * Use `create(CreateFromPollRequestSchema)` to create a new message.
+ */
+export const CreateFromPollRequestSchema: GenMessage<CreateFromPollRequest> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 13);
+
+/**
+ * @generated from message events.v1.CreateFromPollResponse
+ */
+export type CreateFromPollResponse = Message<"events.v1.CreateFromPollResponse"> & {
+  /**
+   * @generated from field: string event_id = 1;
+   */
+  eventId: string;
+};
+
+/**
+ * Describes the message events.v1.CreateFromPollResponse.
+ * Use `create(CreateFromPollResponseSchema)` to create a new message.
+ */
+export const CreateFromPollResponseSchema: GenMessage<CreateFromPollResponse> = /*@__PURE__*/
+  messageDesc(file_events_v1_events, 14);
+
+/**
  * @generated from enum events.v1.RsvpResponse
  */
 export enum RsvpResponse {
@@ -181,6 +414,38 @@ export const RsvpResponseSchema: GenEnum<RsvpResponse> = /*@__PURE__*/
  * @generated from service events.v1.EventsService
  */
 export const EventsService: GenService<{
+  /**
+   * @generated from rpc events.v1.EventsService.EditEvent
+   */
+  editEvent: {
+    methodKind: "unary";
+    input: typeof EditEventRequestSchema;
+    output: typeof EditEventResponseSchema;
+  },
+  /**
+   * @generated from rpc events.v1.EventsService.ListEvents
+   */
+  listEvents: {
+    methodKind: "unary";
+    input: typeof ListEventsRequestSchema;
+    output: typeof ListEventsResponseSchema;
+  },
+  /**
+   * @generated from rpc events.v1.EventsService.StartEventCall
+   */
+  startEventCall: {
+    methodKind: "unary";
+    input: typeof StartEventCallRequestSchema;
+    output: typeof StartEventCallResponseSchema;
+  },
+  /**
+   * @generated from rpc events.v1.EventsService.CreateFromPoll
+   */
+  createFromPoll: {
+    methodKind: "unary";
+    input: typeof CreateFromPollRequestSchema;
+    output: typeof CreateFromPollResponseSchema;
+  },
   /**
    * @generated from rpc events.v1.EventsService.CreateEvent
    */

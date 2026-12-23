@@ -50,4 +50,19 @@ export class GroupsController {
   updateGroupState(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.updateGroupState(input, actor));
   }
+
+  @GrpcMethod('GroupsService', 'RemoveMember')
+  removeMember(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.groups.removeMember(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'TransferOwnership')
+  transferOwnership(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.groups.transferOwnership(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'LeaveGroup')
+  leaveGroup(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.groups.leaveGroup(input, actor));
+  }
 }

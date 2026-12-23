@@ -7,7 +7,7 @@ import { NotificationsService } from '@circleup/generated/web/notifications/v1/n
 import { AdminService } from '@circleup/generated/web/admin/v1/admin_pb';
 import { ModerationQueueService } from '@circleup/generated/web/admin/v1/moderation_pb';
 
-const transport = createGrpcWebTransport({
+export const transport = createGrpcWebTransport({
   baseUrl: process.env.NEXT_PUBLIC_GRPC_URL ?? 'http://localhost:3000',
   fetch: (input, init) => globalThis.fetch(input, { ...init, credentials: 'include' }),
 });

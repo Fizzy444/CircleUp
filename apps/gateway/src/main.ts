@@ -15,7 +15,8 @@ import { AdminIdentityGroupOpsService } from '@circleup/generated/web/admin/v1/a
 import { ModerationQueueService } from '@circleup/generated/web/admin/v1/moderation_pb';
 import { LocationService } from '@circleup/generated/web/location/v1/location_pb';
 import { AppModule } from './app.module';
-import { CORE_GRPC, NOTIFICATIONS_GRPC, LOCATION_GRPC, isActiveGatewayGrpcPath } from './grpc-clients/service-registry';
+import { activityRoutes } from './grpc-clients/activity-routes';
+import { EXPENSES_GRPC, MEDIA_GRPC, EVENTS_GRPC, CORE_GRPC, NOTIFICATIONS_GRPC, LOCATION_GRPC, isActiveGatewayGrpcPath } from './grpc-clients/service-registry';
 import { createDomainRoutes } from './grpc-clients/domain-routes';
 import { createAuthInterceptor } from './auth/auth-guard';
 import { createAuthRoutes } from './auth/auth-rpc';
@@ -37,6 +38,7 @@ async function bootstrap() {
       notificationsRoutes(router);
       adminRoutes(router);
       locationRoutes(router);
+      activityRoutes(router, core, app.get<ClientGrpc>(EXPENSES_GRPC), app.get<ClientGrpc>(EVENTS_GRPC), app.get<ClientGrpc>(MEDIA_GRPC));
     },
     interceptors: [createAuthInterceptor({ allowedOrigins })],
     connect: false,

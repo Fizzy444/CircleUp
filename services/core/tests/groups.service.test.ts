@@ -227,3 +227,119 @@ test('updateGroupState enforces legal transitions, rejects DELETED->ACTIVE, and 
     error => appErrorCode(error, GrpcStatusCode.FAILED_PRECONDITION),
   );
 });
+
+test('removeMember enforces role hierarchy, logs audit, and emits group.member.removed', async () => {
+  const { publisher, published } = createFakePublisher();
+  let deleted = false;
+  const thirdUser = '00000000-0000-4000-8000-000000000003';
+  const tx = {
+    groupMembership: {
+      findUnique: async ({ where }: { where: { groupId_userId: { userId: string } } }) =>
+        where.groupId_userId.userId === thirdUser
+          ? { id: 'm3', role: 'MEMBER' }
+          : { id: MEMBERSHIP_ID, role: 'ADMIN' },
+      delete: async () => { deleted = true; },
+    },
+    auditLog: { create: async () => ({ id: 'audit-1' }) },
+  };
+  const db = {
+    group: { findUnique: async () => ({ id: GROUP_ID, ownerId: OWNER_ID, status: 'ACTIVE' }) },
+    groupMembership: {
+      findUnique: async ({ where }: { where: { groupId_userId: { userId: string } } }) =>
+        where.groupId_userId.userId === OWNER_ID ? { role: 'OWNER' } : { role: 'ADMIN' },
+    },
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  } as unknown as PrismaClient;
+
+  const service = new GroupsService(db, publisher);
+
+  // ADMIN cannot remove another ADMIN
+  await assert.rejects(
+    service.removeMember({ groupId: GROUP_ID, userId: thirdUser.replace('3', '4') }, memberActor),
+    error => appErrorCode(error, GrpcStatusCode.PERMISSION_DENIED),
+  );
+  // Cannot remove OWNER
+  await assert.rejects(
+    service.removeMember({ groupId: GROUP_ID, userId: OWNER_ID }, memberActor),
+    error => appErrorCode(error, GrpcStatusCode.FAILED_PRECONDITION),
+  );
+  // OWNER removes MEMBER cleanly
+  const removed = await service.removeMember({ groupId: GROUP_ID, userId: thirdUser }, ownerActor);
+  assert.deepEqual(removed, { groupId: GROUP_ID, removedUserId: thirdUser });
+  assert.equal(deleted, true);
+  assert.equal(published[0].name, 'group.member.removed');
+  assert.deepEqual(published[0].payload, { groupId: GROUP_ID, userId: thirdUser });
+});
+
+test('transferOwnership requires OWNER, blocks self-transfer, promotes target, and demotes previous owner to ADMIN', async () => {
+  const { publisher } = createFakePublisher();
+  let newGroupOwner = OWNER_ID;
+  const roleUpdates: Array<{ id: string; role: string }> = [];
+  const tx = {
+    groupMembership: {
+      findUnique: async ({ where }: { where: { groupId_userId: { userId: string } } }) =>
+        where.groupId_userId.userId === MEMBER_ID ? { id: 'm-new' } : { id: 'm-old' },
+      update: async ({ where, data }: { where: { id: string }; data: { role: string } }) => {
+        roleUpdates.push({ id: where.id, role: data.role });
+        return {};
+      },
+    },
+    group: {
+      update: async ({ data }: { data: { ownerId: string } }) => {
+        newGroupOwner = data.ownerId;
+        return {};
+      },
+    },
+    auditLog: { create: async () => ({ id: 'audit-1' }) },
+  };
+  const db = {
+    group: { findUnique: async () => ({ id: GROUP_ID, ownerId: OWNER_ID, status: 'ACTIVE' }) },
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  } as unknown as PrismaClient;
+
+  const service = new GroupsService(db, publisher);
+  await assert.rejects(
+    service.transferOwnership({ groupId: GROUP_ID, newOwnerId: MEMBER_ID }, memberActor),
+    error => appErrorCode(error, GrpcStatusCode.PERMISSION_DENIED),
+  );
+  await assert.rejects(
+    service.transferOwnership({ groupId: GROUP_ID, newOwnerId: OWNER_ID }, ownerActor),
+    error => appErrorCode(error, GrpcStatusCode.INVALID_ARGUMENT),
+  );
+
+  const result = await service.transferOwnership({ groupId: GROUP_ID, newOwnerId: MEMBER_ID }, ownerActor);
+  assert.deepEqual(result, { groupId: GROUP_ID, previousOwnerId: OWNER_ID, newOwnerId: MEMBER_ID });
+  assert.equal(newGroupOwner, MEMBER_ID);
+  assert.deepEqual(roleUpdates, [
+    { id: 'm-new', role: 'OWNER' },
+    { id: 'm-old', role: 'ADMIN' },
+  ]);
+});
+
+test('leaveGroup blocks OWNER from leaving and emits group.member.removed for members', async () => {
+  const { publisher, published } = createFakePublisher();
+  let leftDeleted = false;
+  const tx = {
+    groupMembership: {
+      findUnique: async () => ({ id: MEMBERSHIP_ID, role: 'MEMBER' }),
+      delete: async () => { leftDeleted = true; },
+    },
+    auditLog: { create: async () => ({ id: 'audit-1' }) },
+  };
+  const db = {
+    group: { findUnique: async () => ({ id: GROUP_ID, ownerId: OWNER_ID, status: 'ACTIVE' }) },
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  } as unknown as PrismaClient;
+
+  const service = new GroupsService(db, publisher);
+  await assert.rejects(
+    service.leaveGroup({ groupId: GROUP_ID }, ownerActor),
+    error => appErrorCode(error, GrpcStatusCode.FAILED_PRECONDITION),
+  );
+
+  const result = await service.leaveGroup({ groupId: GROUP_ID }, memberActor);
+  assert.deepEqual(result, { groupId: GROUP_ID, left: true });
+  assert.equal(leftDeleted, true);
+  assert.equal(published[0].name, 'group.member.removed');
+  assert.deepEqual(published[0].payload, { groupId: GROUP_ID, userId: MEMBER_ID });
+});
