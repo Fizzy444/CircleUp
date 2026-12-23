@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { activitySectionForNotification, type ActivitySection } from '@circleup/circles';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { ConnectError } from '@connectrpc/connect';
 import {
@@ -8,7 +9,7 @@ import {
 import { notificationsClient } from '../auth/grpc';
 import { sharedStyles as styles } from '../mobile-styles';
 
-export type MobileTab = 'groups' | 'location' | 'calls' | 'notifications' | 'guardian' | 'account';
+export type MobileTab = 'groups' | 'activity' | 'location' | 'calls' | 'notifications' | 'guardian' | 'account';
 
 export function resolveNotificationRoute(
   item: Pick<NotificationItem, 'category' | 'templateKey'>,
@@ -16,6 +17,7 @@ export function resolveNotificationRoute(
   const key = `${item.category} ${item.templateKey}`.toLowerCase();
   if (key.includes('call')) return 'calls';
   if (key.includes('location') || key.includes('pin')) return 'location';
+  if (/expense|event|poll|media|photo/.test(key)) return 'activity';
   if (key.includes('group') || key.includes('invite')) return 'groups';
   if (key.includes('guardian') || key.includes('consent')) return 'guardian';
   return 'notifications';
@@ -28,7 +30,7 @@ export function NotificationsScreen({
 }: {
   accessToken: string;
   onUnreadCountChange?: (count: number) => void;
-  onNavigate?: (tab: MobileTab) => void;
+  onNavigate?: (tab: MobileTab, groupId?: string, section?: ActivitySection) => void;
 }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -177,7 +179,11 @@ export function NotificationsScreen({
                 </Text>
                 <View style={styles.row}>
                   {onNavigate && target !== 'notifications' ? (
-                    <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => onNavigate(target)}>
+                    <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => {
+                      let groupId: string | undefined;
+                      try { const payload = JSON.parse(item.payloadJson); if (typeof payload?.groupId === 'string') groupId = payload.groupId; } catch { /* No group context. */ }
+                      onNavigate(target, groupId, target === 'activity' ? activitySectionForNotification(item.category, item.templateKey) : undefined);
+                    }}>
                       <Text style={styles.secondaryButtonText}>Open {target}</Text>
                     </Pressable>
                   ) : null}

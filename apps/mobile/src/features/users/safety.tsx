@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { mobileColors } from '../mobile-styles';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { UserBlock } from '@circleup/generated/web/admin/v1/moderation_pb';
 import { blockClient, reportClient } from '../auth/grpc';
@@ -68,9 +69,9 @@ export function Safety({ accessToken }: { accessToken: string }) {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 14, marginTop: 10 }, heading: { color: '#172b22', fontSize: 19, fontWeight: '700' }, label: { color: '#4e6055', fontSize: 14 }, error: { color: '#a01e28' },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, choice: { borderWidth: 1, borderColor: '#9caea3', borderRadius: 6, minHeight: 44, padding: 10, justifyContent: 'center' }, selected: { backgroundColor: '#e1f1e7', borderColor: '#17603e' },
-  input: { color: '#172b22', borderWidth: 1, borderColor: '#9caea3', borderRadius: 8, minHeight: 48, padding: 12, fontSize: 16 },
-  button: { backgroundColor: '#17603e', minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 8 }, buttonText: { color: '#fff', fontWeight: '700' },
-  block: { gap: 8, borderTopWidth: 1, borderColor: '#d7e1da', paddingTop: 12 },
+  section: { gap: 14, marginTop: 10 }, heading: { color: mobileColors.ink, fontSize: 19, fontWeight: '700' }, label: { color: mobileColors.secondary, fontSize: 14 }, error: { color: mobileColors.danger },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, choice: { borderWidth: 1, borderColor: mobileColors.inputBorder, borderRadius: 6, minHeight: 44, padding: 10, justifyContent: 'center' }, selected: { backgroundColor: mobileColors.primaryMuted, borderColor: mobileColors.primary },
+  input: { color: mobileColors.ink, borderWidth: 1, borderColor: mobileColors.inputBorder, borderRadius: 8, minHeight: 48, padding: 12, fontSize: 16 },
+  button: { backgroundColor: mobileColors.primary, minHeight: 48, justifyContent: 'center', alignItems: 'center', borderRadius: 8 }, buttonText: { color: '#fff', fontWeight: '700' },
+  block: { gap: 8, borderTopWidth: 1, borderColor: mobileColors.border, paddingTop: 12 },
 });

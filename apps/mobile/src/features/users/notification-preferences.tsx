@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { mobileColors } from '../mobile-styles';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Channel, type NotificationPreference } from '@circleup/generated/web/notifications/v1/notifications_pb';
 import { notificationsClient } from '../auth/grpc';
@@ -42,7 +43,7 @@ export function NotificationPreferences({ accessToken }: { accessToken: string }
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 12, marginTop: 12 }, heading: { fontSize: 20, fontWeight: '700', color: '#172b22' },
-  category: { borderTopWidth: 1, borderColor: '#d7e1da', paddingTop: 12 }, categoryTitle: { fontWeight: '600', textTransform: 'capitalize', color: '#172b22' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, label: { color: '#4e6055' }, error: { color: '#a01e28' },
+  section: { gap: 12, marginTop: 12 }, heading: { fontSize: 20, fontWeight: '700', color: mobileColors.ink },
+  category: { borderTopWidth: 1, borderColor: mobileColors.border, paddingTop: 12 }, categoryTitle: { fontWeight: '600', textTransform: 'capitalize', color: mobileColors.ink },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, label: { color: mobileColors.secondary }, error: { color: mobileColors.danger },
 });

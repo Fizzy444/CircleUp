@@ -31,6 +31,12 @@ test('createNotificationsRoutes forwards verified actor/request/idempotency meta
     getService: () => ({
       enqueueNotification: () => throwError(() => new Error('internal secret db error')),
       listNotifications: () => of({ notificationIds: ['n-1'], page: { nextCursor: '' } }),
+      markNotificationRead: () => of({}),
+      markAllNotificationsRead: () => of({}),
+      getUnreadCount: () => of({ unreadCount: 3 }),
+      registerDeviceToken: () => of({}),
+      revokeDeviceToken: () => of({}),
+      listDeviceTokens: () => of({}),
       getPreferences: (input: unknown, metadata: Metadata) => {
         capturedInput = input;
         capturedMetadata = metadata;
@@ -100,6 +106,7 @@ test('createNotificationsRoutes forwards verified actor/request/idempotency meta
   assert.equal(capturedMetadata?.get(IDEMPOTENCY_KEY_HEADER)[0], 'idem-123');
   assert.equal(response.preferences.length, 1);
   assert.equal(response.preferences[0].channel, Channel.EMAIL);
+  assert.equal((await client.getUnreadCount({}, { headers: { [ACTOR_ID_HEADER]: USER_ID, [ACTOR_ROLES_HEADER]: 'USER', [REQUEST_ID_HEADER]: REQ_ID } })).unreadCount, 3);
 
   await assert.rejects(
     () => client.enqueueNotification({ userId: USER_ID, templateKey: 'x', deduplicationKey: 'y', channel: Channel.EMAIL }),

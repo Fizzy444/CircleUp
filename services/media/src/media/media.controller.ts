@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { GrpcMethod, RpcException } from '@nestjs/microservices';
 import { Metadata,status } from '@grpc/grpc-js';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
@@ -9,11 +10,25 @@ import { actor,check,db,member,mutate,uuid,Tx } from './support';
 import { accepts,manages } from './domain';
 
 async function object<T>(op:string,key:string,args:object={}):Promise<T>{
+  const worker = resolve(__dirname, '../../worker/storage.py');
+  const windows = process.platform === 'win32';
+  const local = resolve(__dirname, '../../.venv', windows ? 'Scripts/python.exe' : 'bin/python');
+  const python = process.env.MEDIA_PYTHON || (existsSync(local) ? local : windows ? 'python' : 'python3');
   try {
-    const {stdout}=await promisify(execFile)(process.env.MEDIA_PYTHON || 'python3',
-      [resolve(__dirname,'../../worker/storage.py'), JSON.stringify({op,key,...args})],{timeout:30000});
+    const {stdout}=await promisify(execFile)(python,[worker,JSON.stringify({op,key,...args})],{timeout:30000});
     return JSON.parse(stdout);
-  } catch { throw new RpcException({code:status.FAILED_PRECONDITION,message:'Object operation failed'}); }
+  } catch (error) {
+    const {code,stderr='',killed} = error as {code?:string|number;stderr?:string;killed?:boolean};
+    const message = code==='ENOENT' || /Python was not found/i.test(stderr) ? 'Media worker requires Python. Check MEDIA_PYTHON.'
+      : /ModuleNotFoundError|ImportError/.test(stderr) ? 'Install the media worker dependencies from worker/requirements.txt.'
+      : /NoSuchBucket|KeyError: .MEDIA_BUCKET/.test(stderr) ? 'Photo storage bucket is missing. Check MEDIA_BUCKET.'
+      : /NoCredentialsError|AccessDenied|SignatureDoesNotMatch|InvalidAccessKeyId/.test(stderr) ? 'Photo storage authentication failed. Check the media service configuration.'
+      : killed || /EndpointConnectionError|ConnectTimeoutError/.test(stderr) ? 'Photo storage is unavailable. Check the storage endpoint.'
+      : /UnidentifiedImageError|Unexpected upload|Invalid photo|DecompressionBombError/.test(stderr) ? 'Choose a valid JPEG, PNG or WebP photo and try again.'
+      : 'Photo storage could not finish this operation.';
+    console.error('[media]',op,code,stderr.split('\n').filter(Boolean).pop()?.match(/^[a-zA-Z0-9_.]+/)?.[0]);
+    throw new RpcException({code:status.FAILED_PRECONDITION,message});
+  }
 }
 const quota=BigInt(process.env.GROUP_MEDIA_BYTES ?? '1073741824');
 async function usage(tx:Tx,groupId:string){

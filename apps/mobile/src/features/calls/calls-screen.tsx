@@ -218,7 +218,7 @@ export function CallsScreen({
         setMicEnabled(true);
         setCamEnabled(wantVideo);
         onIncomingCall?.(undefined);
-        setNotice(joined.livekit?.roomName ? `Joined room ${joined.livekit.roomName}.` : 'Joined call.');
+        setNotice(joined.livekit?.roomName ? `Joined call session ${joined.livekit.roomName}.` : 'Joined call session.');
         await loadCalls();
       } catch (reason) {
         setError(ConnectError.from(reason).rawMessage);

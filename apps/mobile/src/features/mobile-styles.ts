@@ -1,17 +1,19 @@
 import { StyleSheet } from 'react-native';
 
 export const mobileColors = {
-  canvas: '#f4f7f5',
-  surface: '#ffffff',
-  primary: '#17603e',
-  primaryMuted: '#e7f1ec',
-  ink: '#172b22',
-  secondary: '#4e6055',
-  border: '#d7e1da',
-  inputBorder: '#9caea3',
-  danger: '#a01e28',
-  dangerSurface: '#fbeced',
-  badgeBg: '#e8eeea',
+  canvas: '#313338',
+  rail: '#1e1f22',
+  surface: '#2b2d31',
+  primary: '#5865f2',
+  link: '#bcc2ff',
+  primaryMuted: '#404249',
+  ink: '#f2f3f5',
+  secondary: '#b5bac1',
+  border: '#404249',
+  inputBorder: '#757b86',
+  danger: '#ffb4b6',
+  dangerSurface: '#47292e',
+  badgeBg: '#404249',
 } as const;
 
 export const sharedStyles = StyleSheet.create({
@@ -73,7 +75,7 @@ export const sharedStyles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: mobileColors.surface,
   },
-  secondaryButtonText: { color: mobileColors.primary, fontSize: 13, fontWeight: '600' },
+  secondaryButtonText: { color: mobileColors.link, fontSize: 13, fontWeight: '600' },
   dangerButton: {
     borderWidth: 1,
     borderColor: mobileColors.danger,
@@ -105,7 +107,7 @@ export const sharedStyles = StyleSheet.create({
   },
   badgeActive: { backgroundColor: mobileColors.primaryMuted },
   badgeText: { color: mobileColors.ink, fontSize: 11, fontWeight: '700' },
-  badgeActiveText: { color: mobileColors.primary },
+  badgeActiveText: { color: '#75dba1' },
   errorBox: {
     padding: 10,
     borderRadius: 8,
@@ -142,7 +144,7 @@ export const sharedStyles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: mobileColors.border,
-    backgroundColor: '#e9efeb',
+    backgroundColor: '#232428',
     overflow: 'hidden',
     position: 'relative',
   },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { ConnectError } from '@connectrpc/connect';
 import {
@@ -9,7 +9,8 @@ import {
   type GroupSummary,
 } from '@circleup/generated/web/groups/v1/groups_pb';
 import { groupsClient } from '../auth/grpc';
-import { sharedStyles as styles } from '../mobile-styles';
+import { mobileColors, sharedStyles as styles } from '../mobile-styles';
+import type { ActivitySection } from '@circleup/circles';
 
 function roleLabel(role: GroupRole): string {
   if (role === GroupRole.OWNER) return 'Owner';
@@ -29,12 +30,17 @@ export function GroupsScreen({
   accessToken,
   selectedGroupId,
   onSelectGroup,
+  onGroupsChange,
+  onOpenActivity,
 }: {
   accessToken: string;
   selectedGroupId: string;
   onSelectGroup: (groupId: string, groupName: string) => void;
+  onGroupsChange: (groups: GroupSummary[]) => void;
+  onOpenActivity: (section: ActivitySection) => void;
 }) {
   const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [action, setAction] = useState<'create' | 'join' | undefined>();
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [groupName, setGroupName] = useState('');
   const [inviteToken, setInviteToken] = useState('');
@@ -45,28 +51,32 @@ export function GroupsScreen({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const selectedId = useRef(selectedGroupId);
+  selectedId.current = selectedGroupId;
+  const memberRequest = useRef(0);
 
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
   const selectedGroup = groups.find(g => g.groupId === selectedGroupId) ?? groups[0];
 
-  const loadGroups = useCallback(async () => {
+  const loadGroups = useCallback(async (preferredId?: string) => {
     setLoading(true);
     setError('');
     try {
       const res = await groupsClient.listMyGroups({ page: { limit: 50 } }, { headers: { Authorization: `Bearer ${accessToken}` } });
       setGroups(res.groups);
-      if (!selectedGroupId && res.groups[0]) {
-        onSelectGroup(res.groups[0].groupId, res.groups[0].name);
-      }
+      onGroupsChange(res.groups);
+      const selected = res.groups.find(group => group.groupId === (preferredId ?? selectedId.current)) ?? res.groups[0];
+      onSelectGroup(selected?.groupId ?? '', selected?.name ?? '');
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
       setLoading(false);
     }
-  }, [accessToken, onSelectGroup, selectedGroupId]);
+  }, [accessToken, onSelectGroup, onGroupsChange]);
 
   const loadMembers = useCallback(
     async (groupId: string) => {
+      const request = ++memberRequest.current;
       if (!groupId) {
         setMembers([]);
         return;
@@ -76,9 +86,9 @@ export function GroupsScreen({
           { groupId, page: { limit: 50 } },
           { headers: { Authorization: `Bearer ${accessToken}` } },
         );
-        setMembers(res.members);
+        if (request === memberRequest.current) setMembers(res.members);
       } catch (reason) {
-        setError(ConnectError.from(reason).rawMessage);
+        if (request === memberRequest.current) setError(ConnectError.from(reason).rawMessage);
       }
     },
     [accessToken],
@@ -89,9 +99,9 @@ export function GroupsScreen({
   }, [loadGroups]);
 
   useEffect(() => {
-    if (selectedGroup?.groupId) {
-      void loadMembers(selectedGroup.groupId);
-    }
+    setMembers([]);
+    setGeneratedToken('');
+    void loadMembers(selectedGroup?.groupId ?? '');
   }, [selectedGroup?.groupId, loadMembers]);
 
   async function handleCreate() {
@@ -105,7 +115,8 @@ export function GroupsScreen({
       setGroupName('');
       setNotice(`Group "${name}" created.`);
       onSelectGroup(res.groupId, name);
-      await loadGroups();
+      await loadGroups(res.groupId);
+      setAction(undefined);
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
@@ -163,7 +174,7 @@ export function GroupsScreen({
         const res = await groupsClient.acceptInvitation({ token: inviteToken.trim() }, { headers: authHeaders });
         onSelectGroup(res.groupId, '');
         setNotice('Joined group.');
-        await loadGroups();
+        await loadGroups(res.groupId);
       } else {
         await groupsClient.declineInvitation({ token: inviteToken.trim() }, { headers: authHeaders });
         setNotice('Invitation declined.');
@@ -285,9 +296,9 @@ export function GroupsScreen({
   return (
     <View style={styles.scroll}>
       <View style={styles.headerRow}>
-        <View>
-          <Text accessibilityRole="header" style={styles.title}>Groups</Text>
-          <Text style={styles.subtitle}>Create circles and manage members.</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text accessibilityRole="header" style={styles.title}>{selectedGroup?.name || 'Your circles'}</Text>
+          <Text style={styles.subtitle}>{selectedGroup ? `${selectedGroup.memberCount} members · ${statusLabel(selectedGroup.status)}` : 'Create a group or join one.'}</Text>
         </View>
         <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadGroups()}>
           <Text style={styles.secondaryButtonText}>Refresh</Text>
@@ -297,7 +308,12 @@ export function GroupsScreen({
       {error ? <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text></View> : null}
       {notice ? <View style={styles.noticeBox}><Text accessibilityLiveRegion="polite" style={styles.noticeText}>{notice}</Text></View> : null}
 
-      <View style={styles.card}>
+      <View style={styles.row}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: action === 'create' }} style={[styles.button, { flex: 1 }]} onPress={() => setAction(value => value === 'create' ? undefined : 'create')}><Text style={styles.buttonText}>New group</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: action === 'join' }} style={[styles.secondaryButton, { flex: 1 }]} onPress={() => setAction(value => value === 'join' ? undefined : 'join')}><Text style={styles.secondaryButtonText}>Join group</Text></Pressable>
+      </View>
+
+      {action === 'create' && <View style={styles.card}>
         <Text style={styles.cardTitle}>Create a group</Text>
         <TextInput
           accessibilityLabel="Group name"
@@ -305,6 +321,7 @@ export function GroupsScreen({
           value={groupName}
           onChangeText={setGroupName}
           placeholder="Weekend trip"
+          placeholderTextColor={mobileColors.secondary}
           maxLength={80}
         />
         <Pressable
@@ -315,9 +332,9 @@ export function GroupsScreen({
         >
           <Text style={styles.buttonText}>Create group</Text>
         </Pressable>
-      </View>
+      </View>}
 
-      <View style={styles.card}>
+      {action === 'join' && <View style={styles.card}>
         <Text style={styles.cardTitle}>Join or decline an invitation</Text>
         <TextInput
           accessibilityLabel="Invitation token"
@@ -325,6 +342,7 @@ export function GroupsScreen({
           value={inviteToken}
           onChangeText={setInviteToken}
           placeholder="Paste invite token"
+          placeholderTextColor={mobileColors.secondary}
           autoCapitalize="none"
         />
         <View style={styles.row}>
@@ -345,46 +363,29 @@ export function GroupsScreen({
             <Text style={styles.secondaryButtonText}>Decline</Text>
           </Pressable>
         </View>
-      </View>
+      </View>}
 
-      <View style={styles.card}>
+      {!selectedGroup && <View style={styles.card}>
         <Text style={styles.cardTitle}>My groups</Text>
         {loading ? (
           <Text style={styles.empty}>Loading groups…</Text>
-        ) : groups.length === 0 ? (
-          <Text style={styles.empty}>No groups yet. Create one above or accept an invite.</Text>
         ) : (
-          groups.map(group => {
-            const active = selectedGroup?.groupId === group.groupId;
-            return (
-              <Pressable
-                key={group.groupId}
-                accessibilityRole="button"
-                onPress={() => onSelectGroup(group.groupId, group.name)}
-                style={[styles.listItem, active && styles.listItemActive]}
-              >
-                <View style={styles.rowBetween}>
-                  <Text style={styles.itemTitle}>{group.name}</Text>
-                  <View style={[styles.badge, group.status === GroupStatus.ACTIVE && styles.badgeActive]}>
-                    <Text style={[styles.badgeText, group.status === GroupStatus.ACTIVE && styles.badgeActiveText]}>
-                      {statusLabel(group.status)}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.itemMeta}>
-                  {group.memberCount} members · {roleLabel(group.myRole)}
-                  {active ? ' · Selected' : ''}
-                </Text>
-              </Pressable>
-            );
-          })
+          <Text style={styles.empty}>No groups yet. Create one above or accept an invite.</Text>
         )}
-      </View>
+      </View>}
 
       {selectedGroup ? (
+        <>
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Plan your next meetup</Text>
+          <Pressable accessibilityRole="button" style={styles.button} onPress={() => onOpenActivity('Events')}><Text style={styles.buttonText}>Open events</Text></Pressable>
+        </View>
+        <View style={styles.card}>
+          {(['Events', 'Photos', 'Expenses', 'Polls'] as const).map(section => <Pressable key={section} accessibilityRole="button" onPress={() => onOpenActivity(section)} style={[styles.rowBetween, { minHeight: 44, borderBottomWidth: 1, borderColor: mobileColors.border }]}><Text style={styles.itemTitle}>{section === 'Photos' ? 'Album' : section}</Text><Text style={styles.itemMeta}>›</Text></Pressable>)}
+        </View>
         <View style={styles.card}>
           <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>{selectedGroup.name} — Members</Text>
+            <Text style={styles.cardTitle}>Members & invitations</Text>
             {!isOwner ? (
               <Pressable accessibilityRole="button" style={styles.dangerButton} onPress={confirmLeave}>
                 <Text style={styles.dangerButtonText}>Leave</Text>
@@ -395,7 +396,7 @@ export function GroupsScreen({
           {canManage ? (
             <View style={{ gap: 8 }}>
               <Pressable accessibilityRole="button" style={styles.button} disabled={pending} onPress={() => void handleGenerateInvite()}>
-                <Text style={styles.buttonText}>Generate invite link token</Text>
+                <Text style={styles.buttonText}>Create invite link</Text>
               </Pressable>
               {generatedToken ? (
                 <View style={styles.tokenBox}>
@@ -425,6 +426,7 @@ export function GroupsScreen({
                 onChangeText={setContactDestination}
                 autoCapitalize="none"
                 placeholder={contactChannel === InviteChannel.EMAIL ? 'friend@example.com' : '+919876543210'}
+                placeholderTextColor={mobileColors.secondary}
               />
               <Pressable
                 accessibilityRole="button"
@@ -440,12 +442,12 @@ export function GroupsScreen({
           {members.map(member => (
             <View key={member.membershipId} style={styles.listItem}>
               <View style={styles.rowBetween}>
-                <Text style={styles.itemTitle}>{member.displayName}</Text>
+                <View style={styles.row}><View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: mobileColors.primaryMuted, alignItems: 'center', justifyContent: 'center' }}><Text style={styles.itemTitle}>{member.displayName?.charAt(0).toUpperCase() || '?'}</Text></View><Text style={styles.itemTitle}>{member.displayName}</Text></View>
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{roleLabel(member.role)}</Text>
                 </View>
               </View>
-              <Text style={styles.itemMeta}>{member.userId}</Text>
+              <Text selectable style={styles.itemMeta}>{member.userId}</Text>
               <View style={styles.row}>
                 {isOwner && member.role !== GroupRole.OWNER ? (
                   <>
@@ -485,6 +487,7 @@ export function GroupsScreen({
             </View>
           ))}
         </View>
+        </>
       ) : null}
     </View>
   );

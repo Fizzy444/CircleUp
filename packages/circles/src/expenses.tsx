@@ -21,7 +21,7 @@ export function Expenses() {
   const [adding, add] = useState(false),
     [settling, settle] = useState(false);
   const [entries, log] = useState<
-    { title: string; by: string; amount: bigint }[]
+    { date?: string; title: string; by: string; amount: bigint }[]
   >(
     demo
       ? [
@@ -34,7 +34,15 @@ export function Expenses() {
   const [net, update] = useState<Record<string, bigint>>(
       demo ? { '0': 42000n, '1': 6000n, '2': -48000n } : {},
     ),
-    [settlementId, confirmId] = useState(''),
+    [cursor, next] = useState(''),
+    [payments, setPayments] = useState<
+      {
+        settlementId: string;
+        payerId: string;
+        recipientId: string;
+        amountMinor: bigint;
+      }[]
+    >([]),
     [recipientId, recipient] = useState(''),
     [payment, pay] = useState('');
   const [debts, setDebts] = useState<
@@ -42,17 +50,25 @@ export function Expenses() {
   >([]);
   const name = (id: string) =>
     members.find((m) => m.userId === id)?.displayName || id;
-  async function refresh() {
+  async function refresh(beforeExpenseId = '') {
     if (demo) return;
-    setLoaded(false);
-    setDebts([]);
+
     const data = await api.expenses.getBalances(
-      { groupId, currency: 'INR' },
+      { groupId, currency: 'INR', beforeExpenseId },
       api.read,
     );
     update(
       Object.fromEntries(data.balances.map((b) => [b.userId, b.amountMinor])),
     );
+    const rows = data.entries.map((e) => ({
+      title: e.description,
+      by: name(e.payerId),
+      amount: e.amountMinor,
+      date: new Date(e.createdAt).toLocaleDateString(),
+    }));
+    log((old) => (beforeExpenseId ? [...old, ...rows] : rows));
+    next(data.nextExpenseId);
+    setPayments(data.pendingRepayments);
     setDebts(data.debts);
     setLoaded(true);
   }
@@ -85,10 +101,11 @@ export function Expenses() {
       await api.write('expense', data, (o) =>
         api.expenses.createExpense(data, o),
       );
-    log((old) => [
-      { title: data.description, by: name(payerId), amount: total },
-      ...old,
-    ]);
+    if (demo)
+      log((old) => [
+        { title: data.description, by: name(payerId), amount: total },
+        ...old,
+      ]);
     add(false);
     describe('');
     setAmount('');
@@ -105,13 +122,13 @@ export function Expenses() {
       recipientId,
       amount: { minorUnits: n, currency: 'INR' },
     };
-    const result = await api.write('repay', data, (o) =>
+    await api.write('repay', data, (o) =>
       api.expenses.recordSettlement(data, o),
     );
     pay('');
-    return (
-      'Share this confirmation ID with the recipient: ' + result.settlementId
-    );
+    settle(false);
+    await refresh();
+    return 'Payment recorded. Waiting for the recipient to confirm.';
   }
   return (
     <>
@@ -153,6 +170,43 @@ export function Expenses() {
         </Box>
       </Box>
       {status}
+      {!adding &&
+        payments.map((p) => (
+          <Box kind="card" key={p.settlementId}>
+            <Label>
+              {name(p.payerId)} → {name(p.recipientId)} ·{' '}
+              {format(p.amountMinor)}
+            </Label>
+            {p.recipientId === me ? (
+              <Button
+                disabled={pending}
+                label="Confirm money received"
+                on={() =>
+                  run(async () => {
+                    if (
+                      !(await ui.confirm(
+                        'Received ' +
+                          format(p.amountMinor) +
+                          ' from ' +
+                          name(p.payerId) +
+                          '?',
+                      ))
+                    )
+                      return;
+                    const data = { settlementId: p.settlementId };
+                    await api.write('confirm', data, (o) =>
+                      api.expenses.confirmSettlement(data, o),
+                    );
+                    await refresh();
+                    return 'Repayment confirmed.';
+                  })
+                }
+              />
+            ) : (
+              <Label kind="muted">Waiting for confirmation</Label>
+            )}
+          </Box>
+        ))}
       {adding ? (
         <Box kind="card">
           <Label kind="heading">New expense</Label>{' '}
@@ -253,36 +307,16 @@ export function Expenses() {
             disabled={pending}
             on={() => run(record)}
           />
-          <Field name="Confirmation ID" value={settlementId} set={confirmId} />
-          <Button
-            label="Confirm money received"
-            on={() =>
-              run(async () => {
-                if (
-                  !settlementId.trim() ||
-                  !(await ui.confirm('Confirm you received this payment?'))
-                )
-                  return;
-                const data = { settlementId: settlementId.trim() };
-                await api.write('confirm', data, (o) =>
-                  api.expenses.confirmSettlement(data, o),
-                );
-                confirmId('');
-                await refresh();
-                return 'Repayment confirmed.';
-              })
-            }
-          />
         </Box>
       ) : (
         <Box kind="grid">
           <Box kind="list">
             <Label kind="heading">
-              {demo ? 'Recent expenses' : 'Added this session'}
+              {demo ? 'Recent expenses' : 'Expense history'}
             </Label>
             {!entries.length && (
               <Label kind="muted">
-                Expenses you add here will appear until you leave this group.
+                {loaded ? 'No expenses yet.' : 'Loading expenses…'}
               </Label>
             )}
             {entries.map((e, i) => (
@@ -290,11 +324,20 @@ export function Expenses() {
                 <ui.Avatar name={e.by} />
                 <Box kind="body">
                   <Label>{e.title}</Label>
-                  <Label kind="muted">{e.by} paid</Label>
+                  <Label kind="muted">
+                    {e.by} paid{e.date ? ' · ' + e.date : ''}
+                  </Label>
                 </Box>
                 <Label>{format(e.amount)}</Label>
               </Box>
             ))}
+            {!!cursor && (
+              <Button
+                disabled={pending}
+                label="Older expenses"
+                on={() => run(() => refresh(cursor))}
+              />
+            )}
           </Box>
           <Box kind="list">
             <Box kind="between">

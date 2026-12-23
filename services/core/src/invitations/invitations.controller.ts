@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { GrpcMethod, Payload, RpcException } from '@nestjs/microservices';
 import { type ActorContext, toGrpcErrorPayload } from '@circleup/common';
 import { CurrentActor } from '../auth/grpc-auth.guard';
 import { InvitationsService } from './invitations.service';
@@ -17,32 +17,32 @@ export class InvitationsController {
   }
 
   @GrpcMethod('GroupsService', 'InviteMember')
-  inviteMember(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  inviteMember(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.inviteMember(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'AcceptInvitation')
-  acceptInvitation(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  acceptInvitation(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.acceptInvitation(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'DeclineInvitation')
-  declineInvitation(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  declineInvitation(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.declineInvitation(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'ListInvitations')
-  listInvitations(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  listInvitations(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.listInvitations(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'RevokeInvitation')
-  revokeInvitation(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  revokeInvitation(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.revokeInvitation(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'InviteMemberByContact')
-  inviteMemberByContact(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  inviteMemberByContact(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.invitations.inviteMemberByContact(input, actor));
   }
 }

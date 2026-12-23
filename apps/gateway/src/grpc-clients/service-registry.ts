@@ -26,7 +26,7 @@ export const GATEWAY_SERVICE_DEFINITIONS: readonly GatewayServiceDefinition[] = 
   {
     key: 'core',
     token: CORE_GRPC,
-    packages: ['common.v1', 'identity.v1', 'groups.v1', 'rules.v1', 'admin.v1'],
+    packages: ['common.v1', 'identity.v1', 'groups.v1', 'rules.v1', 'admin.v1', 'guardian.v1'],
     protoFiles: [
       'common/v1/health.proto',
       'identity/v1/identity.proto',
@@ -40,8 +40,9 @@ export const GATEWAY_SERVICE_DEFINITIONS: readonly GatewayServiceDefinition[] = 
       'admin/v1/moderation.proto',
       'admin/v1/audit.proto',
       'admin/v1/admin_ops.proto',
+      'guardian/v1/guardian.proto',
     ],
-    publicPackages: ['common.v1', 'identity.v1', 'groups.v1', 'rules.v1', 'admin.v1'],
+    publicPackages: ['common.v1', 'identity.v1', 'groups.v1', 'rules.v1', 'admin.v1', 'guardian.v1'],
   },
   {
     key: 'notifications',
@@ -107,7 +108,7 @@ export const ACTIVE_GATEWAY_PACKAGES: readonly string[] = [
   'notifications.v1',
   'admin.v1',
   'location.v1',
-  'calls.v1',
+  'calls.v1', 'guardian.v1',
   'groups.v1', 'rules.v1', 'expenses.v1', 'events.v1', 'polls.v1', 'media.v1',
 ];
 

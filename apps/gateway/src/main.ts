@@ -14,9 +14,8 @@ import { AdminAuditDashboardService } from '@circleup/generated/web/admin/v1/aud
 import { AdminIdentityGroupOpsService } from '@circleup/generated/web/admin/v1/admin_ops_pb';
 import { ModerationQueueService } from '@circleup/generated/web/admin/v1/moderation_pb';
 import { LocationService } from '@circleup/generated/web/location/v1/location_pb';
-import { CallsService } from '@circleup/generated/web/calls/v1/calls_pb';
 import { AppModule } from './app.module';
-import { activityRoutes } from './grpc-clients/activity-routes';
+import { activityRoutes, memberRoutes } from './grpc-clients/activity-routes';
 import { EXPENSES_GRPC, MEDIA_GRPC, EVENTS_GRPC, CORE_GRPC, NOTIFICATIONS_GRPC, LOCATION_GRPC, CALLS_GRPC, isActiveGatewayGrpcPath } from './grpc-clients/service-registry';
 import { createDomainRoutes } from './grpc-clients/domain-routes';
 import { createAuthInterceptor } from './auth/auth-guard';
@@ -33,14 +32,13 @@ async function bootstrap() {
   const notificationsRoutes = createNotificationsRoutes(notifications);
   const adminRoutes = createDomainRoutes(core, 'core', [AdminService, AdminDirectoryService, ModerationQueueService, AdminAuditDashboardService, AdminIdentityGroupOpsService]);
   const locationRoutes = createDomainRoutes(app.get<ClientGrpc>(LOCATION_GRPC), 'location', [LocationService]);
-  const callsRoutes = createDomainRoutes(app.get<ClientGrpc>(CALLS_GRPC), 'calls', [CallsService]);
   const handler = connectNodeAdapter({
     routes: router => {
       authRoutes(router);
       notificationsRoutes(router);
       adminRoutes(router);
       locationRoutes(router);
-      callsRoutes(router);
+      memberRoutes(router, core, app.get<ClientGrpc>(CALLS_GRPC));
       activityRoutes(router, core, app.get<ClientGrpc>(EXPENSES_GRPC), app.get<ClientGrpc>(EVENTS_GRPC), app.get<ClientGrpc>(MEDIA_GRPC));
     },
     interceptors: [createAuthInterceptor({ allowedOrigins })],

@@ -1,4 +1,4 @@
-import { createClient, type Transport } from '@connectrpc/connect';
+import { createClient, type Client, type Transport } from '@connectrpc/connect';
 import { GroupsService } from '@circleup/generated/web/groups/v1/groups_pb';
 import { ExpensesService } from '@circleup/generated/web/expenses/v1/expenses_pb';
 import { EventsService } from '@circleup/generated/web/events/v1/events_pb';
@@ -6,11 +6,22 @@ import { PollsService } from '@circleup/generated/web/polls/v1/polls_pb';
 import { MediaService } from '@circleup/generated/web/media/v1/media_pb';
 import { PlacesService } from '@circleup/generated/web/admin/v1/places_pb';
 import { IdentityService } from '@circleup/generated/web/identity/v1/identity_pb';
+export interface Api {
+  read: { headers?: Record<string, string>; timeoutMs: number };
+  write<T>(name: string, input: unknown, send: (opts: { headers: Record<string, string>; timeoutMs: number }) => Promise<T>): Promise<T>;
+  groups: Client<typeof GroupsService>;
+  identity: Client<typeof IdentityService>;
+  expenses: Client<typeof ExpensesService>;
+  events: Client<typeof EventsService>;
+  polls: Client<typeof PollsService>;
+  media: Client<typeof MediaService>;
+  places: Client<typeof PlacesService>;
+}
 export function client(
   transport: Transport,
   uuid: () => string,
   token?: string,
-) {
+): Api {
   const headers = token ? { authorization: 'Bearer ' + token } : undefined;
   const read = { headers, timeoutMs: 15000 };
   const keys = new Map<string, string>();
@@ -47,7 +58,6 @@ export function client(
     places: createClient(PlacesService, transport),
   };
 }
-export type Api = ReturnType<typeof client>;
 export type Member = { userId: string; displayName: string };
 export type Group = { groupId: string; name: string; myRole: number };
 export function minor(value: string) {

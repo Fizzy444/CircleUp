@@ -2,18 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { restoreSession, saveSession, revokeSession } from './session';
 import { loginClient, verificationClient } from './grpc';
-import { GroupActivity } from '../groups/activity';
 import { WorkspaceHub } from '../workspace-hub';
+import { mobileColors } from '../mobile-styles';
 
 export function LoginScreen() {
-  const [showActivity, setShowActivity] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [resetMessage, setResetMessage] = useState('');
   const [accessToken, setAccessToken] = useState<string>();
-  const signedIn = Boolean(accessToken);
   const busy = useRef(false);
   useEffect(() => {
     let mounted = true;
@@ -43,7 +41,7 @@ export function LoginScreen() {
   async function signOut() {
     if (busy.current) return;
     busy.current = true; setPending(true); setError('');
-    try { await revokeSession(); setAccessToken(undefined); setShowActivity(false); }
+    try { await revokeSession(); setAccessToken(undefined); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to sign out. Try again.'); }
     finally { busy.current = false; setPending(false); }
   }
@@ -55,27 +53,23 @@ export function LoginScreen() {
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to send reset link.'); }
     finally { busy.current = false; setPending(false); }
   }
-  if (showActivity && accessToken) {
-    return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable accessibilityRole="button" onPress={() => setShowActivity(false)} style={{ padding: 14 }}><Text style={{ color: '#12604b', fontSize: 16, fontWeight: '600' }}>‹  CircleUp Hub</Text></Pressable>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 48, width: '100%', maxWidth: 760, alignSelf: 'center' }}><GroupActivity token={accessToken} /></ScrollView>
+  if (accessToken) {
+    return <SafeAreaView style={{ flex: 1, backgroundColor: mobileColors.canvas }}><KeyboardAvoidingView style={{ flex: 1, backgroundColor: mobileColors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 48, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+        {!!error && <Text accessibilityRole="alert" style={{ color: mobileColors.danger }}>{error}</Text>}
+        <WorkspaceHub accessToken={accessToken} pending={pending} onSignOut={() => void signOut()} />
+      </ScrollView>
     </KeyboardAvoidingView></SafeAreaView>;
   }
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.panel}>
-      <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>{signedIn ? 'CircleUp Hub' : 'Sign in to CircleUp'}</Text>
-      {accessToken ? <>
-        <Pressable accessibilityRole="button" style={[styles.button, { marginBottom: 14 }]} onPress={() => setShowActivity(true)}><Text style={styles.buttonText}>Group activity (expenses, events, polls, photos)</Text></Pressable>
-        <WorkspaceHub accessToken={accessToken} pending={pending} onSignOut={() => void signOut()} />
-        {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-      </> : <>
+      <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>Sign in to CircleUp</Text>
         <Text style={styles.label}>Email address</Text><TextInput accessibilityLabel="Email address" style={styles.input} autoComplete="email" keyboardType="email-address" autoCapitalize="none" maxLength={254} value={email} onChangeText={setEmail} />
         <Text style={styles.label}>Password</Text><TextInput accessibilityLabel="Password" style={styles.input} autoComplete="current-password" secureTextEntry maxLength={256} value={password} onChangeText={setPassword} />
         {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending, busy: pending }} disabled={pending} onPress={submit} style={[styles.button, pending && { opacity: .7 }]}><Text style={styles.buttonText}>{pending ? 'Signing in…' : 'Sign in'}</Text></Pressable>
         <Pressable accessibilityRole="button" disabled={pending} onPress={requestReset} style={{ paddingVertical: 14 }}><Text style={{ color: '#17603e', fontWeight: '600' }}>Forgot your password?</Text></Pressable>
         {!!resetMessage && <Text accessibilityLiveRegion="polite" style={styles.description}>{resetMessage}</Text>}
-      </>}
     </View></ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
 }

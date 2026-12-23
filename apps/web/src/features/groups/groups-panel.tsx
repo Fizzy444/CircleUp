@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ConnectError } from '@connectrpc/connect';
 import {
   GroupRole,
@@ -11,6 +11,8 @@ import {
 } from '@circleup/generated/web/groups/v1/groups_pb';
 import { groupsClient } from '../auth/grpc';
 import styles from '../features.module.css';
+import layout from './groups-panel.module.css';
+import type { ActivitySection } from '@circleup/circles';
 
 function roleLabel(role: GroupRole): string {
   if (role === GroupRole.OWNER) return 'Owner';
@@ -26,17 +28,38 @@ function statusLabel(status: GroupStatus): string {
   return 'Unknown';
 }
 
+function initials(name?: string): string {
+  return (
+    name
+      ?.match(/[\p{L}\p{N}]+/gu)
+      ?.slice(0, 2)
+      .map(word => word[0])
+      .join('')
+      .toUpperCase() || '?'
+  );
+}
+
 export function GroupsPanel({
   selectedGroupId,
   onSelectGroup,
+  onGroupsChange,
+  onOpenDialog,
+  onOpenActivity,
+  onOpenChat,
+  onOpenMap,
+  onOpenCalls,
 }: {
   selectedGroupId: string;
   onSelectGroup: (groupId: string, groupName: string) => void;
+  onGroupsChange: (groups: GroupSummary[]) => void;
+  onOpenDialog: (action: 'create' | 'join') => void;
+  onOpenActivity: (section: ActivitySection) => void;
+  onOpenChat?: () => void;
+  onOpenMap?: () => void;
+  onOpenCalls?: () => void;
 }) {
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [groupName, setGroupName] = useState('');
-  const [inviteTokenInput, setInviteTokenInput] = useState('');
   const [generatedToken, setGeneratedToken] = useState('');
   const [contactChannel, setContactChannel] = useState<InviteChannel>(InviteChannel.EMAIL);
   const [contactDestination, setContactDestination] = useState('');
@@ -44,35 +67,43 @@ export function GroupsPanel({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const memberRequest = useRef(0);
+  const selectedId = useRef(selectedGroupId);
+  selectedId.current = selectedGroupId;
 
   const selectedGroup = groups.find(g => g.groupId === selectedGroupId) ?? groups[0];
 
-  const loadGroups = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await groupsClient.listMyGroups({ page: { limit: 50 } });
-      setGroups(res.groups);
-      if (!selectedGroupId && res.groups[0]) {
-        onSelectGroup(res.groups[0].groupId, res.groups[0].name);
+  const loadGroups = useCallback(
+    async (preferredId?: string) => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await groupsClient.listMyGroups({ page: { limit: 50 } });
+        setGroups(res.groups);
+        onGroupsChange(res.groups);
+        const selected =
+          res.groups.find(group => group.groupId === (preferredId ?? selectedId.current)) ?? res.groups[0];
+        onSelectGroup(selected?.groupId ?? '', selected?.name ?? '');
+      } catch (reason) {
+        setError(ConnectError.from(reason).rawMessage);
+      } finally {
+        setLoading(false);
       }
-    } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setLoading(false);
-    }
-  }, [onSelectGroup, selectedGroupId]);
+    },
+    [onSelectGroup, onGroupsChange],
+  );
 
   const loadMembers = useCallback(async (groupId: string) => {
+    const request = ++memberRequest.current;
     if (!groupId) {
       setMembers([]);
       return;
     }
     try {
       const res = await groupsClient.listMembers({ groupId, page: { limit: 50 } });
-      setMembers(res.members);
+      if (request === memberRequest.current) setMembers(res.members);
     } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
+      if (request === memberRequest.current) setError(ConnectError.from(reason).rawMessage);
     }
   }, []);
 
@@ -81,30 +112,10 @@ export function GroupsPanel({
   }, [loadGroups]);
 
   useEffect(() => {
-    if (selectedGroup?.groupId) {
-      void loadMembers(selectedGroup.groupId);
-    }
+    setMembers([]);
+    setGeneratedToken('');
+    void loadMembers(selectedGroup?.groupId ?? '');
   }, [selectedGroup?.groupId, loadMembers]);
-
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault();
-    if (!groupName.trim() || pending) return;
-    setPending(true);
-    setError('');
-    setNotice('');
-    try {
-      const res = await groupsClient.createGroup({ name: groupName.trim() });
-      const createdName = groupName.trim();
-      setGroupName('');
-      setNotice(`Group "${createdName}" created.`);
-      onSelectGroup(res.groupId, createdName);
-      await loadGroups();
-    } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setPending(false);
-    }
-  }
 
   async function handleCreateInviteLink() {
     if (!selectedGroup || pending) return;
@@ -141,29 +152,6 @@ export function GroupsPanel({
       setNotice(
         `Invitation sent to ${res.maskedDestination}${res.deliveryQueued ? ' (queued).' : ' (saved).'}`,
       );
-    } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function handleRespondInvite(accept: boolean) {
-    if (!inviteTokenInput.trim() || pending) return;
-    setPending(true);
-    setError('');
-    setNotice('');
-    try {
-      if (accept) {
-        const res = await groupsClient.acceptInvitation({ token: inviteTokenInput.trim() });
-        setNotice('Joined group.');
-        onSelectGroup(res.groupId, '');
-        await loadGroups();
-      } else {
-        await groupsClient.declineInvitation({ token: inviteTokenInput.trim() });
-        setNotice('Invitation declined.');
-      }
-      setInviteTokenInput('');
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
@@ -236,202 +224,196 @@ export function GroupsPanel({
   const canManage = selectedGroup?.myRole === GroupRole.OWNER || selectedGroup?.myRole === GroupRole.ADMIN;
   const isOwner = selectedGroup?.myRole === GroupRole.OWNER;
 
+  const overviewRows: { key: string; label: string; hint: string; onClick: () => void }[] = [
+    ...(onOpenChat ? [{ key: 'chat', label: '# chat', hint: 'Open ›', onClick: onOpenChat }] : []),
+    { key: 'events', label: '# events', hint: 'Open ›', onClick: () => onOpenActivity('Events') },
+    ...(onOpenMap ? [{ key: 'map', label: '# map', hint: 'Open ›', onClick: onOpenMap }] : []),
+    { key: 'album', label: '# album', hint: 'Open ›', onClick: () => onOpenActivity('Photos') },
+    { key: 'expenses', label: '# expenses', hint: 'Open ›', onClick: () => onOpenActivity('Expenses') },
+    { key: 'polls', label: '# polls', hint: 'Open ›', onClick: () => onOpenActivity('Polls') },
+    ...(onOpenCalls ? [{ key: 'calls', label: '# group call', hint: 'Open ›', onClick: onOpenCalls }] : []),
+  ];
+
   return (
     <div className={styles.wrap}>
       <div className={styles.container}>
-        <div className={styles.headerRow}>
-          <div>
-            <h1 className={styles.title}>Groups</h1>
-            <p className={styles.subtitle}>Create circles, manage members, and invite by link, email, or phone.</p>
-          </div>
-          <button type="button" className={styles.secondaryBtn} onClick={() => void loadGroups()} disabled={loading}>
-            Refresh
-          </button>
-        </div>
+        {selectedGroup && (
+          <small className={layout.statusMeta}>
+            {statusLabel(selectedGroup.status)} group · {selectedGroup.memberCount}{' '}
+            {selectedGroup.memberCount === 1 ? 'member' : 'members'}
+          </small>
+        )}
 
         {error && <p className={styles.error} role="alert">{error}</p>}
         {notice && <p className={styles.notice} role="status">{notice}</p>}
 
-        <div className={styles.split}>
-          <section className={styles.card}>
-            <h2 className={styles.cardTitle}>Create a group</h2>
-            <form className={styles.form} onSubmit={e => void handleCreate(e)}>
-              <label className={styles.field}>
-                Group name
-                <input
-                  className={styles.input}
-                  value={groupName}
-                  onChange={e => setGroupName(e.target.value)}
-                  placeholder="Weekend trip"
-                  maxLength={80}
-                  required
-                />
-              </label>
-              <button type="submit" className={styles.primaryBtn} disabled={pending || !groupName.trim()}>
-                Create group
-              </button>
-            </form>
-          </section>
-
-          <section className={styles.card}>
-            <h2 className={styles.cardTitle}>Join or decline an invitation</h2>
-            <label className={styles.field}>
-              Invitation token
-              <input
-                className={styles.input}
-                value={inviteTokenInput}
-                onChange={e => setInviteTokenInput(e.target.value)}
-                placeholder="Paste invite token"
-              />
-            </label>
-            <div className={styles.row}>
-              <button type="button" className={styles.greenBtn} disabled={pending || !inviteTokenInput.trim()} onClick={() => void handleRespondInvite(true)}>
-                Accept invite
-              </button>
-              <button type="button" className={styles.secondaryBtn} disabled={pending || !inviteTokenInput.trim()} onClick={() => void handleRespondInvite(false)}>
-                Decline
-              </button>
-            </div>
-          </section>
-        </div>
-
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>My groups</h2>
-          {loading ? (
-            <p className={styles.empty} role="status">Loading groups…</p>
-          ) : groups.length === 0 ? (
-            <p className={styles.empty}>You are not in any groups yet. Create one above or accept an invite.</p>
-          ) : (
-            <ul className={styles.list}>
-              {groups.map(group => (
-                <li
-                  key={group.groupId}
-                  className={`${styles.listItem} ${selectedGroup?.groupId === group.groupId ? styles.listItemActive : ''}`}
-                >
-                  <div className={styles.meta}>
-                    <strong>{group.name}</strong>
-                    <span>{group.memberCount} members • {roleLabel(group.myRole)}</span>
-                  </div>
-                  <div className={styles.row}>
-                    <span className={`${styles.badge} ${group.status === GroupStatus.ACTIVE ? styles.badgeGreen : ''}`}>
-                      {statusLabel(group.status)}
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.secondaryBtn}
-                      onClick={() => onSelectGroup(group.groupId, group.name)}
-                    >
-                      {selectedGroup?.groupId === group.groupId ? 'Selected' : 'Open hub'}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {selectedGroup && (
+        {!selectedGroup && (
           <section className={styles.card}>
             <div className={styles.rowBetween}>
-              <div>
-                <h2 className={styles.cardTitle}>{selectedGroup.name} — Members & Invites</h2>
-                <p className={styles.subtitle}>Group ID: {selectedGroup.groupId}</p>
-              </div>
-              {!isOwner && (
-                <button type="button" className={styles.dangerBtn} disabled={pending} onClick={() => void handleLeave()}>
-                  Leave group
+              <h2 className={styles.cardTitle}>Your circles</h2>
+              <div className={styles.row}>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={loading}
+                  onClick={() => void loadGroups()}
+                >
+                  Refresh
                 </button>
-              )}
-            </div>
-
-            {canManage && (
-              <div className={styles.split}>
-                <div className={styles.form}>
-                  <button type="button" className={styles.primaryBtn} disabled={pending} onClick={() => void handleCreateInviteLink()}>
-                    Generate invite link token
-                  </button>
-                  {generatedToken && (
-                    <div className={styles.tokenBox} role="status">{generatedToken}</div>
-                  )}
-                </div>
-                <form className={styles.form} onSubmit={e => void handleContactInvite(e)}>
-                  <div className={styles.row}>
-                    <select
-                      className={styles.select}
-                      value={contactChannel}
-                      onChange={e => setContactChannel(Number(e.target.value) as InviteChannel)}
-                      aria-label="Invite channel"
-                      style={{ maxWidth: 120 }}
-                    >
-                      <option value={InviteChannel.EMAIL}>Email</option>
-                      <option value={InviteChannel.SMS}>SMS</option>
-                    </select>
-                    <input
-                      className={styles.input}
-                      value={contactDestination}
-                      onChange={e => setContactDestination(e.target.value)}
-                      placeholder={contactChannel === InviteChannel.EMAIL ? 'friend@example.com' : '+919876543210'}
-                      style={{ flex: 1 }}
-                    />
-                  </div>
-                  <button type="submit" className={styles.secondaryBtn} disabled={pending || !contactDestination.trim()}>
-                    Send contact invite
-                  </button>
-                </form>
+                <button type="button" className={styles.secondaryBtn} onClick={() => onOpenDialog('join')}>
+                  Join group
+                </button>
+                <button type="button" className={styles.primaryBtn} onClick={() => onOpenDialog('create')}>
+                  New group
+                </button>
               </div>
+            </div>
+            {loading ? (
+              <p className={styles.empty} role="status">Loading groups…</p>
+            ) : (
+              <p className={styles.empty}>You are not in any groups yet. Create one or accept an invite.</p>
             )}
-
-            <ul className={styles.list}>
-              {members.map(member => (
-                <li key={member.membershipId} className={styles.listItem}>
-                  <div className={styles.meta}>
-                    <strong>{member.displayName}</strong>
-                    <span>{member.userId}</span>
-                  </div>
-                  <div className={styles.row}>
-                    <span className={`${styles.badge} ${member.role === GroupRole.OWNER ? styles.badgeAccent : ''}`}>
-                      {roleLabel(member.role)}
-                    </span>
-                    {isOwner && member.role !== GroupRole.OWNER && (
-                      <>
-                        <button
-                          type="button"
-                          className={styles.secondaryBtn}
-                          disabled={pending}
-                          onClick={() =>
-                            void handleRoleChange(
-                              member.userId,
-                              member.role === GroupRole.ADMIN ? GroupRole.MEMBER : GroupRole.ADMIN,
-                            )
-                          }
-                        >
-                          {member.role === GroupRole.ADMIN ? 'Demote' : 'Make admin'}
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.secondaryBtn}
-                          disabled={pending}
-                          onClick={() => void handleTransfer(member.userId)}
-                        >
-                          Transfer owner
-                        </button>
-                      </>
-                    )}
-                    {canManage && member.role === GroupRole.MEMBER && (
-                      <button
-                        type="button"
-                        className={styles.dangerBtn}
-                        disabled={pending}
-                        onClick={() => void handleRemove(member.userId)}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
           </section>
+        )}
+
+        {selectedGroup && (
+          <>
+            <section className={layout.pinnedNotice}>
+              <div>
+                <h2>Plan your next meetup</h2>
+                <p>Keep plans and memories together in {selectedGroup.name}.</p>
+              </div>
+              <button type="button" className={styles.primaryBtn} onClick={() => onOpenActivity('Events')}>
+                Open events
+              </button>
+            </section>
+
+            <section className={layout.overviewList} aria-label="Group sections">
+              {overviewRows.map(item => (
+                <button key={item.key} type="button" className={layout.overviewItem} onClick={item.onClick}>
+                  <strong>{item.label}</strong>
+                  <span>{item.hint}</span>
+                </button>
+              ))}
+            </section>
+
+            <section className={styles.card}>
+              <div className={styles.rowBetween}>
+                <div>
+                  <h2 className={styles.cardTitle}>Members &amp; invitations</h2>
+                  <p className={styles.subtitle}>
+                    {selectedGroup.memberCount} {selectedGroup.memberCount === 1 ? 'member' : 'members'} · {roleLabel(selectedGroup.myRole)}
+                  </p>
+                  <details className={layout.memberDetails}>
+                    <summary>Group ID</summary>
+                    {selectedGroup.groupId}
+                  </details>
+                </div>
+                {!isOwner && (
+                  <button type="button" className={styles.dangerBtn} disabled={pending} onClick={() => void handleLeave()}>
+                    Leave group
+                  </button>
+                )}
+              </div>
+
+              {canManage && (
+                <div className={`${styles.split} ${layout.inviteForms}`}>
+                  <div className={styles.form}>
+                    <button type="button" className={styles.primaryBtn} disabled={pending} onClick={() => void handleCreateInviteLink()}>
+                      Create invite link
+                    </button>
+                    {generatedToken && (
+                      <div className={styles.tokenBox} role="status">{generatedToken}</div>
+                    )}
+                  </div>
+                  <form className={styles.form} onSubmit={e => void handleContactInvite(e)}>
+                    <div className={styles.row}>
+                      <select
+                        className={styles.select}
+                        value={contactChannel}
+                        onChange={e => setContactChannel(Number(e.target.value) as InviteChannel)}
+                        aria-label="Invite channel"
+                        style={{ maxWidth: 120 }}
+                      >
+                        <option value={InviteChannel.EMAIL}>Email</option>
+                        <option value={InviteChannel.SMS}>SMS</option>
+                      </select>
+                      <input
+                        className={styles.input}
+                        value={contactDestination}
+                        onChange={e => setContactDestination(e.target.value)}
+                        placeholder={contactChannel === InviteChannel.EMAIL ? 'friend@example.com' : '+919876543210'}
+                        aria-label={contactChannel === InviteChannel.EMAIL ? 'Invite email address' : 'Invite phone number'}
+                        style={{ flex: 1 }}
+                      />
+                    </div>
+                    <button type="submit" className={styles.secondaryBtn} disabled={pending || !contactDestination.trim()}>
+                      Send contact invite
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              <ul className={styles.list}>
+                {members.map(member => (
+                  <li key={member.membershipId} className={styles.listItem}>
+                    <div className={layout.member}>
+                      <span className={layout.avatar} aria-hidden="true">
+                        {initials(member.displayName)}
+                      </span>
+                      <div className={styles.meta}>
+                        <strong>{member.displayName}</strong>
+                        <details className={layout.memberDetails}>
+                          <summary>Member ID</summary>
+                          <span>{member.userId}</span>
+                        </details>
+                      </div>
+                    </div>
+                    <div className={styles.row}>
+                      <span className={`${styles.badge} ${member.role === GroupRole.OWNER ? styles.badgeAccent : ''}`}>
+                        {roleLabel(member.role)}
+                      </span>
+                      {isOwner && member.role !== GroupRole.OWNER && (
+                        <>
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            disabled={pending}
+                            onClick={() =>
+                              void handleRoleChange(
+                                member.userId,
+                                member.role === GroupRole.ADMIN ? GroupRole.MEMBER : GroupRole.ADMIN,
+                              )
+                            }
+                          >
+                            {member.role === GroupRole.ADMIN ? 'Demote' : 'Make admin'}
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.secondaryBtn}
+                            disabled={pending}
+                            onClick={() => void handleTransfer(member.userId)}
+                          >
+                            Transfer owner
+                          </button>
+                        </>
+                      )}
+                      {canManage && member.role === GroupRole.MEMBER && (
+                        <button
+                          type="button"
+                          className={styles.dangerBtn}
+                          disabled={pending}
+                          onClick={() => void handleRemove(member.userId)}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
         )}
       </div>
     </div>

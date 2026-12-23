@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file expenses/v1/expenses.proto.
  */
 export const file_expenses_v1_expenses: GenFile = /*@__PURE__*/
-  fileDesc("ChpleHBlbnNlcy92MS9leHBlbnNlcy5wcm90bxILZXhwZW5zZXMudjEikgEKEUV4cGVuc2VBbGxvY2F0aW9uEg8KB3VzZXJfaWQYASABKAkSGQoMYW1vdW50X21pbm9yGAIgASgDSACIAQESJAoXcGVyY2VudGFnZV9iYXNpc19wb2ludHMYAyABKA1IAYgBAUIPCg1fYW1vdW50X21pbm9yQhoKGF9wZXJjZW50YWdlX2Jhc2lzX3BvaW50cyLNAQoUQ3JlYXRlRXhwZW5zZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSIAoGYW1vdW50GAIgASgLMhAuY29tbW9uLnYxLk1vbmV5EhAKCHBheWVyX2lkGAMgASgJEi4KBnNoYXJlcxgEIAMoCzIeLmV4cGVuc2VzLnYxLkV4cGVuc2VBbGxvY2F0aW9uEioKCnNwbGl0X3R5cGUYBSABKA4yFi5leHBlbnNlcy52MS5TcGxpdFR5cGUSEwoLZGVzY3JpcHRpb24YBiABKAkiKwoVQ3JlYXRlRXhwZW5zZVJlc3BvbnNlEhIKCmV4cGVuc2VfaWQYASABKAkiYwoXUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSFAoMcmVjaXBpZW50X2lkGAIgASgJEiAKBmFtb3VudBgDIAEoCzIQLmNvbW1vbi52MS5Nb25leSIxChhSZWNvcmRTZXR0bGVtZW50UmVzcG9uc2USFQoNc2V0dGxlbWVudF9pZBgBIAEoCSIxChhDb25maXJtU2V0dGxlbWVudFJlcXVlc3QSFQoNc2V0dGxlbWVudF9pZBgBIAEoCSIyChlDb25maXJtU2V0dGxlbWVudFJlc3BvbnNlEhUKDXNldHRsZW1lbnRfaWQYASABKAkiOAoSR2V0QmFsYW5jZXNSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgJEhAKCGN1cnJlbmN5GAIgASgJIjAKB0JhbGFuY2USDwoHdXNlcl9pZBgBIAEoCRIUCgxhbW91bnRfbWlub3IYAiABKAMiRAoERGVidBIQCghwYXllcl9pZBgBIAEoCRIUCgxyZWNpcGllbnRfaWQYAiABKAkSFAoMYW1vdW50X21pbm9yGAMgASgDIl8KE0dldEJhbGFuY2VzUmVzcG9uc2USJgoIYmFsYW5jZXMYASADKAsyFC5leHBlbnNlcy52MS5CYWxhbmNlEiAKBWRlYnRzGAIgAygLMhEuZXhwZW5zZXMudjEuRGVidCpuCglTcGxpdFR5cGUSGgoWU1BMSVRfVFlQRV9VTlNQRUNJRklFRBAAEhQKEFNQTElUX1RZUEVfRVFVQUwQARIUChBTUExJVF9UWVBFX0VYQUNUEAISGQoVU1BMSVRfVFlQRV9QRVJDRU5UQUdFEAMygAMKD0V4cGVuc2VzU2VydmljZRJiChFDb25maXJtU2V0dGxlbWVudBIlLmV4cGVuc2VzLnYxLkNvbmZpcm1TZXR0bGVtZW50UmVxdWVzdBomLmV4cGVuc2VzLnYxLkNvbmZpcm1TZXR0bGVtZW50UmVzcG9uc2USUAoLR2V0QmFsYW5jZXMSHy5leHBlbnNlcy52MS5HZXRCYWxhbmNlc1JlcXVlc3QaIC5leHBlbnNlcy52MS5HZXRCYWxhbmNlc1Jlc3BvbnNlElYKDUNyZWF0ZUV4cGVuc2USIS5leHBlbnNlcy52MS5DcmVhdGVFeHBlbnNlUmVxdWVzdBoiLmV4cGVuc2VzLnYxLkNyZWF0ZUV4cGVuc2VSZXNwb25zZRJfChBSZWNvcmRTZXR0bGVtZW50EiQuZXhwZW5zZXMudjEuUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QaJS5leHBlbnNlcy52MS5SZWNvcmRTZXR0bGVtZW50UmVzcG9uc2ViBnByb3RvMw", [file_common_v1_common]);
+  fileDesc("ChpleHBlbnNlcy92MS9leHBlbnNlcy5wcm90bxILZXhwZW5zZXMudjEikgEKEUV4cGVuc2VBbGxvY2F0aW9uEg8KB3VzZXJfaWQYASABKAkSGQoMYW1vdW50X21pbm9yGAIgASgDSACIAQESJAoXcGVyY2VudGFnZV9iYXNpc19wb2ludHMYAyABKA1IAYgBAUIPCg1fYW1vdW50X21pbm9yQhoKGF9wZXJjZW50YWdlX2Jhc2lzX3BvaW50cyLNAQoUQ3JlYXRlRXhwZW5zZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSIAoGYW1vdW50GAIgASgLMhAuY29tbW9uLnYxLk1vbmV5EhAKCHBheWVyX2lkGAMgASgJEi4KBnNoYXJlcxgEIAMoCzIeLmV4cGVuc2VzLnYxLkV4cGVuc2VBbGxvY2F0aW9uEioKCnNwbGl0X3R5cGUYBSABKA4yFi5leHBlbnNlcy52MS5TcGxpdFR5cGUSEwoLZGVzY3JpcHRpb24YBiABKAkiKwoVQ3JlYXRlRXhwZW5zZVJlc3BvbnNlEhIKCmV4cGVuc2VfaWQYASABKAkiYwoXUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSFAoMcmVjaXBpZW50X2lkGAIgASgJEiAKBmFtb3VudBgDIAEoCzIQLmNvbW1vbi52MS5Nb25leSIxChhSZWNvcmRTZXR0bGVtZW50UmVzcG9uc2USFQoNc2V0dGxlbWVudF9pZBgBIAEoCSIxChhDb25maXJtU2V0dGxlbWVudFJlcXVlc3QSFQoNc2V0dGxlbWVudF9pZBgBIAEoCSIyChlDb25maXJtU2V0dGxlbWVudFJlc3BvbnNlEhUKDXNldHRsZW1lbnRfaWQYASABKAkiUwoSR2V0QmFsYW5jZXNSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgJEhAKCGN1cnJlbmN5GAIgASgJEhkKEWJlZm9yZV9leHBlbnNlX2lkGAMgASgJIjAKB0JhbGFuY2USDwoHdXNlcl9pZBgBIAEoCRIUCgxhbW91bnRfbWlub3IYAiABKAMiRAoERGVidBIQCghwYXllcl9pZBgBIAEoCRIUCgxyZWNpcGllbnRfaWQYAiABKAkSFAoMYW1vdW50X21pbm9yGAMgASgDInMKDEV4cGVuc2VFbnRyeRISCgpleHBlbnNlX2lkGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCHBheWVyX2lkGAMgASgJEhQKDGFtb3VudF9taW5vchgEIAEoAxISCgpjcmVhdGVkX2F0GAUgASgJImcKEFBlbmRpbmdSZXBheW1lbnQSFQoNc2V0dGxlbWVudF9pZBgBIAEoCRIQCghwYXllcl9pZBgCIAEoCRIUCgxyZWNpcGllbnRfaWQYAyABKAkSFAoMYW1vdW50X21pbm9yGAQgASgDIt8BChNHZXRCYWxhbmNlc1Jlc3BvbnNlEiYKCGJhbGFuY2VzGAEgAygLMhQuZXhwZW5zZXMudjEuQmFsYW5jZRIgCgVkZWJ0cxgCIAMoCzIRLmV4cGVuc2VzLnYxLkRlYnQSKgoHZW50cmllcxgDIAMoCzIZLmV4cGVuc2VzLnYxLkV4cGVuc2VFbnRyeRI5ChJwZW5kaW5nX3JlcGF5bWVudHMYBCADKAsyHS5leHBlbnNlcy52MS5QZW5kaW5nUmVwYXltZW50EhcKD25leHRfZXhwZW5zZV9pZBgFIAEoCSpuCglTcGxpdFR5cGUSGgoWU1BMSVRfVFlQRV9VTlNQRUNJRklFRBAAEhQKEFNQTElUX1RZUEVfRVFVQUwQARIUChBTUExJVF9UWVBFX0VYQUNUEAISGQoVU1BMSVRfVFlQRV9QRVJDRU5UQUdFEAMygAMKD0V4cGVuc2VzU2VydmljZRJiChFDb25maXJtU2V0dGxlbWVudBIlLmV4cGVuc2VzLnYxLkNvbmZpcm1TZXR0bGVtZW50UmVxdWVzdBomLmV4cGVuc2VzLnYxLkNvbmZpcm1TZXR0bGVtZW50UmVzcG9uc2USUAoLR2V0QmFsYW5jZXMSHy5leHBlbnNlcy52MS5HZXRCYWxhbmNlc1JlcXVlc3QaIC5leHBlbnNlcy52MS5HZXRCYWxhbmNlc1Jlc3BvbnNlElYKDUNyZWF0ZUV4cGVuc2USIS5leHBlbnNlcy52MS5DcmVhdGVFeHBlbnNlUmVxdWVzdBoiLmV4cGVuc2VzLnYxLkNyZWF0ZUV4cGVuc2VSZXNwb25zZRJfChBSZWNvcmRTZXR0bGVtZW50EiQuZXhwZW5zZXMudjEuUmVjb3JkU2V0dGxlbWVudFJlcXVlc3QaJS5leHBlbnNlcy52MS5SZWNvcmRTZXR0bGVtZW50UmVzcG9uc2ViBnByb3RvMw", [file_common_v1_common]);
 
 /**
  * @generated from message expenses.v1.ExpenseAllocation
@@ -191,6 +191,11 @@ export type GetBalancesRequest = Message<"expenses.v1.GetBalancesRequest"> & {
    * @generated from field: string currency = 2;
    */
   currency: string;
+
+  /**
+   * @generated from field: string before_expense_id = 3;
+   */
+  beforeExpenseId: string;
 };
 
 /**
@@ -250,6 +255,75 @@ export const DebtSchema: GenMessage<Debt> = /*@__PURE__*/
   messageDesc(file_expenses_v1_expenses, 9);
 
 /**
+ * @generated from message expenses.v1.ExpenseEntry
+ */
+export type ExpenseEntry = Message<"expenses.v1.ExpenseEntry"> & {
+  /**
+   * @generated from field: string expense_id = 1;
+   */
+  expenseId: string;
+
+  /**
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
+  /**
+   * @generated from field: string payer_id = 3;
+   */
+  payerId: string;
+
+  /**
+   * @generated from field: int64 amount_minor = 4;
+   */
+  amountMinor: bigint;
+
+  /**
+   * @generated from field: string created_at = 5;
+   */
+  createdAt: string;
+};
+
+/**
+ * Describes the message expenses.v1.ExpenseEntry.
+ * Use `create(ExpenseEntrySchema)` to create a new message.
+ */
+export const ExpenseEntrySchema: GenMessage<ExpenseEntry> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 10);
+
+/**
+ * @generated from message expenses.v1.PendingRepayment
+ */
+export type PendingRepayment = Message<"expenses.v1.PendingRepayment"> & {
+  /**
+   * @generated from field: string settlement_id = 1;
+   */
+  settlementId: string;
+
+  /**
+   * @generated from field: string payer_id = 2;
+   */
+  payerId: string;
+
+  /**
+   * @generated from field: string recipient_id = 3;
+   */
+  recipientId: string;
+
+  /**
+   * @generated from field: int64 amount_minor = 4;
+   */
+  amountMinor: bigint;
+};
+
+/**
+ * Describes the message expenses.v1.PendingRepayment.
+ * Use `create(PendingRepaymentSchema)` to create a new message.
+ */
+export const PendingRepaymentSchema: GenMessage<PendingRepayment> = /*@__PURE__*/
+  messageDesc(file_expenses_v1_expenses, 11);
+
+/**
  * @generated from message expenses.v1.GetBalancesResponse
  */
 export type GetBalancesResponse = Message<"expenses.v1.GetBalancesResponse"> & {
@@ -262,6 +336,21 @@ export type GetBalancesResponse = Message<"expenses.v1.GetBalancesResponse"> & {
    * @generated from field: repeated expenses.v1.Debt debts = 2;
    */
   debts: Debt[];
+
+  /**
+   * @generated from field: repeated expenses.v1.ExpenseEntry entries = 3;
+   */
+  entries: ExpenseEntry[];
+
+  /**
+   * @generated from field: repeated expenses.v1.PendingRepayment pending_repayments = 4;
+   */
+  pendingRepayments: PendingRepayment[];
+
+  /**
+   * @generated from field: string next_expense_id = 5;
+   */
+  nextExpenseId: string;
 };
 
 /**
@@ -269,7 +358,7 @@ export type GetBalancesResponse = Message<"expenses.v1.GetBalancesResponse"> & {
  * Use `create(GetBalancesResponseSchema)` to create a new message.
  */
 export const GetBalancesResponseSchema: GenMessage<GetBalancesResponse> = /*@__PURE__*/
-  messageDesc(file_expenses_v1_expenses, 10);
+  messageDesc(file_expenses_v1_expenses, 12);
 
 /**
  * @generated from enum expenses.v1.SplitType

@@ -3,6 +3,7 @@ import { Alert, View, Text, TextInput, Pressable, Image } from 'react-native';
 import * as Picker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import { transport } from '../auth/grpc';
+import { mobileColors } from '../mobile-styles';
 const ui: Kit = {
   Avatar: ({ name, group }) => (
     <View
@@ -14,7 +15,7 @@ const ui: Kit = {
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: group
-          ? '#12604b'
+          ? mobileColors.primary
           : ['#ebdcfb', '#d8edf8', '#f9e6cd', '#dff4ee'][name.length % 4],
       }}
     >
@@ -36,13 +37,13 @@ const ui: Kit = {
         padding: 9,
         borderRadius: 12,
         minWidth: 54,
-        backgroundColor: '#ddf4eb',
+        backgroundColor: mobileColors.primaryMuted,
       }}
     >
-      <Text style={{ color: '#166449', fontSize: 11, fontWeight: '700' }}>
+      <Text style={{ color: mobileColors.link, fontSize: 11, fontWeight: '700' }}>
         {month}
       </Text>
-      <Text style={{ fontSize: 22, fontWeight: '600', color: '#174434' }}>
+      <Text style={{ fontSize: 22, fontWeight: '600', color: mobileColors.ink }}>
         {day}
       </Text>
     </View>
@@ -61,25 +62,25 @@ const ui: Kit = {
             width: 20,
             height: 20,
             borderWidth: 2,
-            borderColor: checked ? '#137956' : '#82948f',
+            borderColor: checked ? mobileColors.link : mobileColors.inputBorder,
             borderRadius: 10,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: checked ? '#137956' : 'white',
+            backgroundColor: checked ? mobileColors.primary : mobileColors.surface,
           }}
         >
           <Text style={{ color: 'white', fontSize: 12 }}>
             {checked ? '✓' : ''}
           </Text>
         </View>
-        <Text style={{ color: '#192c26', fontSize: 16, flex: 1 }}>{label}</Text>
-        <Text style={{ color: '#486256' }}>
+        <Text style={{ color: mobileColors.ink, fontSize: 16, flex: 1 }}>{label}</Text>
+        <Text style={{ color: mobileColors.secondary }}>
           {count} · {percent}%
         </Text>
       </View>
       <View
         style={{
-          backgroundColor: '#e3ece8',
+          backgroundColor: mobileColors.primaryMuted,
           height: 7,
           marginLeft: 30,
           borderRadius: 4,
@@ -90,7 +91,7 @@ const ui: Kit = {
             width: (percent + '%') as `${number}%`,
             height: 7,
             borderRadius: 4,
-            backgroundColor: '#13835f',
+            backgroundColor: mobileColors.primary,
           }}
         />
       </View>
@@ -128,9 +129,9 @@ const ui: Kit = {
           flexShrink: kind === 'entry' ? 1 : 0,
           padding: card ? 15 : 0,
           borderRadius: card ? 16 : 0,
-          backgroundColor: card ? 'white' : 'transparent',
+          backgroundColor: card ? mobileColors.surface : 'transparent',
           borderBottomWidth: kind === 'bar' ? 1 : 0,
-          borderBottomColor: '#ccdad4',
+          borderBottomColor: mobileColors.border,
         }}
       >
         {children}
@@ -151,12 +152,12 @@ const ui: Kit = {
         flexShrink: 1,
         color:
           kind === 'error'
-            ? '#991b1b'
+            ? mobileColors.danger
             : kind === 'good'
-              ? '#17603e'
+              ? '#75dba1'
               : kind === 'muted'
-                ? '#50635b'
-                : '#172b22',
+                ? mobileColors.secondary
+                : mobileColors.ink,
         fontSize:
           kind === 'value'
             ? 28
@@ -186,18 +187,18 @@ const ui: Kit = {
         padding: tab ? 0 : 11,
         flex: tab ? 1 : undefined,
         borderBottomWidth: tab && selected ? 3 : 0,
-        borderBottomColor: '#117558',
-        borderRadius: tab ? 0 : 24,
+        borderBottomColor: mobileColors.link,
+        borderRadius: tab ? 0 : 6,
         opacity: disabled ? 0.6 : 1,
         backgroundColor: tab
           ? 'transparent'
           : primary
-            ? '#13654d'
+            ? mobileColors.primary
             : danger
-              ? '#fff0ee'
+              ? mobileColors.dangerSurface
               : selected
-                ? '#c7efdf'
-                : '#e8efec',
+                ? mobileColors.primaryMuted
+                : mobileColors.surface,
       }}
     >
       <Text
@@ -208,10 +209,10 @@ const ui: Kit = {
           color: primary
             ? 'white'
             : danger
-              ? '#912727'
+              ? mobileColors.danger
               : selected
-                ? '#085940'
-                : '#405951',
+                ? mobileColors.link
+                : mobileColors.ink,
         }}
       >
         {label}
@@ -220,27 +221,27 @@ const ui: Kit = {
   ),
   Field: ({ name, value, set, type, hint }) => (
     <View style={{ gap: 6, minWidth: 125, flexGrow: 1, flexShrink: 1 }}>
-      <Text style={{ color: '#263e34' }}>{name}</Text>
+      <Text style={{ color: mobileColors.secondary }}>{name}</Text>
       <TextInput
         accessibilityLabel={name}
         autoCapitalize="none"
         keyboardType={type === 'decimal' ? 'decimal-pad' : 'default'}
         value={value}
         placeholder={hint}
-        placeholderTextColor="#61756a"
+        placeholderTextColor={mobileColors.secondary}
         onChangeText={set}
         style={{
-          backgroundColor: 'white',
+          backgroundColor: mobileColors.rail,
           minHeight: 46,
           padding: 10,
-          color: '#172b22',
+          color: mobileColors.ink,
           borderRadius: 9,
           borderWidth: 1,
-          borderColor: '#9caea3',
+          borderColor: mobileColors.inputBorder,
         }}
       />
       {type === 'date' && (
-        <Text style={{ color: '#52665a' }}>YYYY-MM-DDTHH:mm</Text>
+        <Text style={{ color: mobileColors.secondary }}>YYYY-MM-DDTHH:mm</Text>
       )}
     </View>
   ),
@@ -257,7 +258,7 @@ const ui: Kit = {
         style={{ width: '100%', aspectRatio: full ? 0.9 : 1, borderRadius: 6 }}
       />
       {full ? (
-        <Text>Close photo</Text>
+        <Text style={{ color: mobileColors.ink }}>Close photo</Text>
       ) : label.startsWith('Album') ? (
         <Text
           style={{
@@ -311,8 +312,8 @@ const ui: Kit = {
     };
   },
 };
-export function GroupActivity({ token }: { token: string }) {
+export function GroupActivity({ token, groupId, section }: { token: string; groupId?: string; section?: import('@circleup/circles').ActivitySection }) {
   return (
-    <Circles transport={transport} token={token} ui={ui} uuid={randomUUID} />
+    <Circles key={groupId} transport={transport} token={token} ui={ui} uuid={randomUUID} groupId={groupId} section={section} />
   );
 }
