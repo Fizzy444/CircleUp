@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import * as Location from 'expo-location';
 import { ConnectError } from '@connectrpc/connect';
 import type { MapPin, SharingSession, VisibleLocation } from '@circleup/generated/web/location/v1/location_pb';
 import { locationClient } from '../auth/grpc';
@@ -8,6 +9,7 @@ import {
   startNativeBackgroundTracking,
   stopNativeBackgroundTracking,
 } from './background-location';
+import { OsmTileMap, type OsmTileFocusTarget, type OsmTileMarker } from './osm-tile-map';
 import { sharedStyles as styles } from '../mobile-styles';
 
 const DURATION_OPTIONS = [
@@ -24,9 +26,14 @@ function toTimestamp(ms: number): { seconds: bigint; nanos: number } {
   };
 }
 
-function projectToPercent(value: number, min: number, max: number): number {
-  if (max === min) return 45;
-  return Math.min(82, Math.max(8, ((value - min) / (max - min)) * 74 + 8));
+function makeInitials(value: string): string {
+  const cleaned = value.trim();
+  if (!cleaned) return '??';
+  const parts = cleaned.split(/\s+/);
+  if (parts.length >= 2 && parts[0] && parts[1]) {
+    return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase();
 }
 
 export function LocationScreen({
@@ -49,10 +56,13 @@ export function LocationScreen({
   const [pinLabel, setPinLabel] = useState('');
   const [pinLat, setPinLat] = useState('13.0827');
   const [pinLng, setPinLng] = useState('80.2707');
+  const [fitAllSignal, setFitAllSignal] = useState(0);
+  const [focusTarget, setFocusTarget] = useState<OsmTileFocusTarget>();
   const [bgNote, setBgNote] = useState(() => getBackgroundLocationAvailability().note);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const lastWatchPushRef = useRef(0);
 
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
 
@@ -78,6 +88,86 @@ export function LocationScreen({
     const timer = setInterval(() => void loadState(), 15_000);
     return () => clearInterval(timer);
   }, [loadState]);
+
+  // Foreground GPS watch via expo-location while sharing is active.
+  useEffect(() => {
+    if (!activeSession) return;
+    let cancelled = false;
+    let subscription: Location.LocationSubscription | undefined;
+
+    void (async () => {
+      try {
+        const perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== 'granted' || cancelled) return;
+        const headers = { Authorization: `Bearer ${accessToken}` };
+        const sessionId = activeSession.sessionId;
+        subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 10_000,
+            distanceInterval: 20,
+          },
+          position => {
+            const now = Date.now();
+            if (now - lastWatchPushRef.current < 8_000) return;
+            lastWatchPushRef.current = now;
+            setPinLat(position.coords.latitude.toFixed(5));
+            setPinLng(position.coords.longitude.toFixed(5));
+            void locationClient
+              .updateLocation(
+                {
+                  sessionId,
+                  latitude: position.coords.latitude,
+                  longitude: position.coords.longitude,
+                },
+                { headers },
+              )
+              .then(() => loadState())
+              .catch(() => {
+                // Keep manual fallback available if an update tick fails.
+              });
+          },
+        );
+      } catch {
+        // Permission denied or GPS unavailable; manual coordinate entry remains usable.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      subscription?.remove();
+    };
+  }, [accessToken, activeSession, loadState]);
+
+  async function handleUseCurrentGps(pushToActiveSession: boolean) {
+    setError('');
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') {
+        setError('Location permission denied. Enter coordinates manually below.');
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      setPinLat(lat.toFixed(5));
+      setPinLng(lng.toFixed(5));
+      if (pushToActiveSession && activeSession) {
+        await locationClient.updateLocation(
+          { sessionId: activeSession.sessionId, latitude: lat, longitude: lng },
+          { headers: authHeaders },
+        );
+        setNotice('Live GPS position updated.');
+        await loadState();
+      } else {
+        setNotice('Pin coordinates filled from device GPS.');
+      }
+    } catch {
+      setError('Unable to read device GPS. Enter coordinates manually below.');
+    }
+  }
 
   async function handleStartSharing() {
     if (!groupId || pending || !featureEnabled) return;
@@ -177,17 +267,27 @@ export function LocationScreen({
     }
   }
 
-  const allLats = [...locations.map(l => l.latitude), ...pins.map(p => p.latitude)];
-  const allLngs = [...locations.map(l => l.longitude), ...pins.map(p => p.longitude)];
-  const minLat = allLats.length ? Math.min(...allLats) - 0.01 : 13.05;
-  const maxLat = allLats.length ? Math.max(...allLats) + 0.01 : 13.12;
-  const minLng = allLngs.length ? Math.min(...allLngs) - 0.01 : 80.23;
-  const maxLng = allLngs.length ? Math.max(...allLngs) + 0.01 : 80.31;
-
-  const mapsKey =
-    Platform.OS === 'ios'
-      ? process.env.EXPO_PUBLIC_GOOGLE_MAPS_IOS_KEY
-      : process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY;
+  const markers = useMemo<OsmTileMarker[]>(() => {
+    const liveMarkers: OsmTileMarker[] = locations.map(loc => ({
+      id: `loc:${loc.sessionId}`,
+      label: `Member ${loc.userId.slice(0, 6)}`,
+      subtitle: loc.stale ? 'Signal stale' : 'Actively sharing',
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      kind: loc.stale ? 'stale' : 'live',
+      initials: makeInitials(loc.userId),
+    }));
+    const pinMarkers: OsmTileMarker[] = pins.map(pin => ({
+      id: `pin:${pin.pinId}`,
+      label: pin.label,
+      subtitle: 'One-time pin',
+      latitude: pin.latitude,
+      longitude: pin.longitude,
+      kind: 'pin',
+      initials: makeInitials(pin.label),
+    }));
+    return [...liveMarkers, ...pinMarkers];
+  }, [locations, pins]);
 
   return (
     <View style={styles.scroll}>
@@ -196,9 +296,19 @@ export function LocationScreen({
           <Text accessibilityRole="header" style={styles.title}>Location</Text>
           <Text style={styles.subtitle}>{groupName || 'Select a group in Groups tab'}</Text>
         </View>
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadState()}>
-          <Text style={styles.secondaryButtonText}>Refresh</Text>
-        </Pressable>
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            style={[styles.secondaryButton, markers.length === 0 && styles.buttonDisabled]}
+            disabled={markers.length === 0}
+            onPress={() => setFitAllSignal(v => v + 1)}
+          >
+            <Text style={styles.secondaryButtonText}>Fit all</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadState()}>
+            <Text style={styles.secondaryButtonText}>Refresh</Text>
+          </Pressable>
+        </View>
       </View>
 
       {!featureEnabled ? (
@@ -213,54 +323,41 @@ export function LocationScreen({
         <View style={styles.noticeBox}>
           <Text style={styles.itemTitle}>Actively sharing location</Text>
           <Text style={styles.itemMeta}>{bgNote}</Text>
-          <Pressable
-            accessibilityRole="button"
-            style={[styles.dangerButton, { marginTop: 8 }]}
-            disabled={pending}
-            onPress={() => void handleStopSharing()}
-          >
-            <Text style={styles.dangerButtonText}>Stop sharing</Text>
-          </Pressable>
+          <View style={[styles.row, { marginTop: 8 }]}>
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.secondaryButton, { flex: 1 }]}
+              disabled={pending}
+              onPress={() => void handleUseCurrentGps(true)}
+            >
+              <Text style={styles.secondaryButtonText}>Send GPS update</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.dangerButton, { flex: 1 }]}
+              disabled={pending}
+              onPress={() => void handleStopSharing()}
+            >
+              <Text style={styles.dangerButtonText}>Stop sharing</Text>
+            </Pressable>
+          </View>
         </View>
       ) : null}
 
       <View style={styles.card}>
         <View style={styles.rowBetween}>
           <Text style={styles.cardTitle}>Group map ({locations.length} live, {pins.length} pins)</Text>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{mapsKey ? 'Maps key set' : 'Grid preview'}</Text>
+          <View style={[styles.badge, styles.badgeActive]}>
+            <Text style={[styles.badgeText, styles.badgeActiveText]}>OpenStreetMap</Text>
           </View>
         </View>
-        <View style={styles.mapCanvas}>
-          {locations.map(loc => {
-            const left = `${projectToPercent(loc.longitude, minLng, maxLng)}%` as const;
-            const top = `${100 - projectToPercent(loc.latitude, minLat, maxLat)}%` as const;
-            return (
-              <View
-                key={loc.sessionId}
-                style={[styles.mapMarker, loc.stale && styles.mapMarkerStale, { left, top }]}
-              >
-                <Text style={styles.mapMarkerText}>
-                  {loc.userId.slice(0, 5)} · {loc.stale ? 'stale' : 'live'}
-                </Text>
-              </View>
-            );
-          })}
-          {pins.map(pin => {
-            const left = `${projectToPercent(pin.longitude, minLng, maxLng)}%` as const;
-            const top = `${100 - projectToPercent(pin.latitude, minLat, maxLat)}%` as const;
-            return (
-              <View key={pin.pinId} style={[styles.mapPin, { left, top }]}>
-                <Text style={styles.mapMarkerText}>{pin.label}</Text>
-              </View>
-            );
-          })}
-          <Text style={styles.mapHint}>
-            {mapsKey
-              ? 'Google Maps key configured (CU-134)'
-              : 'Set EXPO_PUBLIC_GOOGLE_MAPS_* keys (CU-134) for native tiles'}
-          </Text>
-        </View>
+        <OsmTileMap
+          markers={markers}
+          fitAllSignal={fitAllSignal}
+          focusTarget={focusTarget}
+          liveCount={locations.length}
+          pinCount={pins.length}
+        />
       </View>
 
       <View style={styles.card}>
@@ -292,7 +389,12 @@ export function LocationScreen({
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Drop expiring map pin</Text>
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardTitle}>Drop expiring map pin</Text>
+          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void handleUseCurrentGps(false)}>
+            <Text style={styles.secondaryButtonText}>Use GPS</Text>
+          </Pressable>
+        </View>
         <TextInput
           accessibilityLabel="Pin label"
           style={styles.input}
@@ -327,6 +429,31 @@ export function LocationScreen({
         </Pressable>
       </View>
 
+      {locations.length > 0 ? (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Live members</Text>
+          {locations.map(loc => (
+            <View key={loc.sessionId} style={styles.listItem}>
+              <View style={styles.rowBetween}>
+                <View>
+                  <Text style={styles.itemTitle}>Member {loc.userId.slice(0, 6)}</Text>
+                  <Text style={styles.itemMeta}>
+                    {loc.stale ? 'Stale' : 'Live'} · {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.secondaryButton}
+                  onPress={() => setFocusTarget({ id: `loc:${loc.sessionId}`, nonce: Date.now() })}
+                >
+                  <Text style={styles.secondaryButtonText}>Focus</Text>
+                </Pressable>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Active pins</Text>
         {pins.length === 0 ? (
@@ -339,9 +466,18 @@ export function LocationScreen({
                   <Text style={styles.itemTitle}>{pin.label}</Text>
                   <Text style={styles.itemMeta}>{pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)}</Text>
                 </View>
-                <Pressable accessibilityRole="button" style={styles.dangerButton} onPress={() => void handleDeletePin(pin.pinId)}>
-                  <Text style={styles.dangerButtonText}>Delete</Text>
-                </Pressable>
+                <View style={styles.row}>
+                  <Pressable
+                    accessibilityRole="button"
+                    style={styles.secondaryButton}
+                    onPress={() => setFocusTarget({ id: `pin:${pin.pinId}`, nonce: Date.now() })}
+                  >
+                    <Text style={styles.secondaryButtonText}>Focus</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" style={styles.dangerButton} onPress={() => void handleDeletePin(pin.pinId)}>
+                    <Text style={styles.dangerButtonText}>Delete</Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
           ))

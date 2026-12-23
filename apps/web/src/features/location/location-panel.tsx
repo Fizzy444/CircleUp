@@ -1,8 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ConnectError } from '@connectrpc/connect';
 import type { MapPin, SharingSession, VisibleLocation } from '@circleup/generated/web/location/v1/location_pb';
+import { locationClient } from '../auth/grpc';
+import type { OsmMapFocusTarget, OsmMapMarker } from './osm-map';
+import styles from '../features.module.css';
+
+const OsmMap = dynamic(() => import('./osm-map').then(mod => mod.OsmMap), {
+  ssr: false,
+  loading: () => <div className={styles.osmMapLoading}>Loading OpenStreetMap tiles…</div>,
+});
 
 function toTimestamp(ms: number): { seconds: bigint; nanos: number } {
   return {
@@ -10,8 +19,37 @@ function toTimestamp(ms: number): { seconds: bigint; nanos: number } {
     nanos: (ms % 1000) * 1_000_000,
   };
 }
-import { locationClient } from '../auth/grpc';
-import styles from '../features.module.css';
+
+function getBrowserPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(new Error('Geolocation is not supported in this browser.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      resolve,
+      () => {
+        // Retry with lower accuracy if high-accuracy GPS times out indoors.
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 12_000,
+          maximumAge: 60_000,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 8_000, maximumAge: 10_000 },
+    );
+  });
+}
+
+function makeInitials(value: string): string {
+  const cleaned = value.trim();
+  if (!cleaned) return '??';
+  const parts = cleaned.split(/\s+/);
+  if (parts.length >= 2 && parts[0] && parts[1]) {
+    return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
+  }
+  return cleaned.slice(0, 2).toUpperCase();
+}
 
 const DURATION_OPTIONS = [
   { label: '15m', seconds: 900 },
@@ -20,11 +58,6 @@ const DURATION_OPTIONS = [
   { label: '8h', seconds: 28_800 },
   { label: '24h', seconds: 86_400 },
 ];
-
-function projectToPercent(value: number, min: number, max: number): number {
-  if (max === min) return 50;
-  return Math.min(90, Math.max(10, ((value - min) / (max - min)) * 80 + 10));
-}
 
 export function LocationPanel({
   groupId,
@@ -45,9 +78,12 @@ export function LocationPanel({
   const [pinLat, setPinLat] = useState('13.0827');
   const [pinLng, setPinLng] = useState('80.2707');
   const [pinDurationSeconds, setPinDurationSeconds] = useState(3600);
+  const [fitAllSignal, setFitAllSignal] = useState(0);
+  const [focusTarget, setFocusTarget] = useState<OsmMapFocusTarget>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const lastWatchPushRef = useRef(0);
 
   const loadState = useCallback(async () => {
     if (!groupId) return;
@@ -70,6 +106,38 @@ export function LocationPanel({
     const timer = setInterval(() => void loadState(), 15_000);
     return () => clearInterval(timer);
   }, [loadState]);
+
+  // Continuously watch browser GPS while sharing is active (throttled to ~10s).
+  useEffect(() => {
+    if (!activeSession || typeof navigator === 'undefined' || !navigator.geolocation) {
+      return;
+    }
+    const sessionId = activeSession.sessionId;
+    const watchId = navigator.geolocation.watchPosition(
+      pos => {
+        const now = Date.now();
+        if (now - lastWatchPushRef.current < 10_000) return;
+        lastWatchPushRef.current = now;
+        setPinLat(pos.coords.latitude.toFixed(5));
+        setPinLng(pos.coords.longitude.toFixed(5));
+        void locationClient
+          .updateLocation({
+            sessionId,
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          })
+          .then(() => loadState())
+          .catch(() => {
+            // Keep manual GPS update available if a background tick fails.
+          });
+      },
+      () => {
+        // Permission denied or GPS unavailable; manual coordinate entry remains usable.
+      },
+      { enableHighAccuracy: false, maximumAge: 10_000, timeout: 15_000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [activeSession, loadState]);
 
   async function handleStartSharing() {
     if (!groupId || pending) return;
@@ -108,35 +176,44 @@ export function LocationPanel({
 
   async function handleSendCurrentPosition() {
     if (!activeSession || pending) return;
-    if (!navigator.geolocation) {
-      setError('Geolocation is not supported in this browser.');
-      return;
-    }
     setPending(true);
     setError('');
-    navigator.geolocation.getCurrentPosition(
-      async pos => {
-        try {
-          await locationClient.updateLocation({
-            sessionId: activeSession.sessionId,
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-          });
-          setPinLat(pos.coords.latitude.toFixed(5));
-          setPinLng(pos.coords.longitude.toFixed(5));
-          setNotice('Current position updated.');
-          await loadState();
-        } catch (reason) {
-          setError(ConnectError.from(reason).rawMessage);
-        } finally {
-          setPending(false);
-        }
-      },
-      geoErr => {
-        setError(geoErr.message || 'Unable to read GPS location.');
-        setPending(false);
-      },
-    );
+    try {
+      const pos = await getBrowserPosition();
+      await locationClient.updateLocation({
+        sessionId: activeSession.sessionId,
+        latitude: pos.coords.latitude,
+        longitude: pos.coords.longitude,
+      });
+      setPinLat(pos.coords.latitude.toFixed(5));
+      setPinLng(pos.coords.longitude.toFixed(5));
+      setNotice('Current position updated.');
+      await loadState();
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? `${reason.message} You can still drop a pin with manual coordinates.`
+          : 'Unable to read GPS location.',
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleFillPinFromGps() {
+    setError('');
+    try {
+      const pos = await getBrowserPosition();
+      setPinLat(pos.coords.latitude.toFixed(5));
+      setPinLng(pos.coords.longitude.toFixed(5));
+      setNotice('Pin coordinates filled from device GPS.');
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? `${reason.message} Enter coordinates manually below.`
+          : 'Unable to read GPS location.',
+      );
+    }
   }
 
   async function handleCreatePin(event: FormEvent) {
@@ -184,14 +261,27 @@ export function LocationPanel({
     }
   }
 
-  const allLats = [...locations.map(l => l.latitude), ...pins.map(p => p.latitude)];
-  const allLngs = [...locations.map(l => l.longitude), ...pins.map(p => p.longitude)];
-  const minLat = allLats.length ? Math.min(...allLats) - 0.01 : 13.05;
-  const maxLat = allLats.length ? Math.max(...allLats) + 0.01 : 13.12;
-  const minLng = allLngs.length ? Math.min(...allLngs) - 0.01 : 80.23;
-  const maxLng = allLngs.length ? Math.max(...allLngs) + 0.01 : 80.31;
-
-  const hasMapsKey = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+  const markers = useMemo<OsmMapMarker[]>(() => {
+    const liveMarkers: OsmMapMarker[] = locations.map(loc => ({
+      id: `loc:${loc.sessionId}`,
+      label: `Member ${loc.userId.slice(0, 6)}`,
+      subtitle: loc.stale ? 'Signal stale' : 'Actively sharing',
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+      kind: loc.stale ? 'stale' : 'live',
+      initials: makeInitials(loc.userId),
+    }));
+    const pinMarkers: OsmMapMarker[] = pins.map(pin => ({
+      id: `pin:${pin.pinId}`,
+      label: pin.label,
+      subtitle: 'One-time pin',
+      latitude: pin.latitude,
+      longitude: pin.longitude,
+      kind: 'pin',
+      initials: makeInitials(pin.label),
+    }));
+    return [...liveMarkers, ...pinMarkers];
+  }, [locations, pins]);
 
   return (
     <div className={styles.wrap}>
@@ -201,9 +291,19 @@ export function LocationPanel({
             <h1 className={styles.title}>Location — {groupName || 'Select a group'}</h1>
             <p className={styles.subtitle}>Timed per-group sharing and expiring one-time map pins.</p>
           </div>
-          <button type="button" className={styles.secondaryBtn} onClick={() => void loadState()} disabled={!groupId}>
-            Refresh map
-          </button>
+          <div className={styles.row}>
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={() => setFitAllSignal(v => v + 1)}
+              disabled={markers.length === 0}
+            >
+              Fit all
+            </button>
+            <button type="button" className={styles.secondaryBtn} onClick={() => void loadState()} disabled={!groupId}>
+              Refresh map
+            </button>
+          </div>
         </div>
 
         {!featureEnabled && (
@@ -237,40 +337,14 @@ export function LocationPanel({
         <section className={styles.card}>
           <div className={styles.rowBetween}>
             <h2 className={styles.cardTitle}>Group map ({locations.length} live, {pins.length} pins)</h2>
-            <span className={styles.badge}>
-              {hasMapsKey ? 'Google Maps key detected' : 'Local coordinate view'}
-            </span>
+            <span className={`${styles.badge} ${styles.badgeGreen}`}>OpenStreetMap</span>
           </div>
-          <div className={styles.mapCanvas} aria-label="Group locations map">
-            {locations.map(loc => {
-              const left = `${projectToPercent(loc.longitude, minLng, maxLng)}%`;
-              const top = `${100 - projectToPercent(loc.latitude, minLat, maxLat)}%`;
-              return (
-                <div
-                  key={loc.sessionId}
-                  className={`${styles.mapMarker} ${loc.stale ? styles.mapMarkerStale : ''}`}
-                  style={{ left, top }}
-                >
-                  <span>{loc.userId.slice(0, 6)}</span>
-                  <span>{loc.stale ? 'stale' : 'live'}</span>
-                </div>
-              );
-            })}
-            {pins.map(pin => {
-              const left = `${projectToPercent(pin.longitude, minLng, maxLng)}%`;
-              const top = `${100 - projectToPercent(pin.latitude, minLat, maxLat)}%`;
-              return (
-                <div key={pin.pinId} className={styles.mapPin} style={{ left, top }}>
-                  {pin.label}
-                </div>
-              );
-            })}
-            <span className={styles.mapHint}>
-              {hasMapsKey
-                ? 'Tiles enabled via NEXT_PUBLIC_GOOGLE_MAPS_API_KEY'
-                : 'Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY (CU-134) for Google Maps tiles'}
-            </span>
-          </div>
+          <OsmMap
+            markers={markers}
+            fitAllSignal={fitAllSignal}
+            focusTarget={focusTarget}
+            ariaLabel={`Group map for ${groupName || 'CircleUp'}`}
+          />
         </section>
 
         <div className={styles.split}>
@@ -300,7 +374,12 @@ export function LocationPanel({
           </section>
 
           <section className={styles.card}>
-            <h2 className={styles.cardTitle}>Drop expiring map pin</h2>
+            <div className={styles.rowBetween}>
+              <h2 className={styles.cardTitle}>Drop expiring map pin</h2>
+              <button type="button" className={styles.secondaryBtn} onClick={() => void handleFillPinFromGps()}>
+                Use GPS
+              </button>
+            </div>
             <form className={styles.form} onSubmit={e => void handleCreatePin(e)}>
               <label className={styles.field}>
                 Label
@@ -330,6 +409,31 @@ export function LocationPanel({
           </section>
         </div>
 
+        {locations.length > 0 && (
+          <section className={styles.card}>
+            <h2 className={styles.cardTitle}>Live members</h2>
+            <ul className={styles.list}>
+              {locations.map(loc => (
+                <li key={loc.sessionId} className={styles.listItem}>
+                  <div className={styles.meta}>
+                    <strong>Member {loc.userId.slice(0, 6)}</strong>
+                    <span>
+                      {loc.stale ? 'Stale' : 'Live'} · {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.secondaryBtn}
+                    onClick={() => setFocusTarget({ id: `loc:${loc.sessionId}`, nonce: Date.now() })}
+                  >
+                    Focus
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section className={styles.card}>
           <h2 className={styles.cardTitle}>Active pins</h2>
           {pins.length === 0 ? (
@@ -342,9 +446,18 @@ export function LocationPanel({
                     <strong>{pin.label}</strong>
                     <span>{pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)}</span>
                   </div>
-                  <button type="button" className={styles.dangerBtn} disabled={pending} onClick={() => void handleDeletePin(pin.pinId)}>
-                    Delete
-                  </button>
+                  <div className={styles.row}>
+                    <button
+                      type="button"
+                      className={styles.secondaryBtn}
+                      onClick={() => setFocusTarget({ id: `pin:${pin.pinId}`, nonce: Date.now() })}
+                    >
+                      Focus
+                    </button>
+                    <button type="button" className={styles.dangerBtn} disabled={pending} onClick={() => void handleDeletePin(pin.pinId)}>
+                      Delete
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
