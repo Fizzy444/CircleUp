@@ -20,6 +20,49 @@ import {
 import { RulesService } from '../rules/rules.service';
 
 const INVITE_ADMIN_ROLES = new Set(['OWNER', 'ADMIN']);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const E164_PHONE_PATTERN = /^\+[1-9]\d{6,14}$/;
+
+export const InviteChannelProto = {
+  UNSPECIFIED: 0,
+  EMAIL: 1,
+  SMS: 2,
+} as const;
+
+export type InviteChannelValue = 'EMAIL' | 'SMS';
+
+function fromProtoInviteChannel(value: unknown, requestId: string): InviteChannelValue {
+  if (value === InviteChannelProto.EMAIL || value === 'INVITE_CHANNEL_EMAIL' || value === 'EMAIL') return 'EMAIL';
+  if (value === InviteChannelProto.SMS || value === 'INVITE_CHANNEL_SMS' || value === 'SMS') return 'SMS';
+  throw GrpcAppError.invalidArgument('Invite channel must be EMAIL or SMS.', requestId);
+}
+
+export function normalizeAndValidateDestination(
+  channel: InviteChannelValue,
+  raw: unknown,
+  requestId: string,
+): { normalized: string; masked: string } {
+  if (typeof raw !== 'string' || !raw.trim()) {
+    throw GrpcAppError.invalidArgument('Invite destination is required.', requestId);
+  }
+  if (channel === 'EMAIL') {
+    const normalized = raw.trim().toLowerCase();
+    if (normalized.length > 254 || !EMAIL_PATTERN.test(normalized)) {
+      throw GrpcAppError.invalidArgument('Enter a valid email address.', requestId);
+    }
+    const [local, domain] = normalized.split('@');
+    const maskedLocal = local.length <= 2 ? `${local[0] ?? '*'}*` : `${local[0]}***${local[local.length - 1]}`;
+    return { normalized, masked: `${maskedLocal}@${domain}` };
+  }
+  const compact = raw.replace(/[\s\-()]/g, '');
+  if (!E164_PHONE_PATTERN.test(compact)) {
+    throw GrpcAppError.invalidArgument('Phone number must be in E.164 format (e.g. +919876543210).', requestId);
+  }
+  const tail = compact.slice(-4);
+  const head = compact.slice(0, Math.min(3, compact.length - 4));
+  const stars = '*'.repeat(Math.max(2, compact.length - head.length - tail.length));
+  return { normalized: compact, masked: `${head}${stars}${tail}` };
+}
 
 export function hashInviteToken(rawToken: string): string {
   return createHash('sha256').update(rawToken, 'utf8').digest('hex');
@@ -432,5 +475,122 @@ export class InvitationsService implements OnModuleDestroy {
 
     this.logger.log(JSON.stringify({ msg: 'group_invitation_revoked', invitationId: invitation.id, groupId: invitation.groupId, requestId: actor.requestId }));
     return { invitationId: invitation.id };
+  }
+
+  async inviteMemberByContact(input: Record<string, unknown>, actor: ActorContext) {
+    const groupId = parseUuid(input.groupId, 'groupId', actor.requestId);
+    const channel = fromProtoInviteChannel(input.channel, actor.requestId);
+    const { normalized, masked } = normalizeAndValidateDestination(channel, input.destination, actor.requestId);
+    const now = new Date();
+
+    const group = await this.db.group.findUnique({
+      where: { id: groupId },
+      select: { id: true, status: true },
+    });
+    if (!group || group.status === 'DELETED') {
+      throw GrpcAppError.notFound('Group not found.', actor.requestId);
+    }
+    if (group.status !== 'ACTIVE') {
+      throw GrpcAppError.failedPrecondition('Invitations can only be sent for active groups.', actor.requestId);
+    }
+
+    const membership = await this.db.groupMembership.findUnique({
+      where: { groupId_userId: { groupId, userId: actor.userId } },
+      select: { role: true },
+    });
+    if (!membership || !INVITE_ADMIN_ROLES.has(membership.role)) {
+      throw GrpcAppError.permissionDenied('Only group owners and admins can send invitations.', actor.requestId);
+    }
+
+    const inviter = await this.db.user.findUnique({
+      where: { id: actor.userId },
+      select: { regionId: true, organizationId: true },
+    });
+    const maxExpirySeconds = await this.getNumericRule(
+      'groups.inviteExpirySeconds',
+      604800,
+      inviter?.regionId ?? undefined,
+      inviter?.organizationId ?? undefined,
+    );
+    const expiresAt = input.expiresAt
+      ? parseFutureExpiry(input.expiresAt, maxExpirySeconds, actor.requestId, now)
+      : new Date(now.getTime() + Math.min(maxExpirySeconds, 604800) * 1000);
+
+    const tokenHash = hashInviteToken(generateInviteToken());
+
+    const created = await this.db.$transaction(async tx => {
+      // Contact invitations are always single-use (usageLimit = 1).
+      const invitation = await tx.groupInvitation.create({
+        data: {
+          groupId,
+          createdById: actor.userId,
+          tokenHash,
+          expiresAt,
+          usageLimit: 1,
+          usageCount: 0,
+        },
+        select: { id: true, expiresAt: true },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: actor.userId,
+          action: 'GROUP_CONTACT_INVITATION_CREATED',
+          resourceType: 'GroupInvitation',
+          resourceId: invitation.id,
+          // Never store raw email/phone PII in audit logs.
+          details: { groupId, channel, maskedDestination: masked, expiresAt: expiresAt.toISOString() } as Prisma.InputJsonValue,
+        },
+      });
+
+      return invitation;
+    });
+
+    let deliveryQueued = false;
+    if (channel === 'EMAIL') {
+      const existingUser = await this.db.user.findUnique({
+        where: { email: normalized },
+        select: { id: true },
+      });
+      if (existingUser) {
+        await this.events
+          .publish(
+            createDomainEvent(
+              'notification.requested',
+              {
+                userId: existingUser.id,
+                templateKey: 'group.invitation.email',
+                deduplicationKey: `group-invite:${created.id}`,
+              },
+              { requestId: actor.requestId },
+            ),
+          )
+          .then(() => {
+            deliveryQueued = true;
+          })
+          .catch(err => {
+            const message = err instanceof Error ? err.message : 'unknown error';
+            this.logger.warn(JSON.stringify({ msg: 'contact_invite_notification_failed', invitationId: created.id, error: message }));
+          });
+      }
+    }
+
+    this.logger.log(
+      JSON.stringify({
+        msg: 'group_contact_invitation_created',
+        invitationId: created.id,
+        groupId,
+        channel,
+        deliveryQueued,
+        requestId: actor.requestId,
+      }),
+    );
+    return {
+      invitationId: created.id,
+      channel: InviteChannelProto[channel],
+      maskedDestination: masked,
+      expiresAt: toProtoTimestamp(created.expiresAt),
+      deliveryQueued,
+    };
   }
 }
