@@ -1,0 +1,31 @@
+# Production / staging LiveKit template (CU-010).
+# Inject real API keys via LIVEKIT_KEYS environment variable or Secrets Manager.
+# Do NOT commit production secrets to this file.
+
+port: 7880
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true
+
+redis:
+  # Managed Redis endpoint (TLS recommended in production)
+  address: ${REDIS_ADDRESS}
+
+turn:
+  enabled: true
+  domain: turn.circleup.example.com
+  tls_port: 5349
+  udp_port: 3478
+
+webhook:
+  # Key name configured in LIVEKIT_KEYS
+  api_key: ${LIVEKIT_API_KEY}
+  urls:
+    - https://api.circleup.example.com/webhooks/livekit
+
+logging:
+  level: info
+  json: true

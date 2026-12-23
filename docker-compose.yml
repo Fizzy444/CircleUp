@@ -20,6 +20,19 @@ services:
     ports: ["127.0.0.1:6379:6379"]
     volumes: ["redis_data:/data"]
     networks: [private]
+  livekit:
+    image: livekit/livekit-server:v1.8.4
+    command: ["--config", "/etc/livekit.yaml", "--bind", "0.0.0.0"]
+    depends_on:
+      - redis
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "50000-50050:50000-50050/udp"
+    volumes:
+      - ./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro
+    networks: [private]
+    restart: unless-stopped
 volumes:
   postgres_data:
   redis_data:
