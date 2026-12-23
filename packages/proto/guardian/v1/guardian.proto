@@ -1,0 +1,115 @@
+syntax = "proto3";
+package guardian.v1;
+import "google/protobuf/timestamp.proto";
+
+service GuardianService {
+  rpc RequestGuardianLink(RequestGuardianLinkRequest) returns (RequestGuardianLinkResponse);
+  rpc RespondGuardianLink(RespondGuardianLinkRequest) returns (RespondGuardianLinkResponse);
+  rpc RevokeGuardianLink(RevokeGuardianLinkRequest) returns (RevokeGuardianLinkResponse);
+  rpc RecordConsent(RecordConsentRequest) returns (RecordConsentResponse);
+  rpc ListGuardianLinks(ListGuardianLinksRequest) returns (ListGuardianLinksResponse);
+  rpc ListConsentRecords(ListConsentRecordsRequest) returns (ListConsentRecordsResponse);
+  rpc CheckGuardianRelationship(CheckGuardianRelationshipRequest) returns (CheckGuardianRelationshipResponse);
+}
+
+enum GuardianLinkStatus {
+  GUARDIAN_LINK_STATUS_UNSPECIFIED = 0;
+  GUARDIAN_LINK_STATUS_PENDING = 1;
+  GUARDIAN_LINK_STATUS_ACTIVE = 2;
+  GUARDIAN_LINK_STATUS_DECLINED = 3;
+  GUARDIAN_LINK_STATUS_REVOKED = 4;
+}
+
+enum ConsentScope {
+  CONSENT_SCOPE_UNSPECIFIED = 0;
+  CONSENT_SCOPE_ACCOUNT = 1;
+  CONSENT_SCOPE_GROUPS = 2;
+  CONSENT_SCOPE_LOCATION = 3;
+  CONSENT_SCOPE_CALLS = 4;
+  CONSENT_SCOPE_MEDIA = 5;
+  CONSENT_SCOPE_NOTIFICATIONS = 6;
+}
+
+message GuardianLink {
+  string link_id = 1;
+  string guardian_user_id = 2;
+  string ward_user_id = 3;
+  GuardianLinkStatus status = 4;
+  string requested_by_id = 5;
+  string relationship = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+  google.protobuf.Timestamp verified_at = 9;
+  google.protobuf.Timestamp revoked_at = 10;
+}
+
+message ConsentRecord {
+  string consent_id = 1;
+  string link_id = 2;
+  ConsentScope scope = 3;
+  bool granted = 4;
+  string policy_version = 5;
+  string recorded_by_id = 6;
+  google.protobuf.Timestamp recorded_at = 7;
+  google.protobuf.Timestamp revoked_at = 8;
+}
+
+message RequestGuardianLinkRequest {
+  optional string guardian_user_id = 1;
+  optional string guardian_email = 2;
+  string relationship = 3;
+}
+message RequestGuardianLinkResponse {
+  GuardianLink link = 1;
+}
+
+message RespondGuardianLinkRequest {
+  string link_id = 1;
+  bool accept = 2;
+}
+message RespondGuardianLinkResponse {
+  GuardianLink link = 1;
+}
+
+message RevokeGuardianLinkRequest {
+  string link_id = 1;
+}
+message RevokeGuardianLinkResponse {
+  GuardianLink link = 1;
+}
+
+message RecordConsentRequest {
+  string link_id = 1;
+  ConsentScope scope = 2;
+  bool granted = 3;
+  string policy_version = 4;
+}
+message RecordConsentResponse {
+  ConsentRecord consent = 1;
+}
+
+message ListGuardianLinksRequest {
+  optional GuardianLinkStatus status = 1;
+}
+message ListGuardianLinksResponse {
+  repeated GuardianLink as_guardian = 1;
+  repeated GuardianLink as_ward = 2;
+}
+
+message ListConsentRecordsRequest {
+  string link_id = 1;
+}
+message ListConsentRecordsResponse {
+  repeated ConsentRecord consents = 1;
+}
+
+message CheckGuardianRelationshipRequest {
+  string guardian_user_id = 1;
+  string ward_user_id = 2;
+  optional ConsentScope required_scope = 3;
+}
+message CheckGuardianRelationshipResponse {
+  bool is_guardian = 1;
+  bool has_consent = 2;
+  optional string link_id = 3;
+}
