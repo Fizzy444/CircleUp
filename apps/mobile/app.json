@@ -32,6 +32,16 @@
         "CAMERA",
         "RECORD_AUDIO"
       ]
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos to share with your CircleUp group.",
+          "cameraPermission": "Take a photo for your group album.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

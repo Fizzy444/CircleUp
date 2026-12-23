@@ -35,6 +35,7 @@ export const GATEWAY_SERVICE_DEFINITIONS: readonly GatewayServiceDefinition[] = 
       'groups/v1/groups.proto',
       'rules/v1/rules.proto',
       'admin/v1/admin.proto',
+      'admin/v1/places.proto',
       'admin/v1/directory.proto',
       'admin/v1/moderation.proto',
       'admin/v1/audit.proto',
@@ -84,9 +85,9 @@ export const GATEWAY_SERVICE_DEFINITIONS: readonly GatewayServiceDefinition[] = 
   {
     key: 'events',
     token: EVENTS_GRPC,
-    packages: ['common.v1', 'events.v1'],
-    protoFiles: ['common/v1/health.proto', 'events/v1/events.proto'],
-    publicPackages: ['events.v1'],
+    packages: ['common.v1', 'events.v1', 'polls.v1'],
+    protoFiles: ['common/v1/health.proto', 'events/v1/events.proto', 'polls/v1/polls.proto'],
+    publicPackages: ['events.v1', 'polls.v1'],
   },
 ] as const;
 
@@ -106,6 +107,7 @@ export const ACTIVE_GATEWAY_PACKAGES: readonly string[] = [
   'notifications.v1',
   'admin.v1',
   'location.v1',
+  'groups.v1', 'rules.v1', 'expenses.v1', 'events.v1', 'polls.v1', 'media.v1',
 ];
 
 function buildPackagePrefixPattern(packages: readonly string[]): RegExp {

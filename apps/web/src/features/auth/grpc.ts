@@ -12,7 +12,7 @@ import { LocationService } from '@circleup/generated/web/location/v1/location_pb
 import { CallsService } from '@circleup/generated/web/calls/v1/calls_pb';
 import { GuardianService } from '@circleup/generated/web/guardian/v1/guardian_pb';
 
-const transport = createGrpcWebTransport({
+export const transport = createGrpcWebTransport({
   baseUrl: process.env.NEXT_PUBLIC_GRPC_URL ?? 'http://localhost:3000',
   fetch: (input, init) => globalThis.fetch(input, { ...init, credentials: 'include' }),
 });

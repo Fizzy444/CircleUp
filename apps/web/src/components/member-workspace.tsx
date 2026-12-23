@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import styles from './member-workspace.module.css';
+import { GroupActivity } from '../features/groups/activity';
 import { AccountPanel } from '../features/users/account-panel';
 import { SafetyPanel } from '../features/users/safety-panel';
 import { GroupsPanel } from '../features/groups/groups-panel';
@@ -16,11 +17,12 @@ import { GuardianPanel } from '../features/guardian/guardian-panel';
 import { useEffectiveConfig } from '../features/rules/config-polling';
 import { notificationsClient } from '../features/auth/grpc';
 
-type WorkspaceView = NotificationTargetView;
+type WorkspaceView = NotificationTargetView | 'activity';
 
 const paths = {
   Chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.6A8.5 8.5 0 1 1 21 11.5Z',
   groups: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm12 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  activity: 'M3 12h4l3-7 4 14 3-7h4',
   pin: 'M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Zm0-7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   phone: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z',
   bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9Zm-4.27 13a2 2 0 0 1-3.46 0',
@@ -53,6 +55,7 @@ function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) 
 const VIEW_TITLES: Record<WorkspaceView, string> = {
   messages: 'Direct Messages',
   groups: 'Groups',
+  activity: 'Group activity',
   location: 'Location',
   calls: 'Calls',
   notifications: 'Notifications',
@@ -176,6 +179,16 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
           </button>
           <button
             type="button"
+            onClick={() => navigate('activity')}
+            className={styles.circleTile}
+            aria-label="Group activity"
+            aria-current={view === 'activity' ? 'page' : undefined}
+            title="Group activity"
+          >
+            <Icon name="activity" size={20} />
+          </button>
+          <button
+            type="button"
             onClick={() => navigate('location')}
             className={styles.circleTile}
             aria-label="Location"
@@ -265,6 +278,14 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             <button
               type="button"
               className={styles.sidebarLink}
+              aria-current={view === 'activity' ? 'page' : undefined}
+              onClick={() => navigate('activity')}
+            >
+              Group activity
+            </button>
+            <button
+              type="button"
+              className={styles.sidebarLink}
               aria-current={view === 'location' ? 'page' : undefined}
               onClick={() => navigate('location')}
             >
@@ -348,6 +369,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
           </button>
           {view === 'messages' && <Icon name="Chat" size={20} />}
           {view === 'groups' && <Icon name="groups" size={20} />}
+          {view === 'activity' && <Icon name="activity" size={20} />}
           {view === 'location' && <Icon name="pin" size={20} />}
           {view === 'calls' && <Icon name="phone" size={19} />}
           {view === 'notifications' && <Icon name="bell" size={19} />}
@@ -361,6 +383,8 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
           <SafetyPanel />
         ) : view === 'groups' ? (
           <GroupsPanel selectedGroupId={selectedGroupId} onSelectGroup={selectGroup} />
+        ) : view === 'activity' ? (
+          <GroupActivity />
         ) : view === 'location' ? (
           <LocationPanel
             groupId={selectedGroupId}
@@ -393,7 +417,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             </span>
             <h1>Your conversations</h1>
             <p role="status">
-              Your account is active. Open Groups, Location, Calls, Notifications, or Guardian from the sidebar.
+              Your account is active. Open Groups, Group activity, Location, Calls, Notifications, or Guardian from the sidebar.
             </p>
           </div>
         )}

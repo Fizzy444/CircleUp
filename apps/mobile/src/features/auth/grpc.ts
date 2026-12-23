@@ -13,7 +13,7 @@ import { LocationService } from '@circleup/generated/web/location/v1/location_pb
 import { CallsService } from '@circleup/generated/web/calls/v1/calls_pb';
 import { GuardianService } from '@circleup/generated/web/guardian/v1/guardian_pb';
 
-const transport = createGrpcWebTransport({ baseUrl: process.env.EXPO_PUBLIC_GRPC_URL ?? 'http://localhost:3000', fetch: fetch as unknown as typeof globalThis.fetch });
+export const transport = createGrpcWebTransport({ baseUrl: process.env.EXPO_PUBLIC_GRPC_URL ?? 'http://localhost:3000', fetch: fetch as unknown as typeof globalThis.fetch });
 export const identityClient = createClient(IdentityService, transport);
 export const loginClient = createClient(LoginService, transport);
 export const verificationClient = createClient(EmailVerificationService, transport);

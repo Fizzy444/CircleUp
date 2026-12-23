@@ -1,0 +1,23 @@
+{
+  "name": "@circleup/circles",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@circleup/generated": "workspace:*",
+    "@connectrpc/connect": "^2.4.2"
+  },
+  "peerDependencies": {
+    "react": "19.1.0"
+  },
+  "devDependencies": {
+    "react": "19.1.0",
+    "@types/react": "^19.1.0",
+    "typescript": "~5.9.3"
+  }
+}
