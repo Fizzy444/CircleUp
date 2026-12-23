@@ -2,8 +2,10 @@
 // @generated from file groups/v1/groups.proto (package groups.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { PageInfo, PageRequest } from "../../common/v1/common_pb";
+import { file_common_v1_common } from "../../common/v1/common_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +14,96 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file groups/v1/groups.proto.
  */
 export const file_groups_v1_groups: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm91cHMvdjEvZ3JvdXBzLnByb3RvEglncm91cHMudjEiOQoUR2V0TWVtYmVyc2hpcFJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCSJCChVHZXRNZW1iZXJzaGlwUmVzcG9uc2USFQoNbWVtYmVyc2hpcF9pZBgBIAEoCRISCgpncm91cF9yb2xlGAIgASgJIiIKEkNyZWF0ZUdyb3VwUmVxdWVzdBIMCgRuYW1lGAEgASgJIicKE0NyZWF0ZUdyb3VwUmVzcG9uc2USEAoIZ3JvdXBfaWQYASABKAkibAoTSW52aXRlTWVtYmVyUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRITCgt1c2FnZV9saW1pdBgCIAEoDRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCItChRJbnZpdGVNZW1iZXJSZXNwb25zZRIVCg1pbnZpdGF0aW9uX2lkGAEgASgJMoICCg1Hcm91cHNTZXJ2aWNlElIKDUdldE1lbWJlcnNoaXASHy5ncm91cHMudjEuR2V0TWVtYmVyc2hpcFJlcXVlc3QaIC5ncm91cHMudjEuR2V0TWVtYmVyc2hpcFJlc3BvbnNlEkwKC0NyZWF0ZUdyb3VwEh0uZ3JvdXBzLnYxLkNyZWF0ZUdyb3VwUmVxdWVzdBoeLmdyb3Vwcy52MS5DcmVhdGVHcm91cFJlc3BvbnNlEk8KDEludml0ZU1lbWJlchIeLmdyb3Vwcy52MS5JbnZpdGVNZW1iZXJSZXF1ZXN0Gh8uZ3JvdXBzLnYxLkludml0ZU1lbWJlclJlc3BvbnNlYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("ChZncm91cHMvdjEvZ3JvdXBzLnByb3RvEglncm91cHMudjEihQIKDEdyb3VwU3VtbWFyeRIQCghncm91cF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCG93bmVyX2lkGAMgASgJEiYKBnN0YXR1cxgEIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1cxIUCgxtZW1iZXJfY291bnQYBSABKA0SJQoHbXlfcm9sZRgGIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAingEKC0dyb3VwTWVtYmVyEhUKDW1lbWJlcnNoaXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSIgoEcm9sZRgEIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUSLQoJam9pbmVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI5ChRHZXRNZW1iZXJzaGlwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJIkIKFUdldE1lbWJlcnNoaXBSZXNwb25zZRIVCg1tZW1iZXJzaGlwX2lkGAEgASgJEhIKCmdyb3VwX3JvbGUYAiABKAkiIgoSQ3JlYXRlR3JvdXBSZXF1ZXN0EgwKBG5hbWUYASABKAkiTwoTQ3JlYXRlR3JvdXBSZXNwb25zZRIQCghncm91cF9pZBgBIAEoCRImCgZzdGF0dXMYAiABKA4yFi5ncm91cHMudjEuR3JvdXBTdGF0dXMibAoTSW52aXRlTWVtYmVyUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRITCgt1c2FnZV9saW1pdBgCIAEoDRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCItChRJbnZpdGVNZW1iZXJSZXNwb25zZRIVCg1pbnZpdGF0aW9uX2lkGAEgASgJIiMKD0dldEdyb3VwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCSI6ChBHZXRHcm91cFJlc3BvbnNlEiYKBWdyb3VwGAEgASgLMhcuZ3JvdXBzLnYxLkdyb3VwU3VtbWFyeSJzChNMaXN0TXlHcm91cHNSZXF1ZXN0EisKBnN0YXR1cxgBIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1c0gAiAEBEiQKBHBhZ2UYAiABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3RCCQoHX3N0YXR1cyJiChRMaXN0TXlHcm91cHNSZXNwb25zZRInCgZncm91cHMYASADKAsyFy5ncm91cHMudjEuR3JvdXBTdW1tYXJ5EiEKBHBhZ2UYAiABKAsyEy5jb21tb24udjEuUGFnZUluZm8iTAoSTGlzdE1lbWJlcnNSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgJEiQKBHBhZ2UYAiABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3QiYQoTTGlzdE1lbWJlcnNSZXNwb25zZRInCgdtZW1iZXJzGAEgAygLMhYuZ3JvdXBzLnYxLkdyb3VwTWVtYmVyEiEKBHBhZ2UYAiABKAsyEy5jb21tb24udjEuUGFnZUluZm8iYAoXVXBkYXRlTWVtYmVyUm9sZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIiCgRyb2xlGAMgASgOMhQuZ3JvdXBzLnYxLkdyb3VwUm9sZSJVChhVcGRhdGVNZW1iZXJSb2xlUmVzcG9uc2USFQoNbWVtYmVyc2hpcF9pZBgBIAEoCRIiCgRyb2xlGAIgASgOMhQuZ3JvdXBzLnYxLkdyb3VwUm9sZSJTChdVcGRhdGVHcm91cFN0YXRlUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRImCgZzdGF0dXMYAiABKA4yFi5ncm91cHMudjEuR3JvdXBTdGF0dXMiVAoYVXBkYXRlR3JvdXBTdGF0ZVJlc3BvbnNlEhAKCGdyb3VwX2lkGAEgASgJEiYKBnN0YXR1cxgCIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1cyp5CgtHcm91cFN0YXR1cxIcChhHUk9VUF9TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNHUk9VUF9TVEFUVVNfQUNUSVZFEAESGQoVR1JPVVBfU1RBVFVTX0FSQ0hJVkVEEAISGAoUR1JPVVBfU1RBVFVTX0RFTEVURUQQAypqCglHcm91cFJvbGUSGgoWR1JPVVBfUk9MRV9VTlNQRUNJRklFRBAAEhQKEEdST1VQX1JPTEVfT1dORVIQARIUChBHUk9VUF9ST0xFX0FETUlOEAISFQoRR1JPVVBfUk9MRV9NRU1CRVIQAzKgBQoNR3JvdXBzU2VydmljZRJSCg1HZXRNZW1iZXJzaGlwEh8uZ3JvdXBzLnYxLkdldE1lbWJlcnNoaXBSZXF1ZXN0GiAuZ3JvdXBzLnYxLkdldE1lbWJlcnNoaXBSZXNwb25zZRJMCgtDcmVhdGVHcm91cBIdLmdyb3Vwcy52MS5DcmVhdGVHcm91cFJlcXVlc3QaHi5ncm91cHMudjEuQ3JlYXRlR3JvdXBSZXNwb25zZRJPCgxJbnZpdGVNZW1iZXISHi5ncm91cHMudjEuSW52aXRlTWVtYmVyUmVxdWVzdBofLmdyb3Vwcy52MS5JbnZpdGVNZW1iZXJSZXNwb25zZRJDCghHZXRHcm91cBIaLmdyb3Vwcy52MS5HZXRHcm91cFJlcXVlc3QaGy5ncm91cHMudjEuR2V0R3JvdXBSZXNwb25zZRJPCgxMaXN0TXlHcm91cHMSHi5ncm91cHMudjEuTGlzdE15R3JvdXBzUmVxdWVzdBofLmdyb3Vwcy52MS5MaXN0TXlHcm91cHNSZXNwb25zZRJMCgtMaXN0TWVtYmVycxIdLmdyb3Vwcy52MS5MaXN0TWVtYmVyc1JlcXVlc3QaHi5ncm91cHMudjEuTGlzdE1lbWJlcnNSZXNwb25zZRJbChBVcGRhdGVNZW1iZXJSb2xlEiIuZ3JvdXBzLnYxLlVwZGF0ZU1lbWJlclJvbGVSZXF1ZXN0GiMuZ3JvdXBzLnYxLlVwZGF0ZU1lbWJlclJvbGVSZXNwb25zZRJbChBVcGRhdGVHcm91cFN0YXRlEiIuZ3JvdXBzLnYxLlVwZGF0ZUdyb3VwU3RhdGVSZXF1ZXN0GiMuZ3JvdXBzLnYxLlVwZGF0ZUdyb3VwU3RhdGVSZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
+
+/**
+ * @generated from message groups.v1.GroupSummary
+ */
+export type GroupSummary = Message<"groups.v1.GroupSummary"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string owner_id = 3;
+   */
+  ownerId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupStatus status = 4;
+   */
+  status: GroupStatus;
+
+  /**
+   * @generated from field: uint32 member_count = 5;
+   */
+  memberCount: number;
+
+  /**
+   * @generated from field: groups.v1.GroupRole my_role = 6;
+   */
+  myRole: GroupRole;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 7;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 8;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message groups.v1.GroupSummary.
+ * Use `create(GroupSummarySchema)` to create a new message.
+ */
+export const GroupSummarySchema: GenMessage<GroupSummary> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 0);
+
+/**
+ * @generated from message groups.v1.GroupMember
+ */
+export type GroupMember = Message<"groups.v1.GroupMember"> & {
+  /**
+   * @generated from field: string membership_id = 1;
+   */
+  membershipId: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string display_name = 3;
+   */
+  displayName: string;
+
+  /**
+   * @generated from field: groups.v1.GroupRole role = 4;
+   */
+  role: GroupRole;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp joined_at = 5;
+   */
+  joinedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message groups.v1.GroupMember.
+ * Use `create(GroupMemberSchema)` to create a new message.
+ */
+export const GroupMemberSchema: GenMessage<GroupMember> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 1);
 
 /**
  * @generated from message groups.v1.GetMembershipRequest
@@ -34,7 +125,7 @@ export type GetMembershipRequest = Message<"groups.v1.GetMembershipRequest"> & {
  * Use `create(GetMembershipRequestSchema)` to create a new message.
  */
 export const GetMembershipRequestSchema: GenMessage<GetMembershipRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 0);
+  messageDesc(file_groups_v1_groups, 2);
 
 /**
  * @generated from message groups.v1.GetMembershipResponse
@@ -56,7 +147,7 @@ export type GetMembershipResponse = Message<"groups.v1.GetMembershipResponse"> &
  * Use `create(GetMembershipResponseSchema)` to create a new message.
  */
 export const GetMembershipResponseSchema: GenMessage<GetMembershipResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 1);
+  messageDesc(file_groups_v1_groups, 3);
 
 /**
  * @generated from message groups.v1.CreateGroupRequest
@@ -73,7 +164,7 @@ export type CreateGroupRequest = Message<"groups.v1.CreateGroupRequest"> & {
  * Use `create(CreateGroupRequestSchema)` to create a new message.
  */
 export const CreateGroupRequestSchema: GenMessage<CreateGroupRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 2);
+  messageDesc(file_groups_v1_groups, 4);
 
 /**
  * @generated from message groups.v1.CreateGroupResponse
@@ -83,6 +174,11 @@ export type CreateGroupResponse = Message<"groups.v1.CreateGroupResponse"> & {
    * @generated from field: string group_id = 1;
    */
   groupId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupStatus status = 2;
+   */
+  status: GroupStatus;
 };
 
 /**
@@ -90,7 +186,7 @@ export type CreateGroupResponse = Message<"groups.v1.CreateGroupResponse"> & {
  * Use `create(CreateGroupResponseSchema)` to create a new message.
  */
 export const CreateGroupResponseSchema: GenMessage<CreateGroupResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 3);
+  messageDesc(file_groups_v1_groups, 5);
 
 /**
  * @generated from message groups.v1.InviteMemberRequest
@@ -117,7 +213,7 @@ export type InviteMemberRequest = Message<"groups.v1.InviteMemberRequest"> & {
  * Use `create(InviteMemberRequestSchema)` to create a new message.
  */
 export const InviteMemberRequestSchema: GenMessage<InviteMemberRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 4);
+  messageDesc(file_groups_v1_groups, 6);
 
 /**
  * @generated from message groups.v1.InviteMemberResponse
@@ -134,7 +230,284 @@ export type InviteMemberResponse = Message<"groups.v1.InviteMemberResponse"> & {
  * Use `create(InviteMemberResponseSchema)` to create a new message.
  */
 export const InviteMemberResponseSchema: GenMessage<InviteMemberResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 5);
+  messageDesc(file_groups_v1_groups, 7);
+
+/**
+ * @generated from message groups.v1.GetGroupRequest
+ */
+export type GetGroupRequest = Message<"groups.v1.GetGroupRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+};
+
+/**
+ * Describes the message groups.v1.GetGroupRequest.
+ * Use `create(GetGroupRequestSchema)` to create a new message.
+ */
+export const GetGroupRequestSchema: GenMessage<GetGroupRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 8);
+
+/**
+ * @generated from message groups.v1.GetGroupResponse
+ */
+export type GetGroupResponse = Message<"groups.v1.GetGroupResponse"> & {
+  /**
+   * @generated from field: groups.v1.GroupSummary group = 1;
+   */
+  group?: GroupSummary | undefined;
+};
+
+/**
+ * Describes the message groups.v1.GetGroupResponse.
+ * Use `create(GetGroupResponseSchema)` to create a new message.
+ */
+export const GetGroupResponseSchema: GenMessage<GetGroupResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 9);
+
+/**
+ * @generated from message groups.v1.ListMyGroupsRequest
+ */
+export type ListMyGroupsRequest = Message<"groups.v1.ListMyGroupsRequest"> & {
+  /**
+   * @generated from field: optional groups.v1.GroupStatus status = 1;
+   */
+  status?: GroupStatus | undefined;
+
+  /**
+   * @generated from field: common.v1.PageRequest page = 2;
+   */
+  page?: PageRequest | undefined;
+};
+
+/**
+ * Describes the message groups.v1.ListMyGroupsRequest.
+ * Use `create(ListMyGroupsRequestSchema)` to create a new message.
+ */
+export const ListMyGroupsRequestSchema: GenMessage<ListMyGroupsRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 10);
+
+/**
+ * @generated from message groups.v1.ListMyGroupsResponse
+ */
+export type ListMyGroupsResponse = Message<"groups.v1.ListMyGroupsResponse"> & {
+  /**
+   * @generated from field: repeated groups.v1.GroupSummary groups = 1;
+   */
+  groups: GroupSummary[];
+
+  /**
+   * @generated from field: common.v1.PageInfo page = 2;
+   */
+  page?: PageInfo | undefined;
+};
+
+/**
+ * Describes the message groups.v1.ListMyGroupsResponse.
+ * Use `create(ListMyGroupsResponseSchema)` to create a new message.
+ */
+export const ListMyGroupsResponseSchema: GenMessage<ListMyGroupsResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 11);
+
+/**
+ * @generated from message groups.v1.ListMembersRequest
+ */
+export type ListMembersRequest = Message<"groups.v1.ListMembersRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: common.v1.PageRequest page = 2;
+   */
+  page?: PageRequest | undefined;
+};
+
+/**
+ * Describes the message groups.v1.ListMembersRequest.
+ * Use `create(ListMembersRequestSchema)` to create a new message.
+ */
+export const ListMembersRequestSchema: GenMessage<ListMembersRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 12);
+
+/**
+ * @generated from message groups.v1.ListMembersResponse
+ */
+export type ListMembersResponse = Message<"groups.v1.ListMembersResponse"> & {
+  /**
+   * @generated from field: repeated groups.v1.GroupMember members = 1;
+   */
+  members: GroupMember[];
+
+  /**
+   * @generated from field: common.v1.PageInfo page = 2;
+   */
+  page?: PageInfo | undefined;
+};
+
+/**
+ * Describes the message groups.v1.ListMembersResponse.
+ * Use `create(ListMembersResponseSchema)` to create a new message.
+ */
+export const ListMembersResponseSchema: GenMessage<ListMembersResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 13);
+
+/**
+ * @generated from message groups.v1.UpdateMemberRoleRequest
+ */
+export type UpdateMemberRoleRequest = Message<"groups.v1.UpdateMemberRoleRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupRole role = 3;
+   */
+  role: GroupRole;
+};
+
+/**
+ * Describes the message groups.v1.UpdateMemberRoleRequest.
+ * Use `create(UpdateMemberRoleRequestSchema)` to create a new message.
+ */
+export const UpdateMemberRoleRequestSchema: GenMessage<UpdateMemberRoleRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 14);
+
+/**
+ * @generated from message groups.v1.UpdateMemberRoleResponse
+ */
+export type UpdateMemberRoleResponse = Message<"groups.v1.UpdateMemberRoleResponse"> & {
+  /**
+   * @generated from field: string membership_id = 1;
+   */
+  membershipId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupRole role = 2;
+   */
+  role: GroupRole;
+};
+
+/**
+ * Describes the message groups.v1.UpdateMemberRoleResponse.
+ * Use `create(UpdateMemberRoleResponseSchema)` to create a new message.
+ */
+export const UpdateMemberRoleResponseSchema: GenMessage<UpdateMemberRoleResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 15);
+
+/**
+ * @generated from message groups.v1.UpdateGroupStateRequest
+ */
+export type UpdateGroupStateRequest = Message<"groups.v1.UpdateGroupStateRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupStatus status = 2;
+   */
+  status: GroupStatus;
+};
+
+/**
+ * Describes the message groups.v1.UpdateGroupStateRequest.
+ * Use `create(UpdateGroupStateRequestSchema)` to create a new message.
+ */
+export const UpdateGroupStateRequestSchema: GenMessage<UpdateGroupStateRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 16);
+
+/**
+ * @generated from message groups.v1.UpdateGroupStateResponse
+ */
+export type UpdateGroupStateResponse = Message<"groups.v1.UpdateGroupStateResponse"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupStatus status = 2;
+   */
+  status: GroupStatus;
+};
+
+/**
+ * Describes the message groups.v1.UpdateGroupStateResponse.
+ * Use `create(UpdateGroupStateResponseSchema)` to create a new message.
+ */
+export const UpdateGroupStateResponseSchema: GenMessage<UpdateGroupStateResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 17);
+
+/**
+ * @generated from enum groups.v1.GroupStatus
+ */
+export enum GroupStatus {
+  /**
+   * @generated from enum value: GROUP_STATUS_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: GROUP_STATUS_ACTIVE = 1;
+   */
+  ACTIVE = 1,
+
+  /**
+   * @generated from enum value: GROUP_STATUS_ARCHIVED = 2;
+   */
+  ARCHIVED = 2,
+
+  /**
+   * @generated from enum value: GROUP_STATUS_DELETED = 3;
+   */
+  DELETED = 3,
+}
+
+/**
+ * Describes the enum groups.v1.GroupStatus.
+ */
+export const GroupStatusSchema: GenEnum<GroupStatus> = /*@__PURE__*/
+  enumDesc(file_groups_v1_groups, 0);
+
+/**
+ * @generated from enum groups.v1.GroupRole
+ */
+export enum GroupRole {
+  /**
+   * @generated from enum value: GROUP_ROLE_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: GROUP_ROLE_OWNER = 1;
+   */
+  OWNER = 1,
+
+  /**
+   * @generated from enum value: GROUP_ROLE_ADMIN = 2;
+   */
+  ADMIN = 2,
+
+  /**
+   * @generated from enum value: GROUP_ROLE_MEMBER = 3;
+   */
+  MEMBER = 3,
+}
+
+/**
+ * Describes the enum groups.v1.GroupRole.
+ */
+export const GroupRoleSchema: GenEnum<GroupRole> = /*@__PURE__*/
+  enumDesc(file_groups_v1_groups, 1);
 
 /**
  * @generated from service groups.v1.GroupsService
@@ -163,6 +536,46 @@ export const GroupsService: GenService<{
     methodKind: "unary";
     input: typeof InviteMemberRequestSchema;
     output: typeof InviteMemberResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.GetGroup
+   */
+  getGroup: {
+    methodKind: "unary";
+    input: typeof GetGroupRequestSchema;
+    output: typeof GetGroupResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.ListMyGroups
+   */
+  listMyGroups: {
+    methodKind: "unary";
+    input: typeof ListMyGroupsRequestSchema;
+    output: typeof ListMyGroupsResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.ListMembers
+   */
+  listMembers: {
+    methodKind: "unary";
+    input: typeof ListMembersRequestSchema;
+    output: typeof ListMembersResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.UpdateMemberRole
+   */
+  updateMemberRole: {
+    methodKind: "unary";
+    input: typeof UpdateMemberRoleRequestSchema;
+    output: typeof UpdateMemberRoleResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.UpdateGroupState
+   */
+  updateGroupState: {
+    methodKind: "unary";
+    input: typeof UpdateGroupStateRequestSchema;
+    output: typeof UpdateGroupStateResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_groups_v1_groups, 0);

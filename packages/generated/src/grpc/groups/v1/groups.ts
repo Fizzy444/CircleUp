@@ -18,11 +18,121 @@ import {
   type ServiceError,
   type UntypedServiceImplementation,
 } from "@grpc/grpc-js";
+import { PageInfo, PageRequest } from "../../common/v1/common";
 import { Timestamp } from "../../google/protobuf/timestamp";
 
 export const protobufPackage = "groups.v1";
 
 export const protobufFileName = "groups/v1/groups.proto";
+
+export enum GroupStatus {
+  GROUP_STATUS_UNSPECIFIED = 0,
+  GROUP_STATUS_ACTIVE = 1,
+  GROUP_STATUS_ARCHIVED = 2,
+  GROUP_STATUS_DELETED = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function groupStatusFromJSON(object: any): GroupStatus {
+  switch (object) {
+    case 0:
+    case "GROUP_STATUS_UNSPECIFIED":
+      return GroupStatus.GROUP_STATUS_UNSPECIFIED;
+    case 1:
+    case "GROUP_STATUS_ACTIVE":
+      return GroupStatus.GROUP_STATUS_ACTIVE;
+    case 2:
+    case "GROUP_STATUS_ARCHIVED":
+      return GroupStatus.GROUP_STATUS_ARCHIVED;
+    case 3:
+    case "GROUP_STATUS_DELETED":
+      return GroupStatus.GROUP_STATUS_DELETED;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return GroupStatus.UNRECOGNIZED;
+  }
+}
+
+export function groupStatusToJSON(object: GroupStatus): string {
+  switch (object) {
+    case GroupStatus.GROUP_STATUS_UNSPECIFIED:
+      return "GROUP_STATUS_UNSPECIFIED";
+    case GroupStatus.GROUP_STATUS_ACTIVE:
+      return "GROUP_STATUS_ACTIVE";
+    case GroupStatus.GROUP_STATUS_ARCHIVED:
+      return "GROUP_STATUS_ARCHIVED";
+    case GroupStatus.GROUP_STATUS_DELETED:
+      return "GROUP_STATUS_DELETED";
+    case GroupStatus.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export enum GroupRole {
+  GROUP_ROLE_UNSPECIFIED = 0,
+  GROUP_ROLE_OWNER = 1,
+  GROUP_ROLE_ADMIN = 2,
+  GROUP_ROLE_MEMBER = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function groupRoleFromJSON(object: any): GroupRole {
+  switch (object) {
+    case 0:
+    case "GROUP_ROLE_UNSPECIFIED":
+      return GroupRole.GROUP_ROLE_UNSPECIFIED;
+    case 1:
+    case "GROUP_ROLE_OWNER":
+      return GroupRole.GROUP_ROLE_OWNER;
+    case 2:
+    case "GROUP_ROLE_ADMIN":
+      return GroupRole.GROUP_ROLE_ADMIN;
+    case 3:
+    case "GROUP_ROLE_MEMBER":
+      return GroupRole.GROUP_ROLE_MEMBER;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return GroupRole.UNRECOGNIZED;
+  }
+}
+
+export function groupRoleToJSON(object: GroupRole): string {
+  switch (object) {
+    case GroupRole.GROUP_ROLE_UNSPECIFIED:
+      return "GROUP_ROLE_UNSPECIFIED";
+    case GroupRole.GROUP_ROLE_OWNER:
+      return "GROUP_ROLE_OWNER";
+    case GroupRole.GROUP_ROLE_ADMIN:
+      return "GROUP_ROLE_ADMIN";
+    case GroupRole.GROUP_ROLE_MEMBER:
+      return "GROUP_ROLE_MEMBER";
+    case GroupRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+export interface GroupSummary {
+  groupId: string;
+  name: string;
+  ownerId: string;
+  status: GroupStatus;
+  memberCount: number;
+  myRole: GroupRole;
+  createdAt?: Date | undefined;
+  updatedAt?: Date | undefined;
+}
+
+export interface GroupMember {
+  membershipId: string;
+  userId: string;
+  displayName: string;
+  role: GroupRole;
+  joinedAt?: Date | undefined;
+}
 
 export interface GetMembershipRequest {
   groupId: string;
@@ -40,6 +150,7 @@ export interface CreateGroupRequest {
 
 export interface CreateGroupResponse {
   groupId: string;
+  status: GroupStatus;
 }
 
 export interface InviteMemberRequest {
@@ -51,6 +162,418 @@ export interface InviteMemberRequest {
 export interface InviteMemberResponse {
   invitationId: string;
 }
+
+export interface GetGroupRequest {
+  groupId: string;
+}
+
+export interface GetGroupResponse {
+  group?: GroupSummary | undefined;
+}
+
+export interface ListMyGroupsRequest {
+  status?: GroupStatus | undefined;
+  page?: PageRequest | undefined;
+}
+
+export interface ListMyGroupsResponse {
+  groups: GroupSummary[];
+  page?: PageInfo | undefined;
+}
+
+export interface ListMembersRequest {
+  groupId: string;
+  page?: PageRequest | undefined;
+}
+
+export interface ListMembersResponse {
+  members: GroupMember[];
+  page?: PageInfo | undefined;
+}
+
+export interface UpdateMemberRoleRequest {
+  groupId: string;
+  userId: string;
+  role: GroupRole;
+}
+
+export interface UpdateMemberRoleResponse {
+  membershipId: string;
+  role: GroupRole;
+}
+
+export interface UpdateGroupStateRequest {
+  groupId: string;
+  status: GroupStatus;
+}
+
+export interface UpdateGroupStateResponse {
+  groupId: string;
+  status: GroupStatus;
+}
+
+function createBaseGroupSummary(): GroupSummary {
+  return {
+    groupId: "",
+    name: "",
+    ownerId: "",
+    status: 0,
+    memberCount: 0,
+    myRole: 0,
+    createdAt: undefined,
+    updatedAt: undefined,
+  };
+}
+
+export const GroupSummary: MessageFns<GroupSummary> = {
+  encode(message: GroupSummary, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.name !== "") {
+      writer.uint32(18).string(message.name);
+    }
+    if (message.ownerId !== "") {
+      writer.uint32(26).string(message.ownerId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(32).int32(message.status);
+    }
+    if (message.memberCount !== 0) {
+      writer.uint32(40).uint32(message.memberCount);
+    }
+    if (message.myRole !== 0) {
+      writer.uint32(48).int32(message.myRole);
+    }
+    if (message.createdAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.createdAt), writer.uint32(58).fork()).join();
+    }
+    if (message.updatedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.updatedAt), writer.uint32(66).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GroupSummary {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGroupSummary();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.name = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.ownerId = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.memberCount = reader.uint32();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.myRole = reader.int32() as any;
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.createdAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.updatedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GroupSummary {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      name: isSet(object.name) ? globalThis.String(object.name) : "",
+      ownerId: isSet(object.ownerId)
+        ? globalThis.String(object.ownerId)
+        : isSet(object.owner_id)
+        ? globalThis.String(object.owner_id)
+        : "",
+      status: isSet(object.status) ? groupStatusFromJSON(object.status) : 0,
+      memberCount: isSet(object.memberCount)
+        ? globalThis.Number(object.memberCount)
+        : isSet(object.member_count)
+        ? globalThis.Number(object.member_count)
+        : 0,
+      myRole: isSet(object.myRole)
+        ? groupRoleFromJSON(object.myRole)
+        : isSet(object.my_role)
+        ? groupRoleFromJSON(object.my_role)
+        : 0,
+      createdAt: isSet(object.createdAt)
+        ? fromJsonTimestamp(object.createdAt)
+        : isSet(object.created_at)
+        ? fromJsonTimestamp(object.created_at)
+        : undefined,
+      updatedAt: isSet(object.updatedAt)
+        ? fromJsonTimestamp(object.updatedAt)
+        : isSet(object.updated_at)
+        ? fromJsonTimestamp(object.updated_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GroupSummary): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.name !== "") {
+      obj.name = message.name;
+    }
+    if (message.ownerId !== "") {
+      obj.ownerId = message.ownerId;
+    }
+    if (message.status !== 0) {
+      obj.status = groupStatusToJSON(message.status);
+    }
+    if (message.memberCount !== 0) {
+      obj.memberCount = Math.round(message.memberCount);
+    }
+    if (message.myRole !== 0) {
+      obj.myRole = groupRoleToJSON(message.myRole);
+    }
+    if (message.createdAt !== undefined) {
+      obj.createdAt = message.createdAt.toISOString();
+    }
+    if (message.updatedAt !== undefined) {
+      obj.updatedAt = message.updatedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GroupSummary>, I>>(base?: I): GroupSummary {
+    return GroupSummary.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GroupSummary>, I>>(object: I): GroupSummary {
+    const message = createBaseGroupSummary();
+    message.groupId = object.groupId ?? "";
+    message.name = object.name ?? "";
+    message.ownerId = object.ownerId ?? "";
+    message.status = object.status ?? 0;
+    message.memberCount = object.memberCount ?? 0;
+    message.myRole = object.myRole ?? 0;
+    message.createdAt = object.createdAt ?? undefined;
+    message.updatedAt = object.updatedAt ?? undefined;
+    return message;
+  },
+};
+
+function createBaseGroupMember(): GroupMember {
+  return { membershipId: "", userId: "", displayName: "", role: 0, joinedAt: undefined };
+}
+
+export const GroupMember: MessageFns<GroupMember> = {
+  encode(message: GroupMember, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.membershipId !== "") {
+      writer.uint32(10).string(message.membershipId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(26).string(message.displayName);
+    }
+    if (message.role !== 0) {
+      writer.uint32(32).int32(message.role);
+    }
+    if (message.joinedAt !== undefined) {
+      Timestamp.encode(toTimestamp(message.joinedAt), writer.uint32(42).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GroupMember {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGroupMember();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.membershipId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.displayName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 32) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.joinedAt = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GroupMember {
+    return {
+      membershipId: isSet(object.membershipId)
+        ? globalThis.String(object.membershipId)
+        : isSet(object.membership_id)
+        ? globalThis.String(object.membership_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      role: isSet(object.role) ? groupRoleFromJSON(object.role) : 0,
+      joinedAt: isSet(object.joinedAt)
+        ? fromJsonTimestamp(object.joinedAt)
+        : isSet(object.joined_at)
+        ? fromJsonTimestamp(object.joined_at)
+        : undefined,
+    };
+  },
+
+  toJSON(message: GroupMember): unknown {
+    const obj: any = {};
+    if (message.membershipId !== "") {
+      obj.membershipId = message.membershipId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.role !== 0) {
+      obj.role = groupRoleToJSON(message.role);
+    }
+    if (message.joinedAt !== undefined) {
+      obj.joinedAt = message.joinedAt.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GroupMember>, I>>(base?: I): GroupMember {
+    return GroupMember.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GroupMember>, I>>(object: I): GroupMember {
+    const message = createBaseGroupMember();
+    message.membershipId = object.membershipId ?? "";
+    message.userId = object.userId ?? "";
+    message.displayName = object.displayName ?? "";
+    message.role = object.role ?? 0;
+    message.joinedAt = object.joinedAt ?? undefined;
+    return message;
+  },
+};
 
 function createBaseGetMembershipRequest(): GetMembershipRequest {
   return { groupId: "", userId: "" };
@@ -306,13 +829,16 @@ export const CreateGroupRequest: MessageFns<CreateGroupRequest> = {
 };
 
 function createBaseCreateGroupResponse(): CreateGroupResponse {
-  return { groupId: "" };
+  return { groupId: "", status: 0 };
 }
 
 export const CreateGroupResponse: MessageFns<CreateGroupResponse> = {
   encode(message: CreateGroupResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
     if (message.groupId !== "") {
       writer.uint32(10).string(message.groupId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
     }
     return writer;
   },
@@ -338,6 +864,14 @@ export const CreateGroupResponse: MessageFns<CreateGroupResponse> = {
             message.groupId = reader.string();
             continue;
           }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -357,6 +891,7 @@ export const CreateGroupResponse: MessageFns<CreateGroupResponse> = {
         : isSet(object.group_id)
         ? globalThis.String(object.group_id)
         : "",
+      status: isSet(object.status) ? groupStatusFromJSON(object.status) : 0,
     };
   },
 
@@ -364,6 +899,9 @@ export const CreateGroupResponse: MessageFns<CreateGroupResponse> = {
     const obj: any = {};
     if (message.groupId !== "") {
       obj.groupId = message.groupId;
+    }
+    if (message.status !== 0) {
+      obj.status = groupStatusToJSON(message.status);
     }
     return obj;
   },
@@ -374,6 +912,7 @@ export const CreateGroupResponse: MessageFns<CreateGroupResponse> = {
   fromPartial<I extends Exact<DeepPartial<CreateGroupResponse>, I>>(object: I): CreateGroupResponse {
     const message = createBaseCreateGroupResponse();
     message.groupId = object.groupId ?? "";
+    message.status = object.status ?? 0;
     return message;
   },
 };
@@ -564,6 +1103,872 @@ export const InviteMemberResponse: MessageFns<InviteMemberResponse> = {
   },
 };
 
+function createBaseGetGroupRequest(): GetGroupRequest {
+  return { groupId: "" };
+}
+
+export const GetGroupRequest: MessageFns<GetGroupRequest> = {
+  encode(message: GetGroupRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetGroupRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetGroupRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetGroupRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+    };
+  },
+
+  toJSON(message: GetGroupRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetGroupRequest>, I>>(base?: I): GetGroupRequest {
+    return GetGroupRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetGroupRequest>, I>>(object: I): GetGroupRequest {
+    const message = createBaseGetGroupRequest();
+    message.groupId = object.groupId ?? "";
+    return message;
+  },
+};
+
+function createBaseGetGroupResponse(): GetGroupResponse {
+  return { group: undefined };
+}
+
+export const GetGroupResponse: MessageFns<GetGroupResponse> = {
+  encode(message: GetGroupResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.group !== undefined) {
+      GroupSummary.encode(message.group, writer.uint32(10).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): GetGroupResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseGetGroupResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.group = GroupSummary.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): GetGroupResponse {
+    return { group: isSet(object.group) ? GroupSummary.fromJSON(object.group) : undefined };
+  },
+
+  toJSON(message: GetGroupResponse): unknown {
+    const obj: any = {};
+    if (message.group !== undefined) {
+      obj.group = GroupSummary.toJSON(message.group);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GetGroupResponse>, I>>(base?: I): GetGroupResponse {
+    return GetGroupResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GetGroupResponse>, I>>(object: I): GetGroupResponse {
+    const message = createBaseGetGroupResponse();
+    message.group = (object.group !== undefined && object.group !== null)
+      ? GroupSummary.fromPartial(object.group)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListMyGroupsRequest(): ListMyGroupsRequest {
+  return { status: undefined, page: undefined };
+}
+
+export const ListMyGroupsRequest: MessageFns<ListMyGroupsRequest> = {
+  encode(message: ListMyGroupsRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.status !== undefined) {
+      writer.uint32(8).int32(message.status);
+    }
+    if (message.page !== undefined) {
+      PageRequest.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMyGroupsRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMyGroupsRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 8) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMyGroupsRequest {
+    return {
+      status: isSet(object.status) ? groupStatusFromJSON(object.status) : undefined,
+      page: isSet(object.page) ? PageRequest.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListMyGroupsRequest): unknown {
+    const obj: any = {};
+    if (message.status !== undefined) {
+      obj.status = groupStatusToJSON(message.status);
+    }
+    if (message.page !== undefined) {
+      obj.page = PageRequest.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMyGroupsRequest>, I>>(base?: I): ListMyGroupsRequest {
+    return ListMyGroupsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMyGroupsRequest>, I>>(object: I): ListMyGroupsRequest {
+    const message = createBaseListMyGroupsRequest();
+    message.status = object.status ?? undefined;
+    message.page = (object.page !== undefined && object.page !== null)
+      ? PageRequest.fromPartial(object.page)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListMyGroupsResponse(): ListMyGroupsResponse {
+  return { groups: [], page: undefined };
+}
+
+export const ListMyGroupsResponse: MessageFns<ListMyGroupsResponse> = {
+  encode(message: ListMyGroupsResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.groups) {
+      GroupSummary.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.page !== undefined) {
+      PageInfo.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMyGroupsResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMyGroupsResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groups.push(GroupSummary.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageInfo.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMyGroupsResponse {
+    return {
+      groups: globalThis.Array.isArray(object?.groups) ? object.groups.map((e: any) => GroupSummary.fromJSON(e)) : [],
+      page: isSet(object.page) ? PageInfo.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListMyGroupsResponse): unknown {
+    const obj: any = {};
+    if (message.groups?.length) {
+      obj.groups = message.groups.map((e) => GroupSummary.toJSON(e));
+    }
+    if (message.page !== undefined) {
+      obj.page = PageInfo.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMyGroupsResponse>, I>>(base?: I): ListMyGroupsResponse {
+    return ListMyGroupsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMyGroupsResponse>, I>>(object: I): ListMyGroupsResponse {
+    const message = createBaseListMyGroupsResponse();
+    message.groups = object.groups?.map((e) => GroupSummary.fromPartial(e)) || [];
+    message.page = (object.page !== undefined && object.page !== null) ? PageInfo.fromPartial(object.page) : undefined;
+    return message;
+  },
+};
+
+function createBaseListMembersRequest(): ListMembersRequest {
+  return { groupId: "", page: undefined };
+}
+
+export const ListMembersRequest: MessageFns<ListMembersRequest> = {
+  encode(message: ListMembersRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.page !== undefined) {
+      PageRequest.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMembersRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMembersRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageRequest.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMembersRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      page: isSet(object.page) ? PageRequest.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListMembersRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.page !== undefined) {
+      obj.page = PageRequest.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMembersRequest>, I>>(base?: I): ListMembersRequest {
+    return ListMembersRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMembersRequest>, I>>(object: I): ListMembersRequest {
+    const message = createBaseListMembersRequest();
+    message.groupId = object.groupId ?? "";
+    message.page = (object.page !== undefined && object.page !== null)
+      ? PageRequest.fromPartial(object.page)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseListMembersResponse(): ListMembersResponse {
+  return { members: [], page: undefined };
+}
+
+export const ListMembersResponse: MessageFns<ListMembersResponse> = {
+  encode(message: ListMembersResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.members) {
+      GroupMember.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.page !== undefined) {
+      PageInfo.encode(message.page, writer.uint32(18).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListMembersResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListMembersResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.members.push(GroupMember.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.page = PageInfo.decode(reader, reader.uint32());
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListMembersResponse {
+    return {
+      members: globalThis.Array.isArray(object?.members) ? object.members.map((e: any) => GroupMember.fromJSON(e)) : [],
+      page: isSet(object.page) ? PageInfo.fromJSON(object.page) : undefined,
+    };
+  },
+
+  toJSON(message: ListMembersResponse): unknown {
+    const obj: any = {};
+    if (message.members?.length) {
+      obj.members = message.members.map((e) => GroupMember.toJSON(e));
+    }
+    if (message.page !== undefined) {
+      obj.page = PageInfo.toJSON(message.page);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListMembersResponse>, I>>(base?: I): ListMembersResponse {
+    return ListMembersResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListMembersResponse>, I>>(object: I): ListMembersResponse {
+    const message = createBaseListMembersResponse();
+    message.members = object.members?.map((e) => GroupMember.fromPartial(e)) || [];
+    message.page = (object.page !== undefined && object.page !== null) ? PageInfo.fromPartial(object.page) : undefined;
+    return message;
+  },
+};
+
+function createBaseUpdateMemberRoleRequest(): UpdateMemberRoleRequest {
+  return { groupId: "", userId: "", role: 0 };
+}
+
+export const UpdateMemberRoleRequest: MessageFns<UpdateMemberRoleRequest> = {
+  encode(message: UpdateMemberRoleRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.role !== 0) {
+      writer.uint32(24).int32(message.role);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateMemberRoleRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateMemberRoleRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 24) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateMemberRoleRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      role: isSet(object.role) ? groupRoleFromJSON(object.role) : 0,
+    };
+  },
+
+  toJSON(message: UpdateMemberRoleRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.role !== 0) {
+      obj.role = groupRoleToJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateMemberRoleRequest>, I>>(base?: I): UpdateMemberRoleRequest {
+    return UpdateMemberRoleRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateMemberRoleRequest>, I>>(object: I): UpdateMemberRoleRequest {
+    const message = createBaseUpdateMemberRoleRequest();
+    message.groupId = object.groupId ?? "";
+    message.userId = object.userId ?? "";
+    message.role = object.role ?? 0;
+    return message;
+  },
+};
+
+function createBaseUpdateMemberRoleResponse(): UpdateMemberRoleResponse {
+  return { membershipId: "", role: 0 };
+}
+
+export const UpdateMemberRoleResponse: MessageFns<UpdateMemberRoleResponse> = {
+  encode(message: UpdateMemberRoleResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.membershipId !== "") {
+      writer.uint32(10).string(message.membershipId);
+    }
+    if (message.role !== 0) {
+      writer.uint32(16).int32(message.role);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateMemberRoleResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateMemberRoleResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.membershipId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.role = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateMemberRoleResponse {
+    return {
+      membershipId: isSet(object.membershipId)
+        ? globalThis.String(object.membershipId)
+        : isSet(object.membership_id)
+        ? globalThis.String(object.membership_id)
+        : "",
+      role: isSet(object.role) ? groupRoleFromJSON(object.role) : 0,
+    };
+  },
+
+  toJSON(message: UpdateMemberRoleResponse): unknown {
+    const obj: any = {};
+    if (message.membershipId !== "") {
+      obj.membershipId = message.membershipId;
+    }
+    if (message.role !== 0) {
+      obj.role = groupRoleToJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateMemberRoleResponse>, I>>(base?: I): UpdateMemberRoleResponse {
+    return UpdateMemberRoleResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateMemberRoleResponse>, I>>(object: I): UpdateMemberRoleResponse {
+    const message = createBaseUpdateMemberRoleResponse();
+    message.membershipId = object.membershipId ?? "";
+    message.role = object.role ?? 0;
+    return message;
+  },
+};
+
+function createBaseUpdateGroupStateRequest(): UpdateGroupStateRequest {
+  return { groupId: "", status: 0 };
+}
+
+export const UpdateGroupStateRequest: MessageFns<UpdateGroupStateRequest> = {
+  encode(message: UpdateGroupStateRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateGroupStateRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateGroupStateRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateGroupStateRequest {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      status: isSet(object.status) ? groupStatusFromJSON(object.status) : 0,
+    };
+  },
+
+  toJSON(message: UpdateGroupStateRequest): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.status !== 0) {
+      obj.status = groupStatusToJSON(message.status);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateGroupStateRequest>, I>>(base?: I): UpdateGroupStateRequest {
+    return UpdateGroupStateRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateGroupStateRequest>, I>>(object: I): UpdateGroupStateRequest {
+    const message = createBaseUpdateGroupStateRequest();
+    message.groupId = object.groupId ?? "";
+    message.status = object.status ?? 0;
+    return message;
+  },
+};
+
+function createBaseUpdateGroupStateResponse(): UpdateGroupStateResponse {
+  return { groupId: "", status: 0 };
+}
+
+export const UpdateGroupStateResponse: MessageFns<UpdateGroupStateResponse> = {
+  encode(message: UpdateGroupStateResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.status !== 0) {
+      writer.uint32(16).int32(message.status);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): UpdateGroupStateResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseUpdateGroupStateResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.status = reader.int32() as any;
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): UpdateGroupStateResponse {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      status: isSet(object.status) ? groupStatusFromJSON(object.status) : 0,
+    };
+  },
+
+  toJSON(message: UpdateGroupStateResponse): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.status !== 0) {
+      obj.status = groupStatusToJSON(message.status);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<UpdateGroupStateResponse>, I>>(base?: I): UpdateGroupStateResponse {
+    return UpdateGroupStateResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<UpdateGroupStateResponse>, I>>(object: I): UpdateGroupStateResponse {
+    const message = createBaseUpdateGroupStateResponse();
+    message.groupId = object.groupId ?? "";
+    message.status = object.status ?? 0;
+    return message;
+  },
+};
+
 export type GroupsServiceService = typeof GroupsServiceService;
 export const GroupsServiceService = {
   getMembership: {
@@ -595,12 +2000,67 @@ export const GroupsServiceService = {
       Buffer.from(InviteMemberResponse.encode(value).finish()),
     responseDeserialize: (value: Buffer): InviteMemberResponse => InviteMemberResponse.decode(value),
   },
+  getGroup: {
+    path: "/groups.v1.GroupsService/GetGroup" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: GetGroupRequest): Buffer => Buffer.from(GetGroupRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): GetGroupRequest => GetGroupRequest.decode(value),
+    responseSerialize: (value: GetGroupResponse): Buffer => Buffer.from(GetGroupResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): GetGroupResponse => GetGroupResponse.decode(value),
+  },
+  listMyGroups: {
+    path: "/groups.v1.GroupsService/ListMyGroups" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListMyGroupsRequest): Buffer => Buffer.from(ListMyGroupsRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListMyGroupsRequest => ListMyGroupsRequest.decode(value),
+    responseSerialize: (value: ListMyGroupsResponse): Buffer =>
+      Buffer.from(ListMyGroupsResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListMyGroupsResponse => ListMyGroupsResponse.decode(value),
+  },
+  listMembers: {
+    path: "/groups.v1.GroupsService/ListMembers" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListMembersRequest): Buffer => Buffer.from(ListMembersRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListMembersRequest => ListMembersRequest.decode(value),
+    responseSerialize: (value: ListMembersResponse): Buffer => Buffer.from(ListMembersResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListMembersResponse => ListMembersResponse.decode(value),
+  },
+  updateMemberRole: {
+    path: "/groups.v1.GroupsService/UpdateMemberRole" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateMemberRoleRequest): Buffer =>
+      Buffer.from(UpdateMemberRoleRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateMemberRoleRequest => UpdateMemberRoleRequest.decode(value),
+    responseSerialize: (value: UpdateMemberRoleResponse): Buffer =>
+      Buffer.from(UpdateMemberRoleResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateMemberRoleResponse => UpdateMemberRoleResponse.decode(value),
+  },
+  updateGroupState: {
+    path: "/groups.v1.GroupsService/UpdateGroupState" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: UpdateGroupStateRequest): Buffer =>
+      Buffer.from(UpdateGroupStateRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): UpdateGroupStateRequest => UpdateGroupStateRequest.decode(value),
+    responseSerialize: (value: UpdateGroupStateResponse): Buffer =>
+      Buffer.from(UpdateGroupStateResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): UpdateGroupStateResponse => UpdateGroupStateResponse.decode(value),
+  },
 } as const;
 
 export interface GroupsServiceServer extends UntypedServiceImplementation {
   getMembership: handleUnaryCall<GetMembershipRequest, GetMembershipResponse>;
   createGroup: handleUnaryCall<CreateGroupRequest, CreateGroupResponse>;
   inviteMember: handleUnaryCall<InviteMemberRequest, InviteMemberResponse>;
+  getGroup: handleUnaryCall<GetGroupRequest, GetGroupResponse>;
+  listMyGroups: handleUnaryCall<ListMyGroupsRequest, ListMyGroupsResponse>;
+  listMembers: handleUnaryCall<ListMembersRequest, ListMembersResponse>;
+  updateMemberRole: handleUnaryCall<UpdateMemberRoleRequest, UpdateMemberRoleResponse>;
+  updateGroupState: handleUnaryCall<UpdateGroupStateRequest, UpdateGroupStateResponse>;
 }
 
 export interface GroupsServiceClient extends Client {
@@ -648,6 +2108,81 @@ export interface GroupsServiceClient extends Client {
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: InviteMemberResponse) => void,
+  ): ClientUnaryCall;
+  getGroup(
+    request: GetGroupRequest,
+    callback: (error: ServiceError | null, response: GetGroupResponse) => void,
+  ): ClientUnaryCall;
+  getGroup(
+    request: GetGroupRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: GetGroupResponse) => void,
+  ): ClientUnaryCall;
+  getGroup(
+    request: GetGroupRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: GetGroupResponse) => void,
+  ): ClientUnaryCall;
+  listMyGroups(
+    request: ListMyGroupsRequest,
+    callback: (error: ServiceError | null, response: ListMyGroupsResponse) => void,
+  ): ClientUnaryCall;
+  listMyGroups(
+    request: ListMyGroupsRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListMyGroupsResponse) => void,
+  ): ClientUnaryCall;
+  listMyGroups(
+    request: ListMyGroupsRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListMyGroupsResponse) => void,
+  ): ClientUnaryCall;
+  listMembers(
+    request: ListMembersRequest,
+    callback: (error: ServiceError | null, response: ListMembersResponse) => void,
+  ): ClientUnaryCall;
+  listMembers(
+    request: ListMembersRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListMembersResponse) => void,
+  ): ClientUnaryCall;
+  listMembers(
+    request: ListMembersRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListMembersResponse) => void,
+  ): ClientUnaryCall;
+  updateMemberRole(
+    request: UpdateMemberRoleRequest,
+    callback: (error: ServiceError | null, response: UpdateMemberRoleResponse) => void,
+  ): ClientUnaryCall;
+  updateMemberRole(
+    request: UpdateMemberRoleRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateMemberRoleResponse) => void,
+  ): ClientUnaryCall;
+  updateMemberRole(
+    request: UpdateMemberRoleRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateMemberRoleResponse) => void,
+  ): ClientUnaryCall;
+  updateGroupState(
+    request: UpdateGroupStateRequest,
+    callback: (error: ServiceError | null, response: UpdateGroupStateResponse) => void,
+  ): ClientUnaryCall;
+  updateGroupState(
+    request: UpdateGroupStateRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: UpdateGroupStateResponse) => void,
+  ): ClientUnaryCall;
+  updateGroupState(
+    request: UpdateGroupStateRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: UpdateGroupStateResponse) => void,
   ): ClientUnaryCall;
 }
 
