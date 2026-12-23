@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcMethod, Payload } from '@nestjs/microservices';
 import type { ActorContext } from '@circleup/common';
 import { CurrentActor } from '../auth/grpc-auth.guard';
 import { ModerationService } from '../moderation/moderation.service';
@@ -10,7 +10,7 @@ export class AdminController {
 
   @GrpcMethod('AdminService', 'SubmitReport')
   submitReport(
-    input: { targetType?: unknown; targetId?: unknown; reason?: unknown },
+    @Payload() input: { targetType?: unknown; targetId?: unknown; reason?: unknown },
     @CurrentActor() actor: ActorContext,
   ) {
     return this.moderation.submitReport(actor, input);

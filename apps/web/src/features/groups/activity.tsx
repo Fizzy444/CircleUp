@@ -165,10 +165,10 @@ const ui: Kit = {
       input.click();
     }),
 };
-export function GroupActivity() {
+export function GroupActivity({ groupId, section }: { groupId?: string; section?: import('@circleup/circles').ActivitySection }) {
   return (
     <div className={s.frame}>
-      <Circles ui={ui} transport={transport} uuid={uuid} />
+      <Circles key={groupId} ui={ui} transport={transport} uuid={uuid} groupId={groupId} section={section} />
     </div>
   );
 }

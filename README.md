@@ -159,7 +159,9 @@ docker compose up -d
 docker compose ps
 ```
 
-Wait until PostgreSQL is healthy and Redis is running. The Compose initializer creates seven service databases and their roles on the first startup.
+Wait until PostgreSQL and Floci are healthy and Redis and LiveKit are running. The PostgreSQL initializer creates seven service databases and their roles on the first startup. The Floci init hook (`infra/floci/init/ready.d/01-media-bucket.sh`) creates the `circleup-media` bucket with a one-day staging upload expiry rule and local browser CORS rules.
+
+For media processing, install the Python worker dependencies using `python -m pip install -r services/media/worker/requirements.txt` and set `MEDIA_PYTHON=python` in `services/media/.env` on Windows. For existing local environment files, copy the storage settings from `services/media/.env.example` and verify the LiveKit settings in `services/calls/.env.example`. If you change the bucket name in the root `.env`, use the same value in `services/media/.env`.
 
 ```powershell
 pnpm db:validate
@@ -242,7 +244,7 @@ Start each required service in its own terminal after its database migration has
 | Media | `pnpm --filter @circleup/media dev` | 50057 | `media_db` |
 | Events | `pnpm --filter @circleup/events dev` | 50058 | `events_db` |
 
-The Gateway also exposes native gRPC on port `50050`. PostgreSQL uses port `5432`, and Redis uses port `6379`. Calls and media may require configured LiveKit and object-storage services, depending on the implementation present on your branch.
+The Gateway also exposes native gRPC on port `50050`. PostgreSQL uses port `5432`, Redis uses `6379`, LiveKit uses `7880` (signaling), `7881` (TCP media) and `7882/UDP` (UDP media), and Floci uses `4566` (local S3 API). LiveKit runs in development mode with the credentials in `services/calls/.env.example`. These infrastructure ports are bound to localhost for development on the Docker host.
 
 ## Available features
 
@@ -307,7 +309,7 @@ Stop the application processes with `Ctrl+C`, then stop the local infrastructure
 docker compose down
 ```
 
-This preserves the local PostgreSQL and Redis volumes for the next development session.
+This preserves the local PostgreSQL, Redis, and Floci volumes for the next development session.
 
 ## Documentation and team workflow
 

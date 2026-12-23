@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { GrpcMethod, Payload, RpcException } from '@nestjs/microservices';
 import { type ActorContext, toGrpcErrorPayload } from '@circleup/common';
 import { CurrentActor } from '../auth/grpc-auth.guard';
 import { GroupsService } from './groups.service';
@@ -17,52 +17,52 @@ export class GroupsController {
   }
 
   @GrpcMethod('GroupsService', 'GetMembership')
-  getMembership(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  getMembership(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.getMembership(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'CreateGroup')
-  createGroup(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  createGroup(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.createGroup(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'GetGroup')
-  getGroup(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  getGroup(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.getGroup(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'ListMyGroups')
-  listMyGroups(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  listMyGroups(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.listMyGroups(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'ListMembers')
-  listMembers(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  listMembers(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.listMembers(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'UpdateMemberRole')
-  updateMemberRole(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  updateMemberRole(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.updateMemberRole(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'UpdateGroupState')
-  updateGroupState(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  updateGroupState(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.updateGroupState(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'RemoveMember')
-  removeMember(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  removeMember(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.removeMember(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'TransferOwnership')
-  transferOwnership(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  transferOwnership(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.transferOwnership(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'LeaveGroup')
-  leaveGroup(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  leaveGroup(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.leaveGroup(input, actor));
   }
 }

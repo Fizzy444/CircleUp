@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { GrpcMethod, Payload, RpcException } from '@nestjs/microservices';
 import { type ActorContext, toGrpcErrorPayload } from '@circleup/common';
 import { CurrentActor, Roles } from '../auth/grpc-auth.guard';
 import { RulesService } from './rules.service';
@@ -18,34 +18,34 @@ export class RulesController {
 
   @Roles('ADMIN')
   @GrpcMethod('RulesService', 'UpdateRule')
-  updateRule(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  updateRule(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.updateRule(input, actor));
   }
 
   @GrpcMethod('RulesService', 'GetEffectiveRules')
-  getEffectiveRules(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  getEffectiveRules(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.getEffectiveRules(input, actor));
   }
 
   @GrpcMethod('RulesService', 'GetEffectiveConfiguration')
-  getEffectiveConfiguration(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  getEffectiveConfiguration(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.getEffectiveConfiguration(input, actor));
   }
 
   @GrpcMethod('RulesService', 'CheckRule')
-  checkRule(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  checkRule(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.checkRule(input, actor));
   }
 
   @Roles('ADMIN', 'MODERATOR')
   @GrpcMethod('RulesService', 'ListRuleVersions')
-  listRuleVersions(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  listRuleVersions(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.listRuleVersions(input, actor));
   }
 
   @Roles('ADMIN')
   @GrpcMethod('RulesService', 'RollbackRule')
-  rollbackRule(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  rollbackRule(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.rules.rollbackRule(input, actor));
   }
 }

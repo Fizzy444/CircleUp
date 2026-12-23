@@ -8,11 +8,21 @@ import { Photos } from './photos';
 import { Polls } from './polls';
 export type { Kit } from './ui';
 const tabs = { Expenses, Events, Polls, Photos };
+export type ActivitySection = keyof typeof tabs;
+export function activitySectionForNotification(category: string, templateKey: string): ActivitySection {
+  const key = `${category} ${templateKey}`.toLowerCase();
+  if (key.includes('expense')) return 'Expenses';
+  if (key.includes('poll')) return 'Polls';
+  if (/media|photo/.test(key)) return 'Photos';
+  return 'Events';
+}
 type Props = {
   ui: Kit;
   transport: Transport;
   uuid: () => string;
   token?: string;
+  groupId?: string;
+  section?: ActivitySection;
 };
 export function Circles(props: Props) {
   const [demo, preview] = useState(false);
@@ -30,6 +40,8 @@ function Workspace({
   transport,
   uuid,
   token,
+  groupId,
+  section,
   demo,
   toggle,
 }: Props & { demo: boolean; toggle: () => void }) {
@@ -88,12 +100,13 @@ function Workspace({
       cursor = r.page?.nextCursor || '';
     } while (cursor);
     show(rows);
-    if (rows.length) await choose(rows[0]);
+    const selected = groupId ? rows.find(row => row.groupId === groupId) : rows[0];
+    if (selected) await choose(selected);
     else return 'Join an active group to share expenses and plans.';
   }
   useEffect(() => {
     void run(load);
-  }, [api]);
+  }, [api, groupId]);
   const [switching, switchGroups] = useState(false);
   const [visited, visit] = useState(['Expenses']);
   return (
@@ -113,7 +126,7 @@ function Workspace({
           </Box>
         </Box>
         <Box kind="row">
-          {groups.length > 1 && (
+          {!groupId && groups.length > 1 && (
             <Button
               label={switching ? 'Done' : 'Switch group'}
               on={() => switchGroups(!switching)}
@@ -126,7 +139,7 @@ function Workspace({
               on={() => run(() => choose(group))}
             />
           )}
-          {(demo || !group) && (
+          {(demo || !group) && !groupId && (
             <Button
               label={demo ? 'Exit preview' : 'Try a preview'}
               on={toggle}
@@ -140,7 +153,7 @@ function Workspace({
         </Label>
       )}
       {status}
-      {(switching || !group) && !demo && (
+      {(switching || !group) && !demo && !groupId && (
         <Box kind="row">
           {groups.map((g) => (
             <Button
@@ -165,7 +178,7 @@ function Workspace({
           key={group.groupId}
           value={{ ui, api, me, members, group, demo }}
         >
-          <Box kind="bar">
+          {!section && <Box kind="bar">
             {Object.keys(tabs).map((x) => (
               <Button
                 key={x}
@@ -178,10 +191,10 @@ function Workspace({
                 }}
               />
             ))}
-          </Box>
+          </Box>}
           {Object.entries(tabs).map(([x, Panel]) =>
-            visited.includes(x) ? (
-              <ui.Section key={x} visible={tab === x}>
+            (section ? section === x : visited.includes(x)) ? (
+              <ui.Section key={x} visible={(section ?? tab) === x}>
                 <Panel />
               </ui.Section>
             ) : null,

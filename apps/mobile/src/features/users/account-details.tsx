@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { identityClient } from '../auth/grpc';
 import { NotificationPreferences } from './notification-preferences';
 import { Safety } from './safety';
+import { mobileColors } from '../mobile-styles';
 
 type Account = Awaited<ReturnType<typeof identityClient.getMe>>;
 
@@ -82,16 +83,16 @@ export function AccountDetails({ accessToken }: { accessToken: string }) {
 }
 
 const styles = StyleSheet.create({
-  details: { gap: 16 },
-  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#17603e', alignItems: 'center', justifyContent: 'center' },
+  details: { gap: 16, padding: 16, backgroundColor: mobileColors.surface, borderRadius: 12 },
+  avatar: { width: 60, height: 60, borderRadius: 30, backgroundColor: mobileColors.primary, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  name: { color: '#172b22', fontSize: 22, fontWeight: '700' },
-  label: { color: '#4e6055', fontSize: 14 },
-  value: { color: '#172b22', fontSize: 16, marginTop: 4 },
-  error: { color: '#a01e28' },
-  input: { borderWidth: 1, borderColor: '#9caea3', borderRadius: 8, minHeight: 48, padding: 12, color: '#172b22' },
-  button: { backgroundColor: '#17603e', borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
+  name: { color: mobileColors.ink, fontSize: 22, fontWeight: '700' },
+  label: { color: mobileColors.secondary, fontSize: 14 },
+  value: { color: mobileColors.ink, fontSize: 16, marginTop: 4 },
+  error: { color: mobileColors.danger },
+  input: { borderWidth: 1, borderColor: mobileColors.inputBorder, backgroundColor: mobileColors.rail, borderRadius: 8, minHeight: 48, padding: 12, color: mobileColors.ink },
+  button: { backgroundColor: mobileColors.primary, borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: '700' },
-  preferencesButton: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderColor: '#d7e1da' },
-  preferencesLabel: { color: '#17603e', fontWeight: '600' },
+  preferencesButton: { minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderColor: mobileColors.border },
+  preferencesLabel: { color: mobileColors.link, fontWeight: '600' },
 });

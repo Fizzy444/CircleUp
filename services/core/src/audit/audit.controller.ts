@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { GrpcMethod } from '@nestjs/microservices';
+import { GrpcMethod, Payload } from '@nestjs/microservices';
 import type { ActorContext } from '@circleup/common';
 import { CurrentActor, Roles } from '../auth/grpc-auth.guard';
 import { AuditService } from './audit.service';
@@ -16,7 +16,7 @@ export class AuditController {
 
   @GrpcMethod('AdminAuditDashboardService', 'QueryAuditLogs')
   queryAuditLogs(
-    input: {
+    @Payload() input: {
       actorId?: unknown;
       action?: unknown;
       resourceType?: unknown;
@@ -37,14 +37,14 @@ export class AuditController {
 
   @GrpcMethod('AdminAuditDashboardService', 'ListGroups')
   listGroups(
-    input: { ownerId?: unknown; page?: { limit?: number; cursor?: string } },
+    @Payload() input: { ownerId?: unknown; page?: { limit?: number; cursor?: string } },
     @CurrentActor() actor: ActorContext,
   ) {
     return this.audit.listGroups(actor, input);
   }
 
   @GrpcMethod('AdminAuditDashboardService', 'GetGroupOverview')
-  getGroupOverview(input: { groupId?: unknown }, @CurrentActor() actor: ActorContext) {
+  getGroupOverview(@Payload() input: { groupId?: unknown }, @CurrentActor() actor: ActorContext) {
     return this.audit.getGroupOverview(actor, input);
   }
 }

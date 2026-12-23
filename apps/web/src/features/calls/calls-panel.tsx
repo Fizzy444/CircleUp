@@ -69,8 +69,6 @@ export function CallsPanel({
   const [calls, setCalls] = useState<CallSummary[]>([]);
   const [activeCall, setActiveCall] = useState<CallSummary>();
   const [livekit, setLivekit] = useState<LiveKitConnection>();
-  const [muted, setMuted] = useState(false);
-  const [cameraOff, setCameraOff] = useState(false);
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -138,12 +136,10 @@ export function CallsPanel({
         const detail = await callsClient.getCall({ callId });
         setActiveCall(detail.call);
         setLivekit(joined.livekit);
-        setCameraOff(detail.call?.type !== CallType.VIDEO);
-        setMuted(false);
         onIncomingCall?.(undefined);
         setNotice(
           joined.livekit?.serverUrl
-            ? `Connected to room ${joined.livekit.roomName}.`
+            ? `Joined call session ${joined.livekit.roomName}.`
             : 'Joined call session.',
         );
         await loadCalls();
@@ -174,8 +170,6 @@ export function CallsPanel({
       const detail = await callsClient.getCall({ callId: started.callId });
       setActiveCall(detail.call);
       setLivekit(joined.livekit);
-      setMuted(false);
-      setCameraOff(type !== CallType.VIDEO);
       setNotice(`${typeLabel(type)} call started.`);
       await loadCalls();
     } catch (reason) {
@@ -284,8 +278,8 @@ export function CallsPanel({
               {activeCall.participants.filter(p => !p.leftAt).length === 0 ? (
                 <div className={styles.callTile}>
                   <div className={styles.callAvatar}>You</div>
-                  <strong>Connected</strong>
-                  <span className={styles.subtitle}>{muted ? 'Muted' : 'Mic on'}</span>
+                  <strong>Joined</strong>
+                  <span className={styles.subtitle}>Call session</span>
                 </div>
               ) : (
                 activeCall.participants
@@ -296,31 +290,14 @@ export function CallsPanel({
                         {participant.userId.slice(0, 2).toUpperCase()}
                       </div>
                       <strong>{participant.userId.slice(0, 8)}</strong>
-                      <span className={styles.subtitle}>In room</span>
+                      <span className={styles.subtitle}>Joined session</span>
                     </div>
                   ))
               )}
             </div>
 
             <div className={styles.row}>
-              <button
-                type="button"
-                className={muted ? styles.dangerBtn : styles.secondaryBtn}
-                onClick={() => setMuted(v => !v)}
-                aria-pressed={muted}
-              >
-                {muted ? 'Unmute mic' : 'Mute mic'}
-              </button>
-              {activeCall.type === CallType.VIDEO && (
-                <button
-                  type="button"
-                  className={cameraOff ? styles.dangerBtn : styles.secondaryBtn}
-                  onClick={() => setCameraOff(v => !v)}
-                  aria-pressed={cameraOff}
-                >
-                  {cameraOff ? 'Turn camera on' : 'Turn camera off'}
-                </button>
-              )}
+              <p className={styles.subtitle}>Audio and video require the LiveKit client integration.</p>
               <button
                 type="button"
                 className={styles.secondaryBtn}
