@@ -61,9 +61,6 @@ export function CallsScreen({
   const [calls, setCalls] = useState<CallSummary[]>([]);
   const [activeCall, setActiveCall] = useState<CallSummary>();
   const [livekit, setLivekit] = useState<LiveKitConnection>();
-  const [muted, setMuted] = useState(false);
-  const [cameraOff, setCameraOff] = useState(false);
-  const [speakerOn, setSpeakerOn] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -118,10 +115,8 @@ export function CallsScreen({
         const detail = await callsClient.getCall({ callId }, { headers });
         setActiveCall(detail.call);
         setLivekit(joined.livekit);
-        setCameraOff(detail.call?.type !== CallType.VIDEO);
-        setMuted(false);
         onIncomingCall?.(undefined);
-        setNotice(joined.livekit?.roomName ? `Joined room ${joined.livekit.roomName}.` : 'Joined call.');
+        setNotice(joined.livekit?.roomName ? `Joined call session ${joined.livekit.roomName}.` : 'Joined call session.');
         await loadCalls();
       } catch (reason) {
         setError(ConnectError.from(reason).rawMessage);
@@ -150,8 +145,6 @@ export function CallsScreen({
       const detail = await callsClient.getCall({ callId: started.callId }, { headers: authHeaders });
       setActiveCall(detail.call);
       setLivekit(joined.livekit);
-      setMuted(false);
-      setCameraOff(type !== CallType.VIDEO);
       setNotice(`${typeLabel(type)} call started.`);
       await loadCalls();
     } catch (reason) {
@@ -251,35 +244,7 @@ export function CallsScreen({
             </View>
           ) : null}
           <View style={styles.row}>
-            <Pressable
-              accessibilityRole="button"
-              style={muted ? styles.dangerButton : styles.secondaryButton}
-              onPress={() => setMuted(v => !v)}
-            >
-              <Text style={muted ? styles.dangerButtonText : styles.secondaryButtonText}>
-                {muted ? 'Unmute' : 'Mute'}
-              </Text>
-            </Pressable>
-            {activeCall.type === CallType.VIDEO ? (
-              <Pressable
-                accessibilityRole="button"
-                style={cameraOff ? styles.dangerButton : styles.secondaryButton}
-                onPress={() => setCameraOff(v => !v)}
-              >
-                <Text style={cameraOff ? styles.dangerButtonText : styles.secondaryButtonText}>
-                  {cameraOff ? 'Cam on' : 'Cam off'}
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              style={styles.secondaryButton}
-              onPress={() => setSpeakerOn(v => !v)}
-            >
-              <Text style={styles.secondaryButtonText}>
-                {speakerOn ? 'Speaker on' : 'Earpiece'}
-              </Text>
-            </Pressable>
+            <Text style={styles.subtitle}>Audio and video require the LiveKit client integration.</Text>
           </View>
           <View style={styles.row}>
             <Pressable accessibilityRole="button" style={[styles.secondaryButton, { flex: 1 }]} disabled={pending} onPress={() => void handleLeave()}>

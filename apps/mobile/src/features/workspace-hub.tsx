@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GroupsScreen } from './groups/groups-screen';
+import { GroupActivity } from './groups/activity';
 import { LocationScreen } from './location/location-screen';
 import { CallsScreen, type MobileIncomingCall } from './calls/calls-screen';
 import { IncomingCallModal } from './calls/incoming-call-modal';
@@ -10,14 +11,20 @@ import { AccountDetails } from './users/account-details';
 import { useEffectiveConfig } from './rules/config-polling';
 import { notificationsClient } from './auth/grpc';
 import { mobileColors, sharedStyles } from './mobile-styles';
+import type { GroupSummary } from '@circleup/generated/web/groups/v1/groups_pb';
+import type { ActivitySection } from '@circleup/circles';
 
-const TABS: { id: MobileTab; label: string }[] = [
-  { id: 'groups', label: 'Groups' },
-  { id: 'location', label: 'Location' },
-  { id: 'calls', label: 'Calls' },
-  { id: 'notifications', label: 'Alerts' },
+const TABS: { id: MobileTab; label: string; section?: ActivitySection }[] = [
+  { id: 'groups', label: 'Overview' },
+  { id: 'activity', label: 'Events', section: 'Events' },
+  { id: 'location', label: 'Map' },
+  { id: 'activity', label: 'Album', section: 'Photos' },
+  { id: 'activity', label: 'Expenses', section: 'Expenses' },
+  { id: 'activity', label: 'Polls', section: 'Polls' },
+  { id: 'calls', label: 'Group call' },
+  { id: 'notifications', label: 'Notifications' },
   { id: 'guardian', label: 'Guardian' },
-  { id: 'account', label: 'Account' },
+  { id: 'account', label: 'Profile settings' },
 ];
 
 export function WorkspaceHub({
@@ -32,6 +39,9 @@ export function WorkspaceHub({
   const [tab, setTab] = useState<MobileTab>('groups');
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [selectedGroupName, setSelectedGroupName] = useState('');
+  const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [activitySection, setActivitySection] = useState<ActivitySection>('Events');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [incomingCall, setIncomingCall] = useState<MobileIncomingCall>();
   const [autoJoinCallId, setAutoJoinCallId] = useState<string>();
@@ -39,15 +49,13 @@ export function WorkspaceHub({
   const config = useEffectiveConfig(accessToken);
   const locationEnabled = config.isFeatureEnabled('location', true);
   const callsEnabled = config.isFeatureEnabled('calls', true);
-  const maxSharingSeconds = config.getInt('location.max_duration_seconds', 86_400);
-  const maxCallParticipants = config.getInt('calls.max_participants', 8);
-  const maxCallDurationSeconds = config.getInt('calls.max_duration_seconds', 3600);
+  const maxSharingSeconds = config.getInt('location.maxSharingSeconds', 86_400);
+  const maxCallParticipants = config.getInt('calls.maxParticipants', 8);
+  const maxCallDurationSeconds = config.getInt('calls.maxDurationSeconds', 3600);
 
   const selectGroup = useCallback((groupId: string, groupName: string) => {
     setSelectedGroupId(groupId);
-    if (groupName || !groupId) {
-      setSelectedGroupName(groupName);
-    }
+    setSelectedGroupName(groupName);
   }, []);
 
   useEffect(() => {
@@ -78,26 +86,48 @@ export function WorkspaceHub({
         onDecline={() => setIncomingCall(undefined)}
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={hubStyles.tabBar}>
+      <View style={hubStyles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open navigation" onPress={() => setDrawerOpen(true)} style={hubStyles.iconButton}><Text style={hubStyles.iconText}>☰</Text></Pressable>
+        <View style={{ flex: 1 }}><Text numberOfLines={1} style={hubStyles.circleTitle}>{selectedGroupName || 'CircleUp'}</Text><Text style={hubStyles.tabText}>{TABS.find(item => item.id === tab && (!item.section || item.section === activitySection))?.label}</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Profile settings" onPress={() => setTab('account')} style={hubStyles.iconButton}><Text style={hubStyles.iconText}>⚙</Text></Pressable>
+      </View>
+
+      <Modal visible={drawerOpen} transparent animationType="none" onRequestClose={() => setDrawerOpen(false)}>
+        <View style={hubStyles.overlay}>
+          <View style={hubStyles.drawer} accessibilityViewIsModal>
+          <View style={hubStyles.header}><Text style={hubStyles.circleTitle}>Your circles</Text><Pressable accessibilityRole="button" accessibilityLabel="Close navigation" onPress={() => setDrawerOpen(false)} style={hubStyles.iconButton}><Text style={hubStyles.iconText}>×</Text></Pressable></View>
+          <View style={hubStyles.drawerBody}>
+          <ScrollView style={hubStyles.rail} contentContainerStyle={hubStyles.railContent}>
+            {groups.map(group => <Pressable key={group.groupId} accessibilityRole="button" accessibilityLabel={group.name} accessibilityState={{ selected: group.groupId === selectedGroupId }} onPress={() => { selectGroup(group.groupId, group.name); setTab('groups'); setDrawerOpen(false); }} style={[hubStyles.circle, group.groupId === selectedGroupId && hubStyles.tabActive]}><Text style={hubStyles.circleText}>{group.name.match(/[\p{L}\p{N}]+/gu)?.slice(0, 2).map(word => word[0]).join('').toUpperCase() || 'G'}</Text></Pressable>)}
+            <Pressable accessibilityRole="button" accessibilityLabel="Manage or create groups" onPress={() => { setTab('groups'); setDrawerOpen(false); }} style={hubStyles.circle}><Text style={hubStyles.circleText}>+</Text></Pressable>
+          </ScrollView>
+          <ScrollView style={hubStyles.sections} contentContainerStyle={hubStyles.tabBar}>
         {TABS.map(item => {
-          const active = tab === item.id;
+          const active = tab === item.id && (!item.section || item.section === activitySection);
+          const disabled = !selectedGroupId && (item.id === 'activity' || item.id === 'location' || item.id === 'calls');
           const label =
             item.id === 'notifications' && unreadCount > 0
               ? `${item.label} (${unreadCount})`
               : item.label;
           return (
             <Pressable
-              key={item.id}
+              key={item.label}
               accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => setTab(item.id)}
-              style={[hubStyles.tab, active && hubStyles.tabActive]}
+              accessibilityState={{ selected: active, disabled }}
+              disabled={disabled}
+              onPress={() => { if (item.section) setActivitySection(item.section); setTab(item.id); setDrawerOpen(false); }}
+              style={[hubStyles.tab, active && hubStyles.tabActive, disabled && { opacity: .5 }]}
             >
               <Text style={[hubStyles.tabText, active && hubStyles.tabTextActive]}>{label}</Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+          </ScrollView>
+          </View>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close navigation" style={{ flex: 1 }} onPress={() => setDrawerOpen(false)} />
+        </View>
+      </Modal>
 
       <View style={hubStyles.content}>
         {tab === 'groups' ? (
@@ -105,7 +135,11 @@ export function WorkspaceHub({
             accessToken={accessToken}
             selectedGroupId={selectedGroupId}
             onSelectGroup={selectGroup}
+            onGroupsChange={setGroups}
+            onOpenActivity={section => { setActivitySection(section); setTab('activity'); }}
           />
+        ) : tab === 'activity' ? (
+          <GroupActivity token={accessToken} groupId={selectedGroupId} section={activitySection} />
         ) : tab === 'location' ? (
           <LocationScreen
             accessToken={accessToken}
@@ -130,7 +164,7 @@ export function WorkspaceHub({
           <NotificationsScreen
             accessToken={accessToken}
             onUnreadCountChange={setUnreadCount}
-            onNavigate={setTab}
+            onNavigate={(next, groupId, section) => { if (groupId) selectGroup(groupId, groups.find(group => group.groupId === groupId)?.name ?? ''); if (section) setActivitySection(section); setTab(next); }}
           />
         ) : tab === 'guardian' ? (
           <GuardianScreen accessToken={accessToken} />
@@ -149,25 +183,32 @@ export function WorkspaceHub({
         )}
       </View>
 
-      {config.version ? (
-        <Text style={hubStyles.configFoot}>Config v{config.version}</Text>
-      ) : null}
     </View>
   );
 }
 
 const hubStyles = StyleSheet.create({
   root: { gap: 14 },
-  tabBar: { flexDirection: 'row', gap: 8, paddingBottom: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: 10, borderBottomWidth: 1, borderColor: mobileColors.border },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: mobileColors.surface },
+  iconText: { color: mobileColors.ink, fontSize: 24 },
+  circleTitle: { color: mobileColors.ink, fontSize: 17, fontWeight: '700' },
+  overlay: { flex: 1, flexDirection: 'row', backgroundColor: '#0009' },
+  drawer: { width: '85%', maxWidth: 320, backgroundColor: mobileColors.surface, paddingTop: 38, paddingHorizontal: 8 },
+  drawerBody: { flexDirection: 'row', flex: 1, gap: 8 },
+  rail: { flexGrow: 0, width: 64, backgroundColor: mobileColors.rail },
+  railContent: { alignItems: 'center', paddingVertical: 12, gap: 10 },
+  circle: { width: 46, height: 46, borderRadius: 16, backgroundColor: mobileColors.canvas, alignItems: 'center', justifyContent: 'center' },
+  circleText: { color: mobileColors.ink, fontWeight: '700', fontSize: 15 },
+  sections: { flex: 1 },
+  tabBar: { gap: 4, paddingVertical: 12 },
   tab: {
     paddingHorizontal: 12,
     minHeight: 40,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: mobileColors.border,
-    backgroundColor: mobileColors.canvas,
+    backgroundColor: mobileColors.surface,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   tabActive: { backgroundColor: mobileColors.primary, borderColor: mobileColors.primary },
   tabText: { color: mobileColors.ink, fontSize: 13, fontWeight: '600' },

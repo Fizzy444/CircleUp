@@ -1,7 +1,7 @@
 .frame {
-  --mint: #71e2be;
-  --line: #ffffff18;
-  --panel: #272a30;
+  --activity-accent: var(--focus);
+  --line: var(--divider);
+  --panel: var(--bg-rail);
   overflow: auto;
   min-height: 0;
   flex: 1;
@@ -61,11 +61,11 @@
   width: 40px;
   height: 40px;
   flex: none;
-  background: #254940;
-  color: #f0f2f4;
+  background: var(--bg-selected);
+  color: var(--ink);
 }
 .group {
-  color: var(--mint);
+  color: var(--activity-accent);
   width: 48px;
   height: 48px;
 }
@@ -80,7 +80,7 @@
   font-size: 23px;
 }
 .date b {
-  color: var(--mint);
+  color: var(--activity-accent);
   font-size: 11px;
   letter-spacing: 0.08em;
 }
@@ -94,7 +94,7 @@
   background: var(--panel);
   border: 1px solid var(--line);
   padding: clamp(15px, 2vw, 24px);
-  border-radius: 15px;
+  border-radius: 8px;
 }
 .list {
   gap: 0;
@@ -130,11 +130,11 @@
   line-height: 1.15;
 }
 .muted {
-  color: #bbc0ca;
+  color: var(--ink-secondary);
   font-size: 13px;
 }
 .good {
-  color: var(--mint);
+  color: #75dba1;
 }
 .error {
   color: #ffaf9e;
@@ -146,9 +146,9 @@
   min-width: 0;
   border: 1px solid transparent;
   padding: 9px 15px;
-  border-radius: 22px;
+  border-radius: 6px;
   color: inherit;
-  background: #41444d;
+  background: var(--bg-selected);
   max-width: 100%;
   font: inherit;
 }
@@ -162,8 +162,8 @@
 }
 .frame input {
   width: 100%;
-  background: #1e2025;
-  border-radius: 9px;
+  background: var(--bg-dock);
+  border-radius: 6px;
   border-color: var(--line);
   font-size: 16px;
 }
@@ -174,22 +174,22 @@
   overflow-wrap: anywhere;
 }
 .frame button:hover {
-  border-color: #90c7bf;
+  border-color: var(--activity-accent);
 }
 .frame button[aria-pressed='true'] {
-  background: #214e42;
-  color: var(--mint);
+  background: var(--bg-selected);
+  color: var(--activity-accent);
 }
 .frame button:disabled {
   opacity: 0.58;
   cursor: default;
 }
 .frame button.primary {
-  background: var(--mint);
-  color: #122d26;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .frame button.primary:hover {
-  background: #9aedcf;
+  background: var(--blurple-hover);
 }
 .frame button.danger {
   background: transparent;
@@ -214,8 +214,8 @@
   color: #c2c7cf;
 }
 .bar button.tab[aria-pressed='true'] {
-  border-color: var(--mint);
-  color: var(--mint);
+  border-color: var(--activity-accent);
+  color: var(--activity-accent);
   background: none;
 }
 .bar button.tab:hover {
@@ -245,9 +245,9 @@
   height: 21px;
 }
 .choice[aria-pressed='true'] .mark {
-  border-color: var(--mint);
-  background: var(--mint);
-  color: #15352a;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .stat {
   color: #c1c7d2;
@@ -262,7 +262,7 @@
 }
 .track span {
   display: block;
-  background: var(--mint);
+  background: var(--accent);
   height: 100%;
   transition: width 0.23s ease;
 }

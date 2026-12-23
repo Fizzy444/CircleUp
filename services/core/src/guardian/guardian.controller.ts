@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common';
-import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { GrpcMethod, Payload, RpcException } from '@nestjs/microservices';
 import { type ActorContext, toGrpcErrorPayload } from '@circleup/common';
 import { CurrentActor } from '../auth/grpc-auth.guard';
 import { GuardianService } from './guardian.service';
@@ -17,37 +17,37 @@ export class GuardianController {
   }
 
   @GrpcMethod('GuardianService', 'RequestGuardianLink')
-  requestGuardianLink(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  requestGuardianLink(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.requestGuardianLink(input, actor));
   }
 
   @GrpcMethod('GuardianService', 'RespondGuardianLink')
-  respondGuardianLink(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  respondGuardianLink(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.respondGuardianLink(input, actor));
   }
 
   @GrpcMethod('GuardianService', 'RevokeGuardianLink')
-  revokeGuardianLink(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  revokeGuardianLink(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.revokeGuardianLink(input, actor));
   }
 
   @GrpcMethod('GuardianService', 'RecordConsent')
-  recordConsent(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  recordConsent(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.recordConsent(input, actor));
   }
 
   @GrpcMethod('GuardianService', 'ListGuardianLinks')
-  listGuardianLinks(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  listGuardianLinks(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.listGuardianLinks(input, actor));
   }
 
   @GrpcMethod('GuardianService', 'ListConsentRecords')
-  listConsentRecords(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  listConsentRecords(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.listConsentRecords(input, actor));
   }
 
   @GrpcMethod('GuardianService', 'CheckGuardianRelationship')
-  checkGuardianRelationship(input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+  checkGuardianRelationship(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.guardian.checkGuardianRelationship(input, actor));
   }
 }

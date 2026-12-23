@@ -9,7 +9,7 @@ import styles from './account-panel.module.css';
 
 type Account = Awaited<ReturnType<typeof identityClient.getMe>>;
 
-export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
+export function AccountPanel({ onSignOut, onProfileChange }: { onSignOut: () => void; onProfileChange?: (name: string) => void }) {
   const [account, setAccount] = useState<Account>();
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
@@ -34,6 +34,7 @@ export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
     try {
       const result = await identityClient.updateProfile({ displayName: name.trim() });
       setAccount(previous => previous && { ...previous, displayName: result.displayName });
+      onProfileChange?.(result.displayName);
       setName(result.displayName); setMessage('Profile updated.');
     } catch (reason) { setError(ConnectError.from(reason).rawMessage); }
     finally { setPending(false); }
@@ -58,12 +59,12 @@ export function AccountPanel({ onSignOut }: { onSignOut: () => void }) {
   }
 
   return <section className={styles.page} aria-labelledby="account-title">
-    <header className={styles.heading}><h1 id="account-title">My account</h1><p>Manage your profile and notification settings.</p></header>
+    <header className={styles.heading}><h1 id="account-title">My account</h1></header>
     <div className={styles.card}>
       {error && <p role="alert" className={formStyles.error}>{error}</p>}
       {!account ? (error ? <button className={formStyles.button} onClick={() => setAttempt(value => value + 1)}>Try again</button> : <p role="status">Loading your account…</p>) : <>
         <div className={styles.profile}><span className={styles.avatar} aria-hidden="true">{(account.displayName || 'C').charAt(0).toUpperCase()}</span><div><h2>{account.displayName || 'Your account'}</h2><p>{account.email}</p></div></div>
-        <form className={formStyles.form} onSubmit={save}>
+        <form className={`${formStyles.form} ${styles.profileForm}`} onSubmit={save}>
           <label>Display name<input value={name} onChange={event => setName(event.target.value)} required maxLength={80} /></label>
           <button className={formStyles.button} disabled={pending || !name.trim() || name.trim() === account.displayName}>Save changes</button>
           {message && <p role="status">{message}</p>}

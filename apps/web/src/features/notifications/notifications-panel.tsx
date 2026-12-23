@@ -1,4 +1,5 @@
 'use client';
+import { activitySectionForNotification, type ActivitySection } from '@circleup/circles';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ConnectError } from '@connectrpc/connect';
@@ -12,6 +13,7 @@ import styles from '../features.module.css';
 export type NotificationTargetView =
   | 'messages'
   | 'groups'
+  | 'activity'
   | 'location'
   | 'calls'
   | 'notifications'
@@ -23,6 +25,7 @@ export function resolveNotificationRoute(item: Pick<NotificationItem, 'category'
   const key = `${item.category} ${item.templateKey}`.toLowerCase();
   if (key.includes('call')) return 'calls';
   if (key.includes('location') || key.includes('pin')) return 'location';
+  if (/expense|event|poll|media|photo/.test(key)) return 'activity';
   if (key.includes('group') || key.includes('invite')) return 'groups';
   if (key.includes('guardian') || key.includes('consent')) return 'guardian';
   if (key.includes('safety') || key.includes('report') || key.includes('block')) return 'safety';
@@ -34,7 +37,7 @@ export function NotificationsPanel({
   onNavigate,
 }: {
   onUnreadCountChange?: (count: number) => void;
-  onNavigate?: (view: NotificationTargetView) => void;
+  onNavigate?: (view: NotificationTargetView, groupId?: string, section?: ActivitySection) => void;
 }) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -197,7 +200,11 @@ export function NotificationsPanel({
                         <button
                           type="button"
                           className={styles.secondaryBtn}
-                          onClick={() => onNavigate(target)}
+                          onClick={() => {
+                            let groupId: string | undefined;
+                            try { const payload = JSON.parse(item.payloadJson); if (typeof payload?.groupId === 'string') groupId = payload.groupId; } catch { /* No group context. */ }
+                            onNavigate(target, groupId, target === 'activity' ? activitySectionForNotification(item.category, item.templateKey) : undefined);
+                          }}
                         >
                           Open {target}
                         </button>

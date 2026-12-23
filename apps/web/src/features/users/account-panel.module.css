@@ -1,9 +1,12 @@
-.page { flex: 1; overflow-y: auto; padding: clamp(20px, 5vw, 48px); }
-.heading { max-width: 600px; margin: 0 auto 24px; }
-.heading h1 { font-size: 28px; margin-bottom: 6px; }
+.page { flex: 1; overflow-y: auto; padding: clamp(16px, 4vw, 28px); }
+.heading { max-width: 600px; margin: 0 auto 16px; }
+.heading h1 { font-size: 22px; margin-bottom: 6px; }
 .heading p, .help { color: var(--ink-secondary); }
 .card { max-width: 600px; margin: 0 auto; padding: clamp(16px, 4vw, 28px); background: var(--bg-rail); border: 1px solid var(--divider); border-radius: 12px; }
-.profile { display: flex; gap: 16px; align-items: center; padding-bottom: 24px; border-bottom: 1px solid var(--divider); }
+.profile { display: flex; gap: 16px; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--divider); }
+.profile p { overflow-wrap: anywhere; color: var(--muted); }
+.profileForm { margin-top: 18px; }
+.profileForm button { justify-self: start; }
 .profile h2 { font-size: 20px; }
 .profile > div { min-width: 0; }
 .avatar { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--accent); color: white; font-size: 24px; font-weight: 600; }
