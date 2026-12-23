@@ -94,3 +94,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 160px; max-widt
 .stack { display: grid; gap: 16px; }
 @media (max-width: 900px) { .portal { grid-template-columns: 190px minmax(0,1fr); } .content { padding: 24px; } .topbar { padding: 0 24px; } .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .metric:nth-child(2n) { border-right: 0; } .metric:nth-last-child(-n+4) { border-bottom: 1px solid var(--border); } .metric:nth-last-child(-n+2) { border-bottom: 0; } }
 @media (max-width: 640px) { .portal { display: block; } .sidebar { display: none; height: auto; min-height: auto; position: static; } .sidebar.open { display: flex; } .mobile-menu { display: inline-block; } .topbar { padding: 0 16px; } .topbar-account { display: none; } .content { padding: 20px 14px; } .page-title { margin-bottom: 20px; } .filter-bar label { flex: 1 1 100%; } .form-grid, .detail-grid { grid-template-columns: 1fr; } .metric { padding: 15px; } .editor { padding: 14px; } }
+
+.cu-tools{border:0;margin:0;padding:0;min-width:0;display:grid;gap:16px}
+.cu-tools label{display:grid;gap:6px;text-transform:capitalize}
+.cu-tools textarea,.cu-tools select{background:var(--input);color:var(--ink);padding:12px;border:1px solid var(--border);border-radius:6px;font:inherit}
+.cu-card{background:var(--surface);padding:20px;display:grid;gap:16px;border-radius:14px}
+.cu-card button{justify-self:start}
+.cu-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.cu-grid button,.cu-row code{overflow-wrap:anywhere;white-space:normal;text-align:left}
+.cu-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border);padding:12px 0}

@@ -1,3 +1,5 @@
+import { RulesService } from '@circleup/generated/web/rules/v1/rules_pb';
+import { PlacesService } from '@circleup/generated/web/admin/v1/places_pb';
 import { createClient } from '@connectrpc/connect';
 import { createGrpcWebTransport } from '@connectrpc/connect-web';
 import { IdentityService } from '@circleup/generated/web/identity/v1/identity_pb';
@@ -22,3 +24,6 @@ export const moderation = createClient(ModerationQueueService, transport);
 export const admin = createClient(AdminService, transport);
 export const operations = createClient(AdminIdentityGroupOpsService, transport);
 export const notifications = createClient(NotificationsService, transport);
+
+export const places=createClient(PlacesService,transport);
+export const rules=createClient(RulesService,transport);
