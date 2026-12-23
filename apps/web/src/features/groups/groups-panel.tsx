@@ -43,8 +43,6 @@ export function GroupsPanel({
   selectedGroupId,
   onSelectGroup,
   onGroupsChange,
-  dialog,
-  onDialogClose,
   onOpenDialog,
   onOpenActivity,
   onOpenChat,
@@ -54,8 +52,6 @@ export function GroupsPanel({
   selectedGroupId: string;
   onSelectGroup: (groupId: string, groupName: string) => void;
   onGroupsChange: (groups: GroupSummary[]) => void;
-  dialog?: 'create' | 'join';
-  onDialogClose: () => void;
   onOpenDialog: (action: 'create' | 'join') => void;
   onOpenActivity: (section: ActivitySection) => void;
   onOpenChat?: () => void;
@@ -64,8 +60,6 @@ export function GroupsPanel({
 }) {
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [groupName, setGroupName] = useState('');
-  const [inviteTokenInput, setInviteTokenInput] = useState('');
   const [generatedToken, setGeneratedToken] = useState('');
   const [contactChannel, setContactChannel] = useState<InviteChannel>(InviteChannel.EMAIL);
   const [contactDestination, setContactDestination] = useState('');
@@ -73,7 +67,6 @@ export function GroupsPanel({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const memberRequest = useRef(0);
   const selectedId = useRef(selectedGroupId);
   selectedId.current = selectedGroupId;
@@ -124,33 +117,6 @@ export function GroupsPanel({
     void loadMembers(selectedGroup?.groupId ?? '');
   }, [selectedGroup?.groupId, loadMembers]);
 
-  useEffect(() => {
-    const element = dialogRef.current;
-    if (dialog && element && !element.open) element.showModal();
-    if (!dialog && element?.open) element.close();
-  }, [dialog]);
-
-  async function handleCreate(event: FormEvent) {
-    event.preventDefault();
-    if (!groupName.trim() || pending) return;
-    setPending(true);
-    setError('');
-    setNotice('');
-    try {
-      const res = await groupsClient.createGroup({ name: groupName.trim() });
-      const createdName = groupName.trim();
-      setGroupName('');
-      setNotice(`Group "${createdName}" created.`);
-      onSelectGroup(res.groupId, createdName);
-      await loadGroups(res.groupId);
-      onDialogClose();
-    } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setPending(false);
-    }
-  }
-
   async function handleCreateInviteLink() {
     if (!selectedGroup || pending) return;
     setPending(true);
@@ -186,30 +152,6 @@ export function GroupsPanel({
       setNotice(
         `Invitation sent to ${res.maskedDestination}${res.deliveryQueued ? ' (queued).' : ' (saved).'}`,
       );
-    } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function handleRespondInvite(accept: boolean) {
-    if (!inviteTokenInput.trim() || pending) return;
-    setPending(true);
-    setError('');
-    setNotice('');
-    try {
-      if (accept) {
-        const res = await groupsClient.acceptInvitation({ token: inviteTokenInput.trim() });
-        setNotice('Joined group.');
-        onSelectGroup(res.groupId, '');
-        await loadGroups(res.groupId);
-      } else {
-        await groupsClient.declineInvitation({ token: inviteTokenInput.trim() });
-        setNotice('Invitation declined.');
-      }
-      setInviteTokenInput('');
-      onDialogClose();
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
@@ -295,129 +237,41 @@ export function GroupsPanel({
   return (
     <div className={styles.wrap}>
       <div className={styles.container}>
-        <div className={layout.statusLine}>
+        {selectedGroup && (
           <small className={layout.statusMeta}>
-            {selectedGroup
-              ? `${statusLabel(selectedGroup.status)} group · ${selectedGroup.memberCount} ${selectedGroup.memberCount === 1 ? 'member' : 'members'}`
-              : 'Create a circle or accept an invitation to get started.'}
+            {statusLabel(selectedGroup.status)} group · {selectedGroup.memberCount}{' '}
+            {selectedGroup.memberCount === 1 ? 'member' : 'members'}
           </small>
-          <div className={styles.row}>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              disabled={loading}
-              onClick={() => {
-                void loadGroups();
-                if (selectedGroup) void loadMembers(selectedGroup.groupId);
-              }}
-            >
-              Refresh
-            </button>
-            <button type="button" className={styles.secondaryBtn} onClick={() => onOpenDialog('join')}>
-              Join group
-            </button>
-            <button type="button" className={styles.primaryBtn} onClick={() => onOpenDialog('create')}>
-              New group
-            </button>
-          </div>
-        </div>
+        )}
 
         {error && <p className={styles.error} role="alert">{error}</p>}
         {notice && <p className={styles.notice} role="status">{notice}</p>}
-
-        <dialog
-          ref={dialogRef}
-          className={layout.dialog}
-          aria-labelledby="group-dialog-title"
-          onClose={() => {
-            if (dialog) onDialogClose();
-          }}
-        >
-          <div className={layout.dialogHeading}>
-            <h2 id="group-dialog-title">{dialog === 'join' ? 'Join a group' : 'New group'}</h2>
-            <button
-              type="button"
-              className={layout.dialogClose}
-              aria-label="Close"
-              onClick={onDialogClose}
-            >
-              <svg
-                aria-hidden="true"
-                width={18}
-                height={18}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.65"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m6 6 12 12M6 18 18 6" />
-              </svg>
-            </button>
-          </div>
-          {error && <p className={styles.error} role="alert">{error}</p>}
-          {dialog === 'create' ? (
-            <section>
-              <form className={styles.form} onSubmit={e => void handleCreate(e)}>
-                <label className={styles.field}>
-                  New group name
-                  <input
-                    className={styles.input}
-                    value={groupName}
-                    onChange={e => setGroupName(e.target.value)}
-                    placeholder="Weekend trip"
-                    maxLength={80}
-                    required
-                  />
-                </label>
-                <button type="submit" className={styles.primaryBtn} disabled={pending || !groupName.trim()}>
-                  Create group
-                </button>
-              </form>
-            </section>
-          ) : dialog === 'join' ? (
-            <section className={styles.form}>
-              <label className={styles.field}>
-                Invitation token
-                <input
-                  className={styles.input}
-                  value={inviteTokenInput}
-                  onChange={e => setInviteTokenInput(e.target.value)}
-                  placeholder="Paste invite token"
-                />
-              </label>
-              <div className={styles.row}>
-                <button
-                  type="button"
-                  className={styles.greenBtn}
-                  disabled={pending || !inviteTokenInput.trim()}
-                  onClick={() => void handleRespondInvite(true)}
-                >
-                  Accept invite
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={pending || !inviteTokenInput.trim()}
-                  onClick={() => void handleRespondInvite(false)}
-                >
-                  Decline
-                </button>
-              </div>
-            </section>
-          ) : null}
-        </dialog>
 
         {!selectedGroup && (
           <section className={styles.card}>
             <div className={styles.rowBetween}>
               <h2 className={styles.cardTitle}>Your circles</h2>
+              <div className={styles.row}>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={loading}
+                  onClick={() => void loadGroups()}
+                >
+                  Refresh
+                </button>
+                <button type="button" className={styles.secondaryBtn} onClick={() => onOpenDialog('join')}>
+                  Join group
+                </button>
+                <button type="button" className={styles.primaryBtn} onClick={() => onOpenDialog('create')}>
+                  New group
+                </button>
+              </div>
             </div>
             {loading ? (
               <p className={styles.empty} role="status">Loading groups…</p>
             ) : (
-              <p className={styles.empty}>You are not in any groups yet. Create one above or accept an invite.</p>
+              <p className={styles.empty}>You are not in any groups yet. Create one or accept an invite.</p>
             )}
           </section>
         )}

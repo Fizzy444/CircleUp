@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ConnectError } from '@connectrpc/connect';
 import styles from './member-workspace.module.css';
 import { GroupActivity } from '../features/groups/activity';
 import { AccountPanel } from '../features/users/account-panel';
@@ -106,6 +107,10 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
   const [joinPopoverOpen, setJoinPopoverOpen] = useState(false);
   const [activitySection, setActivitySection] = useState<ActivitySection>('Events');
   const [groupDialog, setGroupDialog] = useState<'create' | 'join' | undefined>();
+  const [groupNameInput, setGroupNameInput] = useState('');
+  const [inviteTokenInput, setInviteTokenInput] = useState('');
+  const [groupDialogError, setGroupDialogError] = useState('');
+  const [groupDialogPending, setGroupDialogPending] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileName, setProfileName] = useState(email);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -114,6 +119,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
   const navigationTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const settingsDialog = useRef<HTMLDialogElement>(null);
+  const groupDialogRef = useRef<HTMLDialogElement>(null);
 
   const config = useEffectiveConfig();
   const locationEnabled = config.isFeatureEnabled('location', true);
@@ -146,9 +152,68 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
 
   const openGroupDialog = (action: 'create' | 'join') => {
     setJoinPopoverOpen(false);
+    setGroupDialogError('');
     setGroupDialog(action);
-    navigate('groups');
   };
+
+  const closeGroupDialog = () => {
+    setGroupDialog(undefined);
+    setGroupDialogError('');
+  };
+
+  const refreshGroupList = useCallback(async (preferredId?: string) => {
+    const res = await groupsClient.listMyGroups({ page: { limit: 50 } });
+    setGroups(res.groups);
+    if (preferredId) {
+      const match = res.groups.find(group => group.groupId === preferredId);
+      if (match) selectGroup(match.groupId, match.name);
+    }
+    return res.groups;
+  }, [selectGroup]);
+
+  async function handleCreateGroup(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = groupNameInput.trim();
+    if (!trimmed || groupDialogPending) return;
+    setGroupDialogPending(true);
+    setGroupDialogError('');
+    try {
+      const res = await groupsClient.createGroup({ name: trimmed });
+      setGroupNameInput('');
+      selectGroup(res.groupId, trimmed);
+      await refreshGroupList(res.groupId);
+      closeGroupDialog();
+      navigate('groups');
+    } catch (reason) {
+      setGroupDialogError(ConnectError.from(reason).rawMessage);
+    } finally {
+      setGroupDialogPending(false);
+    }
+  }
+
+  async function handleRespondInvite(accept: boolean) {
+    const token = inviteTokenInput.trim();
+    if (!token || groupDialogPending) return;
+    setGroupDialogPending(true);
+    setGroupDialogError('');
+    try {
+      if (accept) {
+        const res = await groupsClient.acceptInvitation({ token });
+        setInviteTokenInput('');
+        await refreshGroupList(res.groupId);
+        closeGroupDialog();
+        navigate('groups');
+      } else {
+        await groupsClient.declineInvitation({ token });
+        setInviteTokenInput('');
+        closeGroupDialog();
+      }
+    } catch (reason) {
+      setGroupDialogError(ConnectError.from(reason).rawMessage);
+    } finally {
+      setGroupDialogPending(false);
+    }
+  }
 
   const openActivity = (section: ActivitySection) => {
     setActivitySection(section);
@@ -219,6 +284,12 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
       });
     return () => controller.abort();
   }, [showMembers, selectedGroupId, activeGroup?.memberCount]);
+
+  useEffect(() => {
+    const element = groupDialogRef.current;
+    if (groupDialog && element && !element.open) element.showModal();
+    if (!groupDialog && element?.open) element.close();
+  }, [groupDialog]);
 
   useEffect(() => {
     if (!navigationOpen) return;
@@ -497,6 +568,92 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
         {profileOpen && <AccountPanel onSignOut={onSignOut} onProfileChange={setProfileName} />}
       </dialog>
 
+      <dialog
+        ref={groupDialogRef}
+        className={styles.groupDialog}
+        aria-labelledby="group-dialog-title"
+        onClose={() => {
+          if (groupDialog) closeGroupDialog();
+        }}
+      >
+        <div className={styles.dialogHeader}>
+          <h2 id="group-dialog-title">{groupDialog === 'join' ? 'Join a group' : 'New group'}</h2>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Close"
+            onClick={closeGroupDialog}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        {groupDialog === 'create' ? (
+          <form className={styles.groupDialogBody} onSubmit={event => void handleCreateGroup(event)}>
+            {groupDialogError && <p className={styles.groupError} role="alert">{groupDialogError}</p>}
+            <label className={styles.groupField}>
+              New group name
+              <input
+                className={styles.groupInput}
+                value={groupNameInput}
+                onChange={event => setGroupNameInput(event.target.value)}
+                placeholder="Weekend trip"
+                maxLength={80}
+                required
+                autoFocus
+              />
+            </label>
+            <div className={styles.groupActions}>
+              <button
+                type="submit"
+                className={styles.primaryAction}
+                disabled={groupDialogPending || !groupNameInput.trim()}
+              >
+                {groupDialogPending ? 'Creating…' : 'Create group'}
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryAction}
+                onClick={closeGroupDialog}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : groupDialog === 'join' ? (
+          <div className={styles.groupDialogBody}>
+            {groupDialogError && <p className={styles.groupError} role="alert">{groupDialogError}</p>}
+            <label className={styles.groupField}>
+              Invitation token
+              <input
+                className={styles.groupInput}
+                value={inviteTokenInput}
+                onChange={event => setInviteTokenInput(event.target.value)}
+                placeholder="Paste invite token"
+                autoFocus
+              />
+            </label>
+            <div className={styles.groupActions}>
+              <button
+                type="button"
+                className={styles.greenAction}
+                disabled={groupDialogPending || !inviteTokenInput.trim()}
+                onClick={() => void handleRespondInvite(true)}
+              >
+                Accept invite
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryAction}
+                disabled={groupDialogPending || !inviteTokenInput.trim()}
+                onClick={() => void handleRespondInvite(false)}
+              >
+                Decline
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
+
       <main className={styles.conversationStage}>
         <header className={styles.conversationHeader}>
           <button
@@ -562,8 +719,6 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
                 selectedGroupId={selectedGroupId}
                 onSelectGroup={selectGroup}
                 onGroupsChange={setGroups}
-                dialog={groupDialog}
-                onDialogClose={() => setGroupDialog(undefined)}
                 onOpenDialog={openGroupDialog}
                 onOpenActivity={openActivity}
                 onOpenChat={() => navigate('chat')}

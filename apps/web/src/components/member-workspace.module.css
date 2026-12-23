@@ -425,6 +425,75 @@
   font-size: 16px;
   margin: 0;
 }
+.groupDialog {
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--bg-rail);
+  color: var(--ink);
+  box-shadow: 0 16px 54px #0007;
+  overflow-y: auto;
+}
+.groupDialog::backdrop {
+  background: #0009;
+}
+.groupDialogBody {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px 20px;
+}
+.groupField {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+.groupInput {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: var(--bg-dock);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.groupActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.groupError {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(218, 55, 60, 0.5);
+  background: rgba(218, 55, 60, 0.12);
+  color: #f6a0a2;
+  font-size: 13px;
+  margin: 0;
+}
+.greenAction {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.greenAction:disabled,
+.primaryAction:disabled,
+.secondaryAction:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 .conversationStage {
   min-width: 0;
