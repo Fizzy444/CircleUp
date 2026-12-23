@@ -6,6 +6,9 @@ import "google/protobuf/timestamp.proto";
 service NotificationsService {
   rpc EnqueueNotification(EnqueueNotificationRequest) returns (EnqueueNotificationResponse);
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  rpc MarkNotificationRead(MarkNotificationReadRequest) returns (MarkNotificationReadResponse);
+  rpc MarkAllNotificationsRead(MarkAllNotificationsReadRequest) returns (MarkAllNotificationsReadResponse);
+  rpc GetUnreadCount(GetUnreadCountRequest) returns (GetUnreadCountResponse);
   rpc GetPreferences(GetPreferencesRequest) returns (GetPreferencesResponse);
   rpc UpdatePreference(UpdatePreferenceRequest) returns (UpdatePreferenceResponse);
   rpc SetGuardianLock(SetGuardianLockRequest) returns (SetGuardianLockResponse);
@@ -14,8 +17,35 @@ service NotificationsService {
 enum Channel { CHANNEL_UNSPECIFIED = 0; CHANNEL_PUSH = 1; CHANNEL_EMAIL = 2; CHANNEL_SMS = 3; }
 message EnqueueNotificationRequest { string user_id = 1; string template_key = 2; string deduplication_key = 3; Channel channel = 4; }
 message EnqueueNotificationResponse { string notification_id = 1; }
+message NotificationItem {
+  string id = 1;
+  string user_id = 2;
+  string template_key = 3;
+  string title = 4;
+  string body = 5;
+  string category = 6;
+  string payload_json = 7;
+  string deduplication_key = 8;
+  bool read = 9;
+  google.protobuf.Timestamp read_at = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
 message ListNotificationsRequest { common.v1.PageRequest page = 1; }
-message ListNotificationsResponse { repeated string notification_ids = 1; common.v1.PageInfo page = 2; }
+message ListNotificationsResponse {
+  repeated string notification_ids = 1;
+  common.v1.PageInfo page = 2;
+  repeated NotificationItem items = 3;
+  uint32 unread_count = 4;
+}
+message MarkNotificationReadRequest { string notification_id = 1; }
+message MarkNotificationReadResponse {
+  string notification_id = 1;
+  google.protobuf.Timestamp read_at = 2;
+}
+message MarkAllNotificationsReadRequest {}
+message MarkAllNotificationsReadResponse { uint32 updated_count = 1; }
+message GetUnreadCountRequest {}
+message GetUnreadCountResponse { uint32 unread_count = 1; }
 message NotificationPreference {
   string id = 1;
   string user_id = 2;
