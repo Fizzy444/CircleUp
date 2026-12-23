@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file groups/v1/groups.proto.
  */
 export const file_groups_v1_groups: GenFile = /*@__PURE__*/
-  fileDesc("ChZncm91cHMvdjEvZ3JvdXBzLnByb3RvEglncm91cHMudjEihQIKDEdyb3VwU3VtbWFyeRIQCghncm91cF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCG93bmVyX2lkGAMgASgJEiYKBnN0YXR1cxgEIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1cxIUCgxtZW1iZXJfY291bnQYBSABKA0SJQoHbXlfcm9sZRgGIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAingEKC0dyb3VwTWVtYmVyEhUKDW1lbWJlcnNoaXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSIgoEcm9sZRgEIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUSLQoJam9pbmVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI5ChRHZXRNZW1iZXJzaGlwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJIkIKFUdldE1lbWJlcnNoaXBSZXNwb25zZRIVCg1tZW1iZXJzaGlwX2lkGAEgASgJEhIKCmdyb3VwX3JvbGUYAiABKAkiIgoSQ3JlYXRlR3JvdXBSZXF1ZXN0EgwKBG5hbWUYASABKAkiTwoTQ3JlYXRlR3JvdXBSZXNwb25zZRIQCghncm91cF9pZBgBIAEoCRImCgZzdGF0dXMYAiABKA4yFi5ncm91cHMudjEuR3JvdXBTdGF0dXMibAoTSW52aXRlTWVtYmVyUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRITCgt1c2FnZV9saW1pdBgCIAEoDRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCItChRJbnZpdGVNZW1iZXJSZXNwb25zZRIVCg1pbnZpdGF0aW9uX2lkGAEgASgJIiMKD0dldEdyb3VwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCSI6ChBHZXRHcm91cFJlc3BvbnNlEiYKBWdyb3VwGAEgASgLMhcuZ3JvdXBzLnYxLkdyb3VwU3VtbWFyeSJzChNMaXN0TXlHcm91cHNSZXF1ZXN0EisKBnN0YXR1cxgBIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1c0gAiAEBEiQKBHBhZ2UYAiABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3RCCQoHX3N0YXR1cyJiChRMaXN0TXlHcm91cHNSZXNwb25zZRInCgZncm91cHMYASADKAsyFy5ncm91cHMudjEuR3JvdXBTdW1tYXJ5EiEKBHBhZ2UYAiABKAsyEy5jb21tb24udjEuUGFnZUluZm8iTAoSTGlzdE1lbWJlcnNSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgJEiQKBHBhZ2UYAiABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3QiYQoTTGlzdE1lbWJlcnNSZXNwb25zZRInCgdtZW1iZXJzGAEgAygLMhYuZ3JvdXBzLnYxLkdyb3VwTWVtYmVyEiEKBHBhZ2UYAiABKAsyEy5jb21tb24udjEuUGFnZUluZm8iYAoXVXBkYXRlTWVtYmVyUm9sZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIiCgRyb2xlGAMgASgOMhQuZ3JvdXBzLnYxLkdyb3VwUm9sZSJVChhVcGRhdGVNZW1iZXJSb2xlUmVzcG9uc2USFQoNbWVtYmVyc2hpcF9pZBgBIAEoCRIiCgRyb2xlGAIgASgOMhQuZ3JvdXBzLnYxLkdyb3VwUm9sZSJTChdVcGRhdGVHcm91cFN0YXRlUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRImCgZzdGF0dXMYAiABKA4yFi5ncm91cHMudjEuR3JvdXBTdGF0dXMiVAoYVXBkYXRlR3JvdXBTdGF0ZVJlc3BvbnNlEhAKCGdyb3VwX2lkGAEgASgJEiYKBnN0YXR1cxgCIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1cyp5CgtHcm91cFN0YXR1cxIcChhHUk9VUF9TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNHUk9VUF9TVEFUVVNfQUNUSVZFEAESGQoVR1JPVVBfU1RBVFVTX0FSQ0hJVkVEEAISGAoUR1JPVVBfU1RBVFVTX0RFTEVURUQQAypqCglHcm91cFJvbGUSGgoWR1JPVVBfUk9MRV9VTlNQRUNJRklFRBAAEhQKEEdST1VQX1JPTEVfT1dORVIQARIUChBHUk9VUF9ST0xFX0FETUlOEAISFQoRR1JPVVBfUk9MRV9NRU1CRVIQAzKgBQoNR3JvdXBzU2VydmljZRJSCg1HZXRNZW1iZXJzaGlwEh8uZ3JvdXBzLnYxLkdldE1lbWJlcnNoaXBSZXF1ZXN0GiAuZ3JvdXBzLnYxLkdldE1lbWJlcnNoaXBSZXNwb25zZRJMCgtDcmVhdGVHcm91cBIdLmdyb3Vwcy52MS5DcmVhdGVHcm91cFJlcXVlc3QaHi5ncm91cHMudjEuQ3JlYXRlR3JvdXBSZXNwb25zZRJPCgxJbnZpdGVNZW1iZXISHi5ncm91cHMudjEuSW52aXRlTWVtYmVyUmVxdWVzdBofLmdyb3Vwcy52MS5JbnZpdGVNZW1iZXJSZXNwb25zZRJDCghHZXRHcm91cBIaLmdyb3Vwcy52MS5HZXRHcm91cFJlcXVlc3QaGy5ncm91cHMudjEuR2V0R3JvdXBSZXNwb25zZRJPCgxMaXN0TXlHcm91cHMSHi5ncm91cHMudjEuTGlzdE15R3JvdXBzUmVxdWVzdBofLmdyb3Vwcy52MS5MaXN0TXlHcm91cHNSZXNwb25zZRJMCgtMaXN0TWVtYmVycxIdLmdyb3Vwcy52MS5MaXN0TWVtYmVyc1JlcXVlc3QaHi5ncm91cHMudjEuTGlzdE1lbWJlcnNSZXNwb25zZRJbChBVcGRhdGVNZW1iZXJSb2xlEiIuZ3JvdXBzLnYxLlVwZGF0ZU1lbWJlclJvbGVSZXF1ZXN0GiMuZ3JvdXBzLnYxLlVwZGF0ZU1lbWJlclJvbGVSZXNwb25zZRJbChBVcGRhdGVHcm91cFN0YXRlEiIuZ3JvdXBzLnYxLlVwZGF0ZUdyb3VwU3RhdGVSZXF1ZXN0GiMuZ3JvdXBzLnYxLlVwZGF0ZUdyb3VwU3RhdGVSZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
+  fileDesc("ChZncm91cHMvdjEvZ3JvdXBzLnByb3RvEglncm91cHMudjEihQIKDEdyb3VwU3VtbWFyeRIQCghncm91cF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCG93bmVyX2lkGAMgASgJEiYKBnN0YXR1cxgEIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1cxIUCgxtZW1iZXJfY291bnQYBSABKA0SJQoHbXlfcm9sZRgGIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAingEKC0dyb3VwTWVtYmVyEhUKDW1lbWJlcnNoaXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIUCgxkaXNwbGF5X25hbWUYAyABKAkSIgoEcm9sZRgEIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUSLQoJam9pbmVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCI5ChRHZXRNZW1iZXJzaGlwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJIkIKFUdldE1lbWJlcnNoaXBSZXNwb25zZRIVCg1tZW1iZXJzaGlwX2lkGAEgASgJEhIKCmdyb3VwX3JvbGUYAiABKAkiIgoSQ3JlYXRlR3JvdXBSZXF1ZXN0EgwKBG5hbWUYASABKAkiTwoTQ3JlYXRlR3JvdXBSZXNwb25zZRIQCghncm91cF9pZBgBIAEoCRImCgZzdGF0dXMYAiABKA4yFi5ncm91cHMudjEuR3JvdXBTdGF0dXMibAoTSW52aXRlTWVtYmVyUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRITCgt1c2FnZV9saW1pdBgCIAEoDRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJzChRJbnZpdGVNZW1iZXJSZXNwb25zZRIVCg1pbnZpdGF0aW9uX2lkGAEgASgJEhQKDGludml0ZV90b2tlbhgCIAEoCRIuCgpleHBpcmVzX2F0GAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLiAQoWR3JvdXBJbnZpdGF0aW9uU3VtbWFyeRIVCg1pbnZpdGF0aW9uX2lkGAEgASgJEhAKCGdyb3VwX2lkGAIgASgJEhUKDWNyZWF0ZWRfYnlfaWQYAyABKAkSEwoLdXNhZ2VfbGltaXQYBCABKA0SEwoLdXNhZ2VfY291bnQYBSABKA0SLgoKZXhwaXJlc19hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiKAoXQWNjZXB0SW52aXRhdGlvblJlcXVlc3QSDQoFdG9rZW4YASABKAkiZwoYQWNjZXB0SW52aXRhdGlvblJlc3BvbnNlEhAKCGdyb3VwX2lkGAEgASgJEhUKDW1lbWJlcnNoaXBfaWQYAiABKAkSIgoEcm9sZRgDIAEoDjIULmdyb3Vwcy52MS5Hcm91cFJvbGUiKQoYRGVjbGluZUludml0YXRpb25SZXF1ZXN0Eg0KBXRva2VuGAEgASgJIj8KGURlY2xpbmVJbnZpdGF0aW9uUmVzcG9uc2USEAoIZGVjbGluZWQYASABKAgSEAoIZ3JvdXBfaWQYAiABKAkiUAoWTGlzdEludml0YXRpb25zUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRIkCgRwYWdlGAIgASgLMhYuY29tbW9uLnYxLlBhZ2VSZXF1ZXN0InQKF0xpc3RJbnZpdGF0aW9uc1Jlc3BvbnNlEjYKC2ludml0YXRpb25zGAEgAygLMiEuZ3JvdXBzLnYxLkdyb3VwSW52aXRhdGlvblN1bW1hcnkSIQoEcGFnZRgCIAEoCzITLmNvbW1vbi52MS5QYWdlSW5mbyIwChdSZXZva2VJbnZpdGF0aW9uUmVxdWVzdBIVCg1pbnZpdGF0aW9uX2lkGAEgASgJIjEKGFJldm9rZUludml0YXRpb25SZXNwb25zZRIVCg1pbnZpdGF0aW9uX2lkGAEgASgJIiMKD0dldEdyb3VwUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCSI6ChBHZXRHcm91cFJlc3BvbnNlEiYKBWdyb3VwGAEgASgLMhcuZ3JvdXBzLnYxLkdyb3VwU3VtbWFyeSJzChNMaXN0TXlHcm91cHNSZXF1ZXN0EisKBnN0YXR1cxgBIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1c0gAiAEBEiQKBHBhZ2UYAiABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3RCCQoHX3N0YXR1cyJiChRMaXN0TXlHcm91cHNSZXNwb25zZRInCgZncm91cHMYASADKAsyFy5ncm91cHMudjEuR3JvdXBTdW1tYXJ5EiEKBHBhZ2UYAiABKAsyEy5jb21tb24udjEuUGFnZUluZm8iTAoSTGlzdE1lbWJlcnNSZXF1ZXN0EhAKCGdyb3VwX2lkGAEgASgJEiQKBHBhZ2UYAiABKAsyFi5jb21tb24udjEuUGFnZVJlcXVlc3QiYQoTTGlzdE1lbWJlcnNSZXNwb25zZRInCgdtZW1iZXJzGAEgAygLMhYuZ3JvdXBzLnYxLkdyb3VwTWVtYmVyEiEKBHBhZ2UYAiABKAsyEy5jb21tb24udjEuUGFnZUluZm8iYAoXVXBkYXRlTWVtYmVyUm9sZVJlcXVlc3QSEAoIZ3JvdXBfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRIiCgRyb2xlGAMgASgOMhQuZ3JvdXBzLnYxLkdyb3VwUm9sZSJVChhVcGRhdGVNZW1iZXJSb2xlUmVzcG9uc2USFQoNbWVtYmVyc2hpcF9pZBgBIAEoCRIiCgRyb2xlGAIgASgOMhQuZ3JvdXBzLnYxLkdyb3VwUm9sZSJTChdVcGRhdGVHcm91cFN0YXRlUmVxdWVzdBIQCghncm91cF9pZBgBIAEoCRImCgZzdGF0dXMYAiABKA4yFi5ncm91cHMudjEuR3JvdXBTdGF0dXMiVAoYVXBkYXRlR3JvdXBTdGF0ZVJlc3BvbnNlEhAKCGdyb3VwX2lkGAEgASgJEiYKBnN0YXR1cxgCIAEoDjIWLmdyb3Vwcy52MS5Hcm91cFN0YXR1cyp5CgtHcm91cFN0YXR1cxIcChhHUk9VUF9TVEFUVVNfVU5TUEVDSUZJRUQQABIXChNHUk9VUF9TVEFUVVNfQUNUSVZFEAESGQoVR1JPVVBfU1RBVFVTX0FSQ0hJVkVEEAISGAoUR1JPVVBfU1RBVFVTX0RFTEVURUQQAypqCglHcm91cFJvbGUSGgoWR1JPVVBfUk9MRV9VTlNQRUNJRklFRBAAEhQKEEdST1VQX1JPTEVfT1dORVIQARIUChBHUk9VUF9ST0xFX0FETUlOEAISFQoRR1JPVVBfUk9MRV9NRU1CRVIQAzKUCAoNR3JvdXBzU2VydmljZRJSCg1HZXRNZW1iZXJzaGlwEh8uZ3JvdXBzLnYxLkdldE1lbWJlcnNoaXBSZXF1ZXN0GiAuZ3JvdXBzLnYxLkdldE1lbWJlcnNoaXBSZXNwb25zZRJMCgtDcmVhdGVHcm91cBIdLmdyb3Vwcy52MS5DcmVhdGVHcm91cFJlcXVlc3QaHi5ncm91cHMudjEuQ3JlYXRlR3JvdXBSZXNwb25zZRJPCgxJbnZpdGVNZW1iZXISHi5ncm91cHMudjEuSW52aXRlTWVtYmVyUmVxdWVzdBofLmdyb3Vwcy52MS5JbnZpdGVNZW1iZXJSZXNwb25zZRJDCghHZXRHcm91cBIaLmdyb3Vwcy52MS5HZXRHcm91cFJlcXVlc3QaGy5ncm91cHMudjEuR2V0R3JvdXBSZXNwb25zZRJPCgxMaXN0TXlHcm91cHMSHi5ncm91cHMudjEuTGlzdE15R3JvdXBzUmVxdWVzdBofLmdyb3Vwcy52MS5MaXN0TXlHcm91cHNSZXNwb25zZRJMCgtMaXN0TWVtYmVycxIdLmdyb3Vwcy52MS5MaXN0TWVtYmVyc1JlcXVlc3QaHi5ncm91cHMudjEuTGlzdE1lbWJlcnNSZXNwb25zZRJbChBVcGRhdGVNZW1iZXJSb2xlEiIuZ3JvdXBzLnYxLlVwZGF0ZU1lbWJlclJvbGVSZXF1ZXN0GiMuZ3JvdXBzLnYxLlVwZGF0ZU1lbWJlclJvbGVSZXNwb25zZRJbChBVcGRhdGVHcm91cFN0YXRlEiIuZ3JvdXBzLnYxLlVwZGF0ZUdyb3VwU3RhdGVSZXF1ZXN0GiMuZ3JvdXBzLnYxLlVwZGF0ZUdyb3VwU3RhdGVSZXNwb25zZRJbChBBY2NlcHRJbnZpdGF0aW9uEiIuZ3JvdXBzLnYxLkFjY2VwdEludml0YXRpb25SZXF1ZXN0GiMuZ3JvdXBzLnYxLkFjY2VwdEludml0YXRpb25SZXNwb25zZRJeChFEZWNsaW5lSW52aXRhdGlvbhIjLmdyb3Vwcy52MS5EZWNsaW5lSW52aXRhdGlvblJlcXVlc3QaJC5ncm91cHMudjEuRGVjbGluZUludml0YXRpb25SZXNwb25zZRJYCg9MaXN0SW52aXRhdGlvbnMSIS5ncm91cHMudjEuTGlzdEludml0YXRpb25zUmVxdWVzdBoiLmdyb3Vwcy52MS5MaXN0SW52aXRhdGlvbnNSZXNwb25zZRJbChBSZXZva2VJbnZpdGF0aW9uEiIuZ3JvdXBzLnYxLlJldm9rZUludml0YXRpb25SZXF1ZXN0GiMuZ3JvdXBzLnYxLlJldm9rZUludml0YXRpb25SZXNwb25zZWIGcHJvdG8z", [file_common_v1_common, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message groups.v1.GroupSummary
@@ -223,6 +223,16 @@ export type InviteMemberResponse = Message<"groups.v1.InviteMemberResponse"> & {
    * @generated from field: string invitation_id = 1;
    */
   invitationId: string;
+
+  /**
+   * @generated from field: string invite_token = 2;
+   */
+  inviteToken: string;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 3;
+   */
+  expiresAt?: Timestamp | undefined;
 };
 
 /**
@@ -231,6 +241,214 @@ export type InviteMemberResponse = Message<"groups.v1.InviteMemberResponse"> & {
  */
 export const InviteMemberResponseSchema: GenMessage<InviteMemberResponse> = /*@__PURE__*/
   messageDesc(file_groups_v1_groups, 7);
+
+/**
+ * @generated from message groups.v1.GroupInvitationSummary
+ */
+export type GroupInvitationSummary = Message<"groups.v1.GroupInvitationSummary"> & {
+  /**
+   * @generated from field: string invitation_id = 1;
+   */
+  invitationId: string;
+
+  /**
+   * @generated from field: string group_id = 2;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string created_by_id = 3;
+   */
+  createdById: string;
+
+  /**
+   * @generated from field: uint32 usage_limit = 4;
+   */
+  usageLimit: number;
+
+  /**
+   * @generated from field: uint32 usage_count = 5;
+   */
+  usageCount: number;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp expires_at = 6;
+   */
+  expiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 7;
+   */
+  createdAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message groups.v1.GroupInvitationSummary.
+ * Use `create(GroupInvitationSummarySchema)` to create a new message.
+ */
+export const GroupInvitationSummarySchema: GenMessage<GroupInvitationSummary> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 8);
+
+/**
+ * @generated from message groups.v1.AcceptInvitationRequest
+ */
+export type AcceptInvitationRequest = Message<"groups.v1.AcceptInvitationRequest"> & {
+  /**
+   * @generated from field: string token = 1;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message groups.v1.AcceptInvitationRequest.
+ * Use `create(AcceptInvitationRequestSchema)` to create a new message.
+ */
+export const AcceptInvitationRequestSchema: GenMessage<AcceptInvitationRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 9);
+
+/**
+ * @generated from message groups.v1.AcceptInvitationResponse
+ */
+export type AcceptInvitationResponse = Message<"groups.v1.AcceptInvitationResponse"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: string membership_id = 2;
+   */
+  membershipId: string;
+
+  /**
+   * @generated from field: groups.v1.GroupRole role = 3;
+   */
+  role: GroupRole;
+};
+
+/**
+ * Describes the message groups.v1.AcceptInvitationResponse.
+ * Use `create(AcceptInvitationResponseSchema)` to create a new message.
+ */
+export const AcceptInvitationResponseSchema: GenMessage<AcceptInvitationResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 10);
+
+/**
+ * @generated from message groups.v1.DeclineInvitationRequest
+ */
+export type DeclineInvitationRequest = Message<"groups.v1.DeclineInvitationRequest"> & {
+  /**
+   * @generated from field: string token = 1;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message groups.v1.DeclineInvitationRequest.
+ * Use `create(DeclineInvitationRequestSchema)` to create a new message.
+ */
+export const DeclineInvitationRequestSchema: GenMessage<DeclineInvitationRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 11);
+
+/**
+ * @generated from message groups.v1.DeclineInvitationResponse
+ */
+export type DeclineInvitationResponse = Message<"groups.v1.DeclineInvitationResponse"> & {
+  /**
+   * @generated from field: bool declined = 1;
+   */
+  declined: boolean;
+
+  /**
+   * @generated from field: string group_id = 2;
+   */
+  groupId: string;
+};
+
+/**
+ * Describes the message groups.v1.DeclineInvitationResponse.
+ * Use `create(DeclineInvitationResponseSchema)` to create a new message.
+ */
+export const DeclineInvitationResponseSchema: GenMessage<DeclineInvitationResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 12);
+
+/**
+ * @generated from message groups.v1.ListInvitationsRequest
+ */
+export type ListInvitationsRequest = Message<"groups.v1.ListInvitationsRequest"> & {
+  /**
+   * @generated from field: string group_id = 1;
+   */
+  groupId: string;
+
+  /**
+   * @generated from field: common.v1.PageRequest page = 2;
+   */
+  page?: PageRequest | undefined;
+};
+
+/**
+ * Describes the message groups.v1.ListInvitationsRequest.
+ * Use `create(ListInvitationsRequestSchema)` to create a new message.
+ */
+export const ListInvitationsRequestSchema: GenMessage<ListInvitationsRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 13);
+
+/**
+ * @generated from message groups.v1.ListInvitationsResponse
+ */
+export type ListInvitationsResponse = Message<"groups.v1.ListInvitationsResponse"> & {
+  /**
+   * @generated from field: repeated groups.v1.GroupInvitationSummary invitations = 1;
+   */
+  invitations: GroupInvitationSummary[];
+
+  /**
+   * @generated from field: common.v1.PageInfo page = 2;
+   */
+  page?: PageInfo | undefined;
+};
+
+/**
+ * Describes the message groups.v1.ListInvitationsResponse.
+ * Use `create(ListInvitationsResponseSchema)` to create a new message.
+ */
+export const ListInvitationsResponseSchema: GenMessage<ListInvitationsResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 14);
+
+/**
+ * @generated from message groups.v1.RevokeInvitationRequest
+ */
+export type RevokeInvitationRequest = Message<"groups.v1.RevokeInvitationRequest"> & {
+  /**
+   * @generated from field: string invitation_id = 1;
+   */
+  invitationId: string;
+};
+
+/**
+ * Describes the message groups.v1.RevokeInvitationRequest.
+ * Use `create(RevokeInvitationRequestSchema)` to create a new message.
+ */
+export const RevokeInvitationRequestSchema: GenMessage<RevokeInvitationRequest> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 15);
+
+/**
+ * @generated from message groups.v1.RevokeInvitationResponse
+ */
+export type RevokeInvitationResponse = Message<"groups.v1.RevokeInvitationResponse"> & {
+  /**
+   * @generated from field: string invitation_id = 1;
+   */
+  invitationId: string;
+};
+
+/**
+ * Describes the message groups.v1.RevokeInvitationResponse.
+ * Use `create(RevokeInvitationResponseSchema)` to create a new message.
+ */
+export const RevokeInvitationResponseSchema: GenMessage<RevokeInvitationResponse> = /*@__PURE__*/
+  messageDesc(file_groups_v1_groups, 16);
 
 /**
  * @generated from message groups.v1.GetGroupRequest
@@ -247,7 +465,7 @@ export type GetGroupRequest = Message<"groups.v1.GetGroupRequest"> & {
  * Use `create(GetGroupRequestSchema)` to create a new message.
  */
 export const GetGroupRequestSchema: GenMessage<GetGroupRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 8);
+  messageDesc(file_groups_v1_groups, 17);
 
 /**
  * @generated from message groups.v1.GetGroupResponse
@@ -264,7 +482,7 @@ export type GetGroupResponse = Message<"groups.v1.GetGroupResponse"> & {
  * Use `create(GetGroupResponseSchema)` to create a new message.
  */
 export const GetGroupResponseSchema: GenMessage<GetGroupResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 9);
+  messageDesc(file_groups_v1_groups, 18);
 
 /**
  * @generated from message groups.v1.ListMyGroupsRequest
@@ -286,7 +504,7 @@ export type ListMyGroupsRequest = Message<"groups.v1.ListMyGroupsRequest"> & {
  * Use `create(ListMyGroupsRequestSchema)` to create a new message.
  */
 export const ListMyGroupsRequestSchema: GenMessage<ListMyGroupsRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 10);
+  messageDesc(file_groups_v1_groups, 19);
 
 /**
  * @generated from message groups.v1.ListMyGroupsResponse
@@ -308,7 +526,7 @@ export type ListMyGroupsResponse = Message<"groups.v1.ListMyGroupsResponse"> & {
  * Use `create(ListMyGroupsResponseSchema)` to create a new message.
  */
 export const ListMyGroupsResponseSchema: GenMessage<ListMyGroupsResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 11);
+  messageDesc(file_groups_v1_groups, 20);
 
 /**
  * @generated from message groups.v1.ListMembersRequest
@@ -330,7 +548,7 @@ export type ListMembersRequest = Message<"groups.v1.ListMembersRequest"> & {
  * Use `create(ListMembersRequestSchema)` to create a new message.
  */
 export const ListMembersRequestSchema: GenMessage<ListMembersRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 12);
+  messageDesc(file_groups_v1_groups, 21);
 
 /**
  * @generated from message groups.v1.ListMembersResponse
@@ -352,7 +570,7 @@ export type ListMembersResponse = Message<"groups.v1.ListMembersResponse"> & {
  * Use `create(ListMembersResponseSchema)` to create a new message.
  */
 export const ListMembersResponseSchema: GenMessage<ListMembersResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 13);
+  messageDesc(file_groups_v1_groups, 22);
 
 /**
  * @generated from message groups.v1.UpdateMemberRoleRequest
@@ -379,7 +597,7 @@ export type UpdateMemberRoleRequest = Message<"groups.v1.UpdateMemberRoleRequest
  * Use `create(UpdateMemberRoleRequestSchema)` to create a new message.
  */
 export const UpdateMemberRoleRequestSchema: GenMessage<UpdateMemberRoleRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 14);
+  messageDesc(file_groups_v1_groups, 23);
 
 /**
  * @generated from message groups.v1.UpdateMemberRoleResponse
@@ -401,7 +619,7 @@ export type UpdateMemberRoleResponse = Message<"groups.v1.UpdateMemberRoleRespon
  * Use `create(UpdateMemberRoleResponseSchema)` to create a new message.
  */
 export const UpdateMemberRoleResponseSchema: GenMessage<UpdateMemberRoleResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 15);
+  messageDesc(file_groups_v1_groups, 24);
 
 /**
  * @generated from message groups.v1.UpdateGroupStateRequest
@@ -423,7 +641,7 @@ export type UpdateGroupStateRequest = Message<"groups.v1.UpdateGroupStateRequest
  * Use `create(UpdateGroupStateRequestSchema)` to create a new message.
  */
 export const UpdateGroupStateRequestSchema: GenMessage<UpdateGroupStateRequest> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 16);
+  messageDesc(file_groups_v1_groups, 25);
 
 /**
  * @generated from message groups.v1.UpdateGroupStateResponse
@@ -445,7 +663,7 @@ export type UpdateGroupStateResponse = Message<"groups.v1.UpdateGroupStateRespon
  * Use `create(UpdateGroupStateResponseSchema)` to create a new message.
  */
 export const UpdateGroupStateResponseSchema: GenMessage<UpdateGroupStateResponse> = /*@__PURE__*/
-  messageDesc(file_groups_v1_groups, 17);
+  messageDesc(file_groups_v1_groups, 26);
 
 /**
  * @generated from enum groups.v1.GroupStatus
@@ -576,6 +794,38 @@ export const GroupsService: GenService<{
     methodKind: "unary";
     input: typeof UpdateGroupStateRequestSchema;
     output: typeof UpdateGroupStateResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.AcceptInvitation
+   */
+  acceptInvitation: {
+    methodKind: "unary";
+    input: typeof AcceptInvitationRequestSchema;
+    output: typeof AcceptInvitationResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.DeclineInvitation
+   */
+  declineInvitation: {
+    methodKind: "unary";
+    input: typeof DeclineInvitationRequestSchema;
+    output: typeof DeclineInvitationResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.ListInvitations
+   */
+  listInvitations: {
+    methodKind: "unary";
+    input: typeof ListInvitationsRequestSchema;
+    output: typeof ListInvitationsResponseSchema;
+  },
+  /**
+   * @generated from rpc groups.v1.GroupsService.RevokeInvitation
+   */
+  revokeInvitation: {
+    methodKind: "unary";
+    input: typeof RevokeInvitationRequestSchema;
+    output: typeof RevokeInvitationResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_groups_v1_groups, 0);
