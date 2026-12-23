@@ -15,6 +15,7 @@ import { VerificationModule } from './auth/email-verification/verification.modul
 import { LoginModule } from './auth/login/login.module';
 import { CoreEventsModule } from './events/events.module';
 import { AdminOpsModule } from './admin-ops/admin-ops.module';
+import { GuardianModule } from './guardian/guardian.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AdminOpsModule } from './admin-ops/admin-ops.module';
     RulesModule,
     AdminModule,
     AdminOpsModule,
+    GuardianModule,
     ModerationModule,
     AuditModule,
   ],

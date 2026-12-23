@@ -52,6 +52,8 @@ model User {
   moderationActions ModerationAction[]
   blocksInitiated UserBlock[] @relation("BlocksInitiated")
   blocksReceived UserBlock[] @relation("BlocksReceived")
+  guardianLinksAsGuardian GuardianLink[] @relation("GuardianUser")
+  guardianLinksAsWard GuardianLink[] @relation("WardUser")
   @@index([regionId, organizationId])
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
@@ -284,5 +286,53 @@ model UserBlock {
   @@index([blockedUserId])
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum GuardianLinkStatus {
+  PENDING
+  ACTIVE
+  DECLINED
+  REVOKED
+}
+
+enum ConsentScope {
+  ACCOUNT
+  GROUPS
+  LOCATION
+  CALLS
+  MEDIA
+  NOTIFICATIONS
+}
+
+model GuardianLink {
+  id String @id @default(uuid()) @db.Uuid
+  guardianUserId String @db.Uuid
+  guardianUser User @relation("GuardianUser", fields: [guardianUserId], references: [id], onDelete: Cascade)
+  wardUserId String @db.Uuid
+  wardUser User @relation("WardUser", fields: [wardUserId], references: [id], onDelete: Cascade)
+  status GuardianLinkStatus @default(PENDING)
+  requestedById String @db.Uuid
+  relationship String
+  verifiedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  consents ConsentRecord[]
+  @@unique([guardianUserId, wardUserId])
+  @@index([wardUserId, status])
+  @@index([guardianUserId, status])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model ConsentRecord {
+  id String @id @default(uuid()) @db.Uuid
+  linkId String @db.Uuid
+  link GuardianLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  scope ConsentScope
+  granted Boolean
+  policyVersion String
+  recordedById String @db.Uuid
+  recordedAt DateTime @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  @@index([linkId, scope, recordedAt])
 }
 
