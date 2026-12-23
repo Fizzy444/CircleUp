@@ -8,7 +8,8 @@
     "start": "node dist/main.js",
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate deploy",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@circleup/common": "workspace:*",
