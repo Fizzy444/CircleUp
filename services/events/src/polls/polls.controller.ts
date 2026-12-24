@@ -22,17 +22,24 @@ async function finish(tx:Tx,p:Poll){
   for(const userId of new Set([p.owner_id,...Object.keys(p.votes)]))
     await enqueue(tx,'notification.requested',{userId,templateKey:'poll.closed',deduplicationKey:p.id+'-'+userId});
 }
+let sweeping=false;
 async function due(){
-  await db.$transaction(async tx=>{
-    const rows=await tx.$queryRaw<Poll[]>`SELECT * FROM poll WHERE NOT closed AND deadline<=now() LIMIT 10 FOR UPDATE SKIP LOCKED`;
-    for(const p of rows)await finish(tx,p);
-  });
-  await flush();
+  if(sweeping)return;
+  sweeping=true;
+  try{
+    const pending=await db.$queryRaw<{id:string}[]>`SELECT id FROM poll WHERE NOT closed AND deadline<=now() LIMIT 1`;
+    if(!pending.length)return;
+    await db.$transaction(async tx=>{
+      const rows=await tx.$queryRaw<Poll[]>`SELECT * FROM poll WHERE NOT closed AND deadline<=now() LIMIT 10 FOR UPDATE SKIP LOCKED`;
+      for(const p of rows)await finish(tx,p);
+    },{maxWait:10_000,timeout:15_000});
+    await flush();
+  }finally{sweeping=false;}
 }
 @Controller()
 export class PollsController {
   private timer?: NodeJS.Timeout;
-  onModuleInit(){ this.timer=setInterval(()=>void due().catch(()=>console.error('Poll sweep failed')),5000); }
+  onModuleInit(){ this.timer=setInterval(()=>void due().catch(err=>console.error('Poll sweep failed:',err instanceof Error?err.message:err)),5000); }
   onModuleDestroy(){clearInterval(this.timer);}
   @GrpcMethod('PollsService','CreatePoll')
   async create(r:{groupId:string;question:string;options:string[];closesAt:string},md:Metadata){

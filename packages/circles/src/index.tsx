@@ -56,7 +56,7 @@ function Workspace({
     [members, fill] = useState<Member[]>([]),
     [me, identify] = useState('');
   const [tab, pick] = useState('Expenses');
-  async function choose(g: Group) {
+  async function choose(g: Group, silent = false) {
     let cursor = '';
     const rows: Member[] = [];
     do {
@@ -68,7 +68,7 @@ function Workspace({
       cursor = r.page?.nextCursor || '';
     } while (cursor);
     select(g);
-    switchGroups(false);
+    if (!silent) switchGroups(false);
     fill(rows);
   }
   async function load() {
@@ -107,46 +107,56 @@ function Workspace({
   useEffect(() => {
     void run(load);
   }, [api, groupId]);
+  useEffect(() => {
+    if (demo || !group) return;
+    let cancelled = false;
+    const timer = setInterval(() => {
+      void choose(group, true).catch(() => {
+        if (!cancelled) {
+          // Keep current members visible if a background poll fails.
+        }
+      });
+    }, 15_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [api, demo, group]);
   const [switching, switchGroups] = useState(false);
   const [visited, visit] = useState(['Expenses']);
   return (
     <>
-      <Box kind="between">
-        <Box kind="entry">
-          <ui.Avatar group name={group?.name || 'Groups'} />
-          <Box kind="body">
-            <Label kind="title">{group?.name || 'Group activity'}</Label>
-            <Label kind="muted">
-              {group
-                ? (members.length === 1
-                    ? '1 member'
-                    : members.length + ' members') + (demo ? ' · Preview' : '')
-                : 'Your shared plans and expenses'}
-            </Label>
+      {(!groupId || demo) && (
+        <Box kind="between">
+          <Box kind="entry">
+            <ui.Avatar group name={group?.name || 'Groups'} />
+            <Box kind="body">
+              <Label kind="title">{group?.name || 'Group activity'}</Label>
+              <Label kind="muted">
+                {group
+                  ? (members.length === 1
+                      ? '1 member'
+                      : members.length + ' members') + (demo ? ' · Preview' : '')
+                  : 'Your shared plans and expenses'}
+              </Label>
+            </Box>
+          </Box>
+          <Box kind="row">
+            {!groupId && groups.length > 1 && (
+              <Button
+                label={switching ? 'Done' : 'Switch group'}
+                on={() => switchGroups(!switching)}
+              />
+            )}
+            {(demo || !group) && !groupId && (
+              <Button
+                label={demo ? 'Exit preview' : 'Try a preview'}
+                on={toggle}
+              />
+            )}
           </Box>
         </Box>
-        <Box kind="row">
-          {!groupId && groups.length > 1 && (
-            <Button
-              label={switching ? 'Done' : 'Switch group'}
-              on={() => switchGroups(!switching)}
-            />
-          )}
-          {!demo && group && (
-            <Button
-              label="Refresh"
-              disabled={pending}
-              on={() => run(() => choose(group))}
-            />
-          )}
-          {(demo || !group) && !groupId && (
-            <Button
-              label={demo ? 'Exit preview' : 'Try a preview'}
-              on={toggle}
-            />
-          )}
-        </Box>
-      </Box>
+      )}
       {demo && (
         <Label kind="muted">
           Sample group · Changes disappear when you exit.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCircle, useAction } from './ui';
 import { safeLink } from './api';
 type Picture = {
@@ -25,7 +25,9 @@ export function Photos() {
     [cursor, next] = useState(''),
     [code, type] = useState('');
   const admin = myRole === 1 || myRole === 2;
-  async function load(albumId = '', cursor = '') {
+  const paginated = useRef(false);
+  async function load(albumId = '', cursor = '', silent = false) {
+    paginated.current = Boolean(cursor);
     const r = await api.media.listPhotos(
       { groupId, albumId: albumId || undefined, cursor },
       api.read,
@@ -38,7 +40,7 @@ export function Photos() {
     show((old) => (cursor ? [...old, ...photos] : photos));
     next(r.cursor);
     open(albumId);
-    view('');
+    if (!silent) view('');
     save((old) => ({
       ...Object.fromEntries(
         photos
@@ -83,6 +85,13 @@ export function Photos() {
     return finish(r.uploadId);
   }
   const [manage, toggle] = useState(false);
+  useEffect(() => {
+    if (demo || focus || manage) return;
+    const timer = setInterval(() => {
+      if (!paginated.current) void load(id, '', true).catch(() => {});
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [demo, focus, manage, id, groupId, api]);
   const selected = rows.find((p) => p.assetId === focus);
   if (demo)
     return (
@@ -166,7 +175,6 @@ export function Photos() {
             disabled={pending}
             on={() => run(() => upload(true))}
           />
-          <Button label="Refresh" on={() => run(() => load(id))} />
         </Box>
         {!!retry && (
           <Button

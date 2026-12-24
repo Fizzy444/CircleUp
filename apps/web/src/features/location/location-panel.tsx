@@ -288,7 +288,7 @@ export function LocationPanel({
       <div className={styles.container}>
         <div className={styles.headerRow}>
           <div>
-            <h1 className={styles.title}>Location — {groupName || 'Select a group'}</h1>
+            <h1 className={styles.title}>Location</h1>
             <p className={styles.subtitle}>Timed per-group sharing and expiring one-time map pins.</p>
           </div>
           <div className={styles.row}>
@@ -299,9 +299,6 @@ export function LocationPanel({
               disabled={markers.length === 0}
             >
               Fit all
-            </button>
-            <button type="button" className={styles.secondaryBtn} onClick={() => void loadState()} disabled={!groupId}>
-              Refresh map
             </button>
           </div>
         </div>

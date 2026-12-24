@@ -42,8 +42,8 @@ export function NotificationsScreen({
 
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
 
-  const loadInbox = useCallback(async () => {
-    setLoading(true);
+  const loadInbox = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await notificationsClient.listNotifications(
         { page: { limit: 40 } },
@@ -56,12 +56,14 @@ export function NotificationsScreen({
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [accessToken, onUnreadCountChange]);
 
   useEffect(() => {
     void loadInbox();
+    const timer = setInterval(() => void loadInbox(true), 15_000);
+    return () => clearInterval(timer);
   }, [loadInbox]);
 
   async function handleMarkRead(notificationId: string) {
@@ -128,9 +130,6 @@ export function NotificationsScreen({
             onPress={() => void handleMarkAllRead()}
           >
             <Text style={styles.secondaryButtonText}>Read all</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadInbox()}>
-            <Text style={styles.secondaryButtonText}>Refresh</Text>
           </Pressable>
         </View>
       </View>

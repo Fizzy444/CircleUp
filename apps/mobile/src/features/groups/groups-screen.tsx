@@ -58,19 +58,22 @@ export function GroupsScreen({
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
   const selectedGroup = groups.find(g => g.groupId === selectedGroupId) ?? groups[0];
 
-  const loadGroups = useCallback(async (preferredId?: string) => {
-    setLoading(true);
-    setError('');
+  const loadGroups = useCallback(async (preferredId?: string, silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const res = await groupsClient.listMyGroups({ page: { limit: 50 } }, { headers: { Authorization: `Bearer ${accessToken}` } });
       setGroups(res.groups);
       onGroupsChange(res.groups);
       const selected = res.groups.find(group => group.groupId === (preferredId ?? selectedId.current)) ?? res.groups[0];
       onSelectGroup(selected?.groupId ?? '', selected?.name ?? '');
+      if (silent) setError('');
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [accessToken, onSelectGroup, onGroupsChange]);
 
@@ -96,12 +99,18 @@ export function GroupsScreen({
 
   useEffect(() => {
     void loadGroups();
+    const timer = setInterval(() => void loadGroups(undefined, true), 15_000);
+    return () => clearInterval(timer);
   }, [loadGroups]);
 
   useEffect(() => {
     setMembers([]);
     setGeneratedToken('');
-    void loadMembers(selectedGroup?.groupId ?? '');
+    const groupId = selectedGroup?.groupId ?? '';
+    void loadMembers(groupId);
+    if (!groupId) return;
+    const timer = setInterval(() => void loadMembers(groupId), 15_000);
+    return () => clearInterval(timer);
   }, [selectedGroup?.groupId, loadMembers]);
 
   async function handleCreate() {
@@ -300,9 +309,6 @@ export function GroupsScreen({
           <Text accessibilityRole="header" style={styles.title}>{selectedGroup?.name || 'Your circles'}</Text>
           <Text style={styles.subtitle}>{selectedGroup ? `${selectedGroup.memberCount} members · ${statusLabel(selectedGroup.status)}` : 'Create a group or join one.'}</Text>
         </View>
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadGroups()}>
-          <Text style={styles.secondaryButtonText}>Refresh</Text>
-        </Pressable>
       </View>
 
       {error ? <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text></View> : null}

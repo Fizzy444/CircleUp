@@ -235,12 +235,6 @@ export function Polls() {
                   />
                 ))}
                 {!!error && <Label kind="error">{error}</Label>}
-                {!demo && (
-                  <Button
-                    label="Refresh results"
-                    on={() => run(() => read(pollId))}
-                  />
-                )}
                 {current.closed ? (
                   <Label kind="good">
                     {current.tie

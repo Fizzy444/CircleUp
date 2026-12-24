@@ -334,12 +334,9 @@ export function CallsScreen({
         <View>
           <Text accessibilityRole="header" style={styles.title}>Calls</Text>
           <Text style={styles.subtitle}>
-            {groupName || 'Select a group'} · Max {maxParticipantsLimit}, {Math.floor(maxDurationSecondsLimit / 60)}m
+            Max {maxParticipantsLimit}, {Math.floor(maxDurationSecondsLimit / 60)}m
           </Text>
         </View>
-        <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => void loadCalls()}>
-          <Text style={styles.secondaryButtonText}>Refresh</Text>
-        </Pressable>
       </View>
 
       {!featureEnabled ? (

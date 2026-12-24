@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { local, time } from './api';
 import { useCircle, useAction } from './ui';
 type Item = {
@@ -52,8 +52,10 @@ export function Events() {
     [lon, y] = useState('');
   const [nearby, options] = useState<string[]>([]),
     [answers, answer] = useState<Record<string, number>>({});
+  const paginated = useRef(false);
   async function load(page = '') {
     if (demo) return;
+    paginated.current = Boolean(page);
     const data = await api.events.listEvents(
       { groupId, cursor: page },
       api.read,
@@ -68,6 +70,13 @@ export function Events() {
   useEffect(() => {
     void run(() => load());
   }, []);
+  useEffect(() => {
+    if (demo || open) return;
+    const timer = setInterval(() => {
+      if (!paginated.current) void load().catch(() => {});
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [demo, open, groupId, api]);
   function form(e?: Item) {
     edit(e?.eventId || '');
     name(e?.title || '');
@@ -145,7 +154,6 @@ export function Events() {
       <Box kind="between">
         <Label kind="heading">Group calendar</Label>
         {!open && <Button primary label="+ New event" on={() => form()} />}
-        {!demo && <Button label="Refresh" on={() => run(() => load())} />}
       </Box>
       {status}
       {!open && (

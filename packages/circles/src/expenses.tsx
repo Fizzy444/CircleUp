@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { allocate, format, minor } from './api';
 import { useAction, useCircle } from './ui';
 export function Expenses() {
@@ -50,9 +50,10 @@ export function Expenses() {
   >([]);
   const name = (id: string) =>
     members.find((m) => m.userId === id)?.displayName || id;
+  const paginated = useRef(false);
   async function refresh(beforeExpenseId = '') {
     if (demo) return;
-
+    paginated.current = Boolean(beforeExpenseId);
     const data = await api.expenses.getBalances(
       { groupId, currency: 'INR', beforeExpenseId },
       api.read,
@@ -74,7 +75,12 @@ export function Expenses() {
   }
   useEffect(() => {
     void run(refresh);
-  }, []);
+    if (demo) return;
+    const timer = setInterval(() => {
+      if (!paginated.current) void refresh().catch(() => {});
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [demo, groupId, api]);
   let preview: bigint[] = [];
   try {
     preview = allocate(ids, values, mode, minor(amount)).preview;
@@ -342,9 +348,6 @@ export function Expenses() {
           <Box kind="list">
             <Box kind="between">
               <Label kind="heading">Member balances</Label>
-              {!demo && (
-                <Button label="Refresh balances" on={() => run(refresh)} />
-              )}
             </Box>
             {members.map((m) => {
               const n = net[m.userId] ?? 0n;
