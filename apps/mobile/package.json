@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "expo start",
     "build": "expo export --platform android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "dependencies": {
     "@circleup/circles": "workspace:*",
@@ -25,5 +27,6 @@
   "devDependencies": {
     "@types/react": "~19.1.0",
     "typescript": "~5.9.3"
-  }
+  },
+  "version": "1.0.0"
 }
