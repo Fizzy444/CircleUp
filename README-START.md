@@ -1,6 +1,6 @@
 # Running CircleUp locally
 
-Run CircleUp locally with PostgreSQL, Redis, LiveKit and Floci (local S3 emulator) in Docker. The backend services, API Gateway, web app, admin portal and Expo mobile app run directly on your computer.
+Run CircleUp locally with PostgreSQL, Redis, LiveKit and Floci (local S3 emulator) in Docker, plus Mailpit for checking local emails. The backend services, API Gateway, web app, admin portal and Expo mobile app run directly on your computer.
 
 ## 1. Prerequisites
 
@@ -130,6 +130,8 @@ Wait for PostgreSQL and Floci to report healthy and Redis and LiveKit to be runn
 | LiveKit signaling | `ws://localhost:7880` |
 | LiveKit media | `7881/TCP`, `7882/UDP` |
 | Floci S3 API | `http://localhost:4566` |
+| Mailpit SMTP (separate `docker run`) | `127.0.0.1:1025` |
+| Mailpit Web UI (separate `docker run`) | [http://localhost:8025](http://localhost:8025) |
 
 Check the Floci logs, health endpoint, and bucket initialization if needed.
 
@@ -182,7 +184,7 @@ The first should return `status: ok`. The second should identify Core and return
 ### Test the account flow
 
 1. Navigate to [Sign up](http://localhost:3001/sign-up) and register a new adult account with a password of at least 6 characters.
-2. Open the verification email from the SMTP inbox and follow the link.
+2. Open the verification email in Mailpit ([http://localhost:8025](http://localhost:8025)) or your configured SMTP inbox and follow the link.
 3. Select Verify email and then sign in at [http://localhost:3001/login](http://localhost:3001/login).
 4. On the frontend integration branch, open My account to view and edit the profile, change notification preferences, and sign out. Forgot password is available from the login page.
 
@@ -238,6 +240,6 @@ Run `pnpm --filter @circleup/web build` to check the production web build and `p
 | Media upload fails | Check `docker compose logs floci`, bucket CORS rules, matching storage credentials, `S3_ENDPOINT`, and Python worker dependencies. |
 | Call session cannot start | Check `docker compose logs livekit`, the Calls service, and matching `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. |
 
-Stop application processes with `Ctrl+C`, then run `docker compose down` from the repository root. This preserves the development database, Redis, and Floci volumes.
+Stop application processes (and Mailpit, if running) with `Ctrl+C`, then run `docker compose down` from the repository root. This preserves the development database, Redis, and Floci volumes.
 
 See [project documentation](README.md) and [development setup](docs/development-setup.md) for architecture details and team conventions.
