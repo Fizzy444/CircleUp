@@ -713,7 +713,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             ) : view === 'safety' ? (
               <SafetyPanel />
             ) : view === 'chat' ? (
-              <GroupChatPanel groupName={activeGroup?.name || selectedGroupName} />
+              <GroupChatPanel key={selectedGroupId} groupId={selectedGroupId} groupName={activeGroup?.name || selectedGroupName} />
             ) : view === 'groups' ? (
               <GroupsPanel
                 selectedGroupId={selectedGroupId}

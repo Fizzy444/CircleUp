@@ -58,43 +58,57 @@
   background: var(--bg-input);
   border-radius: 12px;
 }
-.composer input {
-  flex: 1;
-  min-width: 0;
-  min-height: 38px;
-  border: 0;
+.chatPanel button {
   background: transparent;
-  color: var(--ink);
-  font-size: 15px;
-  padding: 0 6px;
-}
-.composer input::placeholder {
   color: var(--muted);
+  border: none;
+  cursor: pointer;
+  padding: 7px;
 }
-.composer input:disabled {
-  cursor: not-allowed;
+.chatPanel button:hover { color: var(--ink); }
+.chatPanel button:disabled { opacity: .5; cursor: default; }
+.message {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
-.attachBtn,
-.sendBtn {
+.avatar {
   display: grid;
   place-items: center;
-  flex: none;
-  border: 0;
-  padding: 0;
-  cursor: not-allowed;
-}
-.attachBtn {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-}
-.sendBtn {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
   background: var(--accent);
   color: var(--accent-ink);
-  opacity: 0.5;
+  height: 40px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+.message time, .message small, .actions { color: var(--muted); font-size: 12px; }
+.message p { margin: 4px 0; white-space: pre-wrap; }
+.message blockquote {
+  margin: 6px 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+}
+.context { display: flex; align-items: center; color: var(--muted); }
+.context span { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.composer textarea {
+  max-height: 28vh;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  padding: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.composer .sendBtn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: 10px;
 }

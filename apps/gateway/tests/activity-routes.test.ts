@@ -9,7 +9,7 @@ import {
   isActiveGatewayGrpcPath,
 } from '../src/grpc-clients/service-registry';
 
-test('all 55 member and activity RPCs mount on the native definitions', () => {
+test('all member and activity RPCs mount on the native definitions', () => {
   const clients = (['core', 'expenses', 'events', 'media', 'calls'] as const).map(
     (key) =>
       ClientProxyFactory.create(
@@ -25,7 +25,10 @@ test('all 55 member and activity RPCs mount on the native definitions', () => {
         clients as unknown as ClientGrpc[];
       activityRoutes(router, core, expenses, events, media);
       memberRoutes(router, core, calls);
-      assert.equal(router.handlers.length, 55);
+      assert.equal(router.handlers.length, 59);
+      for (const method of ['ListMessages', 'SendMessage', 'EditMessage', 'DeleteMessage']) {
+        assert.ok(router.handlers.some(handler => handler.requestPath === '/groups.v1.GroupsService/' + method));
+      }
       assert.ok(!router.handlers.some(handler => handler.requestPath.endsWith('/ProcessLiveKitWebhook')));
       for (const handler of router.handlers)
         assert.ok(isActiveGatewayGrpcPath(handler.requestPath));

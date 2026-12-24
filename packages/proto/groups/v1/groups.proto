@@ -4,6 +4,10 @@ import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
 
 service GroupsService {
+  rpc ListMessages(ChatQuery) returns (ChatHistory);
+  rpc SendMessage(ChatWrite) returns (ChatReceipt);
+  rpc EditMessage(ChatWrite) returns (ChatReceipt);
+  rpc DeleteMessage(ChatWrite) returns (ChatReceipt);
   rpc GetMembership(GetMembershipRequest) returns (GetMembershipResponse);
   rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
   rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
@@ -186,4 +190,32 @@ message UpdateGroupStateRequest {
 message UpdateGroupStateResponse {
   string group_id = 1;
   GroupStatus status = 2;
+}
+
+message ChatQuery {
+  string group_id = 1;
+  string before = 2;
+}
+message ChatWrite {
+  string group_id = 1;
+  string message_id = 2;
+  string body = 3;
+  string reply_to = 4;
+}
+message ChatReceipt { string message_id = 1; }
+message ChatEntry {
+  string message_id = 1;
+  string author = 2;
+  string body = 3;
+  string created_at = 4;
+  bool edited = 5;
+  bool mine = 6;
+  bool can_delete = 7;
+  string reply_to = 8;
+  string quote = 9;
+  string author_id = 10;
+}
+message ChatHistory {
+  repeated ChatEntry messages = 1;
+  bool more = 2;
 }

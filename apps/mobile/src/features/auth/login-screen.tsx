@@ -55,10 +55,10 @@ export function LoginScreen() {
   }
   if (accessToken) {
     return <SafeAreaView style={{ flex: 1, backgroundColor: mobileColors.canvas }}><KeyboardAvoidingView style={{ flex: 1, backgroundColor: mobileColors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 48, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+
         {!!error && <Text accessibilityRole="alert" style={{ color: mobileColors.danger }}>{error}</Text>}
         <WorkspaceHub accessToken={accessToken} pending={pending} onSignOut={() => void signOut()} />
-      </ScrollView>
+
     </KeyboardAvoidingView></SafeAreaView>;
   }
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

@@ -345,6 +345,40 @@ export interface UpdateGroupStateResponse {
   status: GroupStatus;
 }
 
+export interface ChatQuery {
+  groupId: string;
+  before: string;
+}
+
+export interface ChatWrite {
+  groupId: string;
+  messageId: string;
+  body: string;
+  replyTo: string;
+}
+
+export interface ChatReceipt {
+  messageId: string;
+}
+
+export interface ChatEntry {
+  messageId: string;
+  author: string;
+  body: string;
+  createdAt: string;
+  edited: boolean;
+  mine: boolean;
+  canDelete: boolean;
+  replyTo: string;
+  quote: string;
+  authorId: string;
+}
+
+export interface ChatHistory {
+  messages: ChatEntry[];
+  more: boolean;
+}
+
 function createBaseGroupSummary(): GroupSummary {
   return {
     groupId: "",
@@ -3829,8 +3863,666 @@ export const UpdateGroupStateResponse: MessageFns<UpdateGroupStateResponse> = {
   },
 };
 
+function createBaseChatQuery(): ChatQuery {
+  return { groupId: "", before: "" };
+}
+
+export const ChatQuery: MessageFns<ChatQuery> = {
+  encode(message: ChatQuery, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.before !== "") {
+      writer.uint32(18).string(message.before);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChatQuery {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChatQuery();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.before = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChatQuery {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      before: isSet(object.before) ? globalThis.String(object.before) : "",
+    };
+  },
+
+  toJSON(message: ChatQuery): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.before !== "") {
+      obj.before = message.before;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChatQuery>, I>>(base?: I): ChatQuery {
+    return ChatQuery.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChatQuery>, I>>(object: I): ChatQuery {
+    const message = createBaseChatQuery();
+    message.groupId = object.groupId ?? "";
+    message.before = object.before ?? "";
+    return message;
+  },
+};
+
+function createBaseChatWrite(): ChatWrite {
+  return { groupId: "", messageId: "", body: "", replyTo: "" };
+}
+
+export const ChatWrite: MessageFns<ChatWrite> = {
+  encode(message: ChatWrite, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.groupId !== "") {
+      writer.uint32(10).string(message.groupId);
+    }
+    if (message.messageId !== "") {
+      writer.uint32(18).string(message.messageId);
+    }
+    if (message.body !== "") {
+      writer.uint32(26).string(message.body);
+    }
+    if (message.replyTo !== "") {
+      writer.uint32(34).string(message.replyTo);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChatWrite {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChatWrite();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.groupId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.messageId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.replyTo = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChatWrite {
+    return {
+      groupId: isSet(object.groupId)
+        ? globalThis.String(object.groupId)
+        : isSet(object.group_id)
+        ? globalThis.String(object.group_id)
+        : "",
+      messageId: isSet(object.messageId)
+        ? globalThis.String(object.messageId)
+        : isSet(object.message_id)
+        ? globalThis.String(object.message_id)
+        : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+      replyTo: isSet(object.replyTo)
+        ? globalThis.String(object.replyTo)
+        : isSet(object.reply_to)
+        ? globalThis.String(object.reply_to)
+        : "",
+    };
+  },
+
+  toJSON(message: ChatWrite): unknown {
+    const obj: any = {};
+    if (message.groupId !== "") {
+      obj.groupId = message.groupId;
+    }
+    if (message.messageId !== "") {
+      obj.messageId = message.messageId;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    if (message.replyTo !== "") {
+      obj.replyTo = message.replyTo;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChatWrite>, I>>(base?: I): ChatWrite {
+    return ChatWrite.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChatWrite>, I>>(object: I): ChatWrite {
+    const message = createBaseChatWrite();
+    message.groupId = object.groupId ?? "";
+    message.messageId = object.messageId ?? "";
+    message.body = object.body ?? "";
+    message.replyTo = object.replyTo ?? "";
+    return message;
+  },
+};
+
+function createBaseChatReceipt(): ChatReceipt {
+  return { messageId: "" };
+}
+
+export const ChatReceipt: MessageFns<ChatReceipt> = {
+  encode(message: ChatReceipt, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.messageId !== "") {
+      writer.uint32(10).string(message.messageId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChatReceipt {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChatReceipt();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.messageId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChatReceipt {
+    return {
+      messageId: isSet(object.messageId)
+        ? globalThis.String(object.messageId)
+        : isSet(object.message_id)
+        ? globalThis.String(object.message_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ChatReceipt): unknown {
+    const obj: any = {};
+    if (message.messageId !== "") {
+      obj.messageId = message.messageId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChatReceipt>, I>>(base?: I): ChatReceipt {
+    return ChatReceipt.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChatReceipt>, I>>(object: I): ChatReceipt {
+    const message = createBaseChatReceipt();
+    message.messageId = object.messageId ?? "";
+    return message;
+  },
+};
+
+function createBaseChatEntry(): ChatEntry {
+  return {
+    messageId: "",
+    author: "",
+    body: "",
+    createdAt: "",
+    edited: false,
+    mine: false,
+    canDelete: false,
+    replyTo: "",
+    quote: "",
+    authorId: "",
+  };
+}
+
+export const ChatEntry: MessageFns<ChatEntry> = {
+  encode(message: ChatEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.messageId !== "") {
+      writer.uint32(10).string(message.messageId);
+    }
+    if (message.author !== "") {
+      writer.uint32(18).string(message.author);
+    }
+    if (message.body !== "") {
+      writer.uint32(26).string(message.body);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(34).string(message.createdAt);
+    }
+    if (message.edited !== false) {
+      writer.uint32(40).bool(message.edited);
+    }
+    if (message.mine !== false) {
+      writer.uint32(48).bool(message.mine);
+    }
+    if (message.canDelete !== false) {
+      writer.uint32(56).bool(message.canDelete);
+    }
+    if (message.replyTo !== "") {
+      writer.uint32(66).string(message.replyTo);
+    }
+    if (message.quote !== "") {
+      writer.uint32(74).string(message.quote);
+    }
+    if (message.authorId !== "") {
+      writer.uint32(82).string(message.authorId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChatEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChatEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.messageId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.author = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 40) {
+              break;
+            }
+
+            message.edited = reader.bool();
+            continue;
+          }
+          case 6: {
+            if (tag !== 48) {
+              break;
+            }
+
+            message.mine = reader.bool();
+            continue;
+          }
+          case 7: {
+            if (tag !== 56) {
+              break;
+            }
+
+            message.canDelete = reader.bool();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.replyTo = reader.string();
+            continue;
+          }
+          case 9: {
+            if (tag !== 74) {
+              break;
+            }
+
+            message.quote = reader.string();
+            continue;
+          }
+          case 10: {
+            if (tag !== 82) {
+              break;
+            }
+
+            message.authorId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChatEntry {
+    return {
+      messageId: isSet(object.messageId)
+        ? globalThis.String(object.messageId)
+        : isSet(object.message_id)
+        ? globalThis.String(object.message_id)
+        : "",
+      author: isSet(object.author) ? globalThis.String(object.author) : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+      edited: isSet(object.edited) ? globalThis.Boolean(object.edited) : false,
+      mine: isSet(object.mine) ? globalThis.Boolean(object.mine) : false,
+      canDelete: isSet(object.canDelete)
+        ? globalThis.Boolean(object.canDelete)
+        : isSet(object.can_delete)
+        ? globalThis.Boolean(object.can_delete)
+        : false,
+      replyTo: isSet(object.replyTo)
+        ? globalThis.String(object.replyTo)
+        : isSet(object.reply_to)
+        ? globalThis.String(object.reply_to)
+        : "",
+      quote: isSet(object.quote) ? globalThis.String(object.quote) : "",
+      authorId: isSet(object.authorId)
+        ? globalThis.String(object.authorId)
+        : isSet(object.author_id)
+        ? globalThis.String(object.author_id)
+        : "",
+    };
+  },
+
+  toJSON(message: ChatEntry): unknown {
+    const obj: any = {};
+    if (message.messageId !== "") {
+      obj.messageId = message.messageId;
+    }
+    if (message.author !== "") {
+      obj.author = message.author;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    if (message.edited !== false) {
+      obj.edited = message.edited;
+    }
+    if (message.mine !== false) {
+      obj.mine = message.mine;
+    }
+    if (message.canDelete !== false) {
+      obj.canDelete = message.canDelete;
+    }
+    if (message.replyTo !== "") {
+      obj.replyTo = message.replyTo;
+    }
+    if (message.quote !== "") {
+      obj.quote = message.quote;
+    }
+    if (message.authorId !== "") {
+      obj.authorId = message.authorId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChatEntry>, I>>(base?: I): ChatEntry {
+    return ChatEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChatEntry>, I>>(object: I): ChatEntry {
+    const message = createBaseChatEntry();
+    message.messageId = object.messageId ?? "";
+    message.author = object.author ?? "";
+    message.body = object.body ?? "";
+    message.createdAt = object.createdAt ?? "";
+    message.edited = object.edited ?? false;
+    message.mine = object.mine ?? false;
+    message.canDelete = object.canDelete ?? false;
+    message.replyTo = object.replyTo ?? "";
+    message.quote = object.quote ?? "";
+    message.authorId = object.authorId ?? "";
+    return message;
+  },
+};
+
+function createBaseChatHistory(): ChatHistory {
+  return { messages: [], more: false };
+}
+
+export const ChatHistory: MessageFns<ChatHistory> = {
+  encode(message: ChatHistory, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.messages) {
+      ChatEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    if (message.more !== false) {
+      writer.uint32(16).bool(message.more);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ChatHistory {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseChatHistory();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.messages.push(ChatEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.more = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ChatHistory {
+    return {
+      messages: globalThis.Array.isArray(object?.messages)
+        ? object.messages.map((e: any) => ChatEntry.fromJSON(e))
+        : [],
+      more: isSet(object.more) ? globalThis.Boolean(object.more) : false,
+    };
+  },
+
+  toJSON(message: ChatHistory): unknown {
+    const obj: any = {};
+    if (message.messages?.length) {
+      obj.messages = message.messages.map((e) => ChatEntry.toJSON(e));
+    }
+    if (message.more !== false) {
+      obj.more = message.more;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ChatHistory>, I>>(base?: I): ChatHistory {
+    return ChatHistory.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ChatHistory>, I>>(object: I): ChatHistory {
+    const message = createBaseChatHistory();
+    message.messages = object.messages?.map((e) => ChatEntry.fromPartial(e)) || [];
+    message.more = object.more ?? false;
+    return message;
+  },
+};
+
 export type GroupsServiceService = typeof GroupsServiceService;
 export const GroupsServiceService = {
+  listMessages: {
+    path: "/groups.v1.GroupsService/ListMessages" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ChatQuery): Buffer => Buffer.from(ChatQuery.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ChatQuery => ChatQuery.decode(value),
+    responseSerialize: (value: ChatHistory): Buffer => Buffer.from(ChatHistory.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChatHistory => ChatHistory.decode(value),
+  },
+  sendMessage: {
+    path: "/groups.v1.GroupsService/SendMessage" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ChatWrite): Buffer => Buffer.from(ChatWrite.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ChatWrite => ChatWrite.decode(value),
+    responseSerialize: (value: ChatReceipt): Buffer => Buffer.from(ChatReceipt.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChatReceipt => ChatReceipt.decode(value),
+  },
+  editMessage: {
+    path: "/groups.v1.GroupsService/EditMessage" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ChatWrite): Buffer => Buffer.from(ChatWrite.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ChatWrite => ChatWrite.decode(value),
+    responseSerialize: (value: ChatReceipt): Buffer => Buffer.from(ChatReceipt.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChatReceipt => ChatReceipt.decode(value),
+  },
+  deleteMessage: {
+    path: "/groups.v1.GroupsService/DeleteMessage" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ChatWrite): Buffer => Buffer.from(ChatWrite.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ChatWrite => ChatWrite.decode(value),
+    responseSerialize: (value: ChatReceipt): Buffer => Buffer.from(ChatReceipt.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChatReceipt => ChatReceipt.decode(value),
+  },
   getMembership: {
     path: "/groups.v1.GroupsService/GetMembership" as const,
     requestStream: false as const,
@@ -3998,6 +4690,10 @@ export const GroupsServiceService = {
 } as const;
 
 export interface GroupsServiceServer extends UntypedServiceImplementation {
+  listMessages: handleUnaryCall<ChatQuery, ChatHistory>;
+  sendMessage: handleUnaryCall<ChatWrite, ChatReceipt>;
+  editMessage: handleUnaryCall<ChatWrite, ChatReceipt>;
+  deleteMessage: handleUnaryCall<ChatWrite, ChatReceipt>;
   getMembership: handleUnaryCall<GetMembershipRequest, GetMembershipResponse>;
   createGroup: handleUnaryCall<CreateGroupRequest, CreateGroupResponse>;
   inviteMember: handleUnaryCall<InviteMemberRequest, InviteMemberResponse>;
@@ -4017,6 +4713,66 @@ export interface GroupsServiceServer extends UntypedServiceImplementation {
 }
 
 export interface GroupsServiceClient extends Client {
+  listMessages(
+    request: ChatQuery,
+    callback: (error: ServiceError | null, response: ChatHistory) => void,
+  ): ClientUnaryCall;
+  listMessages(
+    request: ChatQuery,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChatHistory) => void,
+  ): ClientUnaryCall;
+  listMessages(
+    request: ChatQuery,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChatHistory) => void,
+  ): ClientUnaryCall;
+  sendMessage(
+    request: ChatWrite,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  sendMessage(
+    request: ChatWrite,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  sendMessage(
+    request: ChatWrite,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  editMessage(
+    request: ChatWrite,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  editMessage(
+    request: ChatWrite,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  editMessage(
+    request: ChatWrite,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  deleteMessage(
+    request: ChatWrite,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  deleteMessage(
+    request: ChatWrite,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  deleteMessage(
+    request: ChatWrite,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
   getMembership(
     request: GetMembershipRequest,
     callback: (error: ServiceError | null, response: GetMembershipResponse) => void,

@@ -6,6 +6,7 @@ import { Expenses } from './expenses';
 import { Events } from './events';
 import { Photos } from './photos';
 import { Polls } from './polls';
+export { useChat } from './chat';
 export type { Kit } from './ui';
 const tabs = { Expenses, Events, Polls, Photos };
 export type ActivitySection = keyof typeof tabs;
