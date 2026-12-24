@@ -70,12 +70,16 @@ export class ExpensesController {
   }
 
   @GrpcMethod('ExpensesService','GetBalances')
-  async balances(where:{groupId:string;currency:string},md:Metadata){
+  async balances(request:{groupId:string;currency:string;beforeExpenseId?:string},md:Metadata){
+    const where={groupId:request.groupId,currency:request.currency};
+    const viewer=actor(md);
     check(/^[A-Z]{3}$/.test(where.currency ?? ''),'Currency required');
     await member(md,where.groupId);
-    const [expenses,settlements]=await db.$transaction([
-      db.expense.findMany({where:{...where,deletedAt:null},include:{shares:true}}),
-      db.expenseSettlement.findMany({where:{...where,confirmedAt:{not:null}}})
+    const [expenses,settlements,pending]=await db.$transaction([
+      db.expense.findMany({where:{...where,deletedAt:null},orderBy:[{createdAt:"desc"},{id:"desc"}],include:{shares:true}}),
+      db.expenseSettlement.findMany({where:{...where,confirmedAt:{not:null}}}),
+      db.expenseSettlement.findMany({where:{...where,confirmedAt:null,OR:[{recipientId:viewer},{payerId:viewer}]},
+        orderBy:{createdAt:'desc'}})
     ],{isolationLevel:'RepeatableRead'});
     const net=new Map<string,bigint>();
     const add=(id:string,n:bigint)=>net.set(id,(net.get(id)??0n)+n);
@@ -84,6 +88,15 @@ export class ExpensesController {
       for(const s of e.shares)add(s.userId,-s.amountMinor);
     }
     for(const s of settlements){add(s.payerId,s.amountMinor);add(s.recipientId,-s.amountMinor);}
-    return {balances:[...net].map(([userId,n])=>({userId,amountMinor:String(n)})),debts:simplify(net)};
+    const start=request.beforeExpenseId ? expenses.findIndex(e=>e.id===request.beforeExpenseId)+1 : 0;
+    check(!request.beforeExpenseId || start>0,'History changed. Refresh expenses.');
+    const entries=expenses.slice(start,start+25).map(e=>({
+      expenseId:e.id,description:e.description,payerId:e.payerId,
+      amountMinor:String(e.amountMinor),createdAt:e.createdAt.toISOString()
+    }));
+    const pendingRepayments=pending.map(s=>({settlementId:s.id,payerId:s.payerId,
+      recipientId:s.recipientId,amountMinor:String(s.amountMinor)}));
+    return {entries,pendingRepayments,nextExpenseId:start+25<expenses.length ? entries[24].expenseId : '',
+      balances:[...net].map(([userId,n])=>({userId,amountMinor:String(n)})),debts:simplify(net)};
   }
 }

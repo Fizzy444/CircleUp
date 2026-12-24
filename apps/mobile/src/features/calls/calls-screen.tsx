@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, PermissionsAndroid, Platform, Pressable, Text, View } from 'react-native';
+import { requestRecordingPermissionsAsync } from 'expo-audio';
+import * as ImagePicker from 'expo-image-picker';
 import { ConnectError } from '@connectrpc/connect';
 import {
   CallStatus,
@@ -29,12 +31,22 @@ function typeLabel(type: CallType): string {
   return type === CallType.VIDEO ? 'Video' : 'Audio';
 }
 
+type PermissionStateLabel = 'prompt' | 'granted' | 'denied';
+
 export interface MobileIncomingCall {
   callId: string;
   groupId: string;
   groupName?: string;
   callerLabel: string;
   type: CallType;
+}
+
+interface ActiveCallView {
+  callId: string;
+  type: CallType;
+  status: CallStatus;
+  maxParticipants: number;
+  participants: CallSummary['participants'];
 }
 
 export function CallsScreen({
@@ -59,13 +71,81 @@ export function CallsScreen({
   onAutoJoinConsumed?: () => void;
 }) {
   const [calls, setCalls] = useState<CallSummary[]>([]);
-  const [activeCall, setActiveCall] = useState<CallSummary>();
+  const [activeCall, setActiveCall] = useState<ActiveCallView>();
   const [livekit, setLivekit] = useState<LiveKitConnection>();
+  const [micEnabled, setMicEnabled] = useState(true);
+  const [camEnabled, setCamEnabled] = useState(false);
+  const [speakerOn, setSpeakerOn] = useState(true);
+  const [micPermission, setMicPermission] = useState<PermissionStateLabel>('prompt');
+  const [camPermission, setCamPermission] = useState<PermissionStateLabel>('prompt');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   const authHeaders = { Authorization: `Bearer ${accessToken}` };
+
+  const requestCallPermissions = useCallback(async (wantVideo: boolean): Promise<boolean> => {
+    try {
+      let micOk = false;
+      let camOk = !wantVideo;
+
+      if (Platform.OS === 'android') {
+        const toRequest = wantVideo
+          ? [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO, PermissionsAndroid.PERMISSIONS.CAMERA]
+          : [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
+        const results = await PermissionsAndroid.requestMultiple(toRequest);
+        micOk = results[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO] === PermissionsAndroid.RESULTS.GRANTED;
+        if (wantVideo) {
+          camOk = results[PermissionsAndroid.PERMISSIONS.CAMERA] === PermissionsAndroid.RESULTS.GRANTED;
+        }
+      } else {
+        const audioPerm = await requestRecordingPermissionsAsync();
+        micOk = audioPerm.granted;
+        if (wantVideo) {
+          const cameraPerm = await ImagePicker.requestCameraPermissionsAsync();
+          camOk = cameraPerm.granted;
+        }
+      }
+
+      setMicPermission(micOk ? 'granted' : 'denied');
+      if (wantVideo) {
+        setCamPermission(camOk ? 'granted' : 'denied');
+      }
+
+      if (!micOk || (wantVideo && !camOk)) {
+        setError('Microphone/camera permission is required for calls. Enable access in device Settings.');
+        return false;
+      }
+      return true;
+    } catch {
+      setError('Unable to request audio/video permissions on this device.');
+      return false;
+    }
+  }, []);
+
+  const handleToggleMic = useCallback(async () => {
+    setError('');
+    if (micPermission !== 'granted') {
+      const ok = await requestCallPermissions(false);
+      if (!ok) return;
+      setMicEnabled(true);
+      setNotice('Microphone permission granted.');
+      return;
+    }
+    setMicEnabled(v => !v);
+  }, [micPermission, requestCallPermissions]);
+
+  const handleToggleCam = useCallback(async () => {
+    setError('');
+    if (camPermission !== 'granted') {
+      const ok = await requestCallPermissions(true);
+      if (!ok) return;
+      setCamEnabled(true);
+      setNotice('Camera permission granted.');
+      return;
+    }
+    setCamEnabled(v => !v);
+  }, [camPermission, requestCallPermissions]);
 
   const loadCalls = useCallback(async () => {
     if (!groupId) {
@@ -110,11 +190,33 @@ export function CallsScreen({
       setError('');
       setNotice('');
       try {
+        const existing = calls.find(c => c.callId === callId);
+        const wantVideo = existing ? existing.type === CallType.VIDEO : camEnabled;
+        const ok = await requestCallPermissions(wantVideo);
+        if (!ok) {
+          setPending(false);
+          return;
+        }
+
         const headers = { Authorization: `Bearer ${accessToken}` };
         const joined = await callsClient.joinCall({ callId }, { headers });
-        const detail = await callsClient.getCall({ callId }, { headers });
-        setActiveCall(detail.call);
+        let detailCall: CallSummary | undefined;
+        try {
+          const detail = await callsClient.getCall({ callId }, { headers });
+          detailCall = detail.call;
+        } catch {
+          // Fallback to joined status if GetCall fails.
+        }
+        setActiveCall({
+          callId,
+          type: detailCall?.type ?? existing?.type ?? (wantVideo ? CallType.VIDEO : CallType.AUDIO),
+          status: detailCall?.status ?? joined.status,
+          maxParticipants: detailCall?.maxParticipants ?? maxParticipantsLimit,
+          participants: detailCall?.participants ?? [],
+        });
         setLivekit(joined.livekit);
+        setMicEnabled(true);
+        setCamEnabled(wantVideo);
         onIncomingCall?.(undefined);
         setNotice(joined.livekit?.roomName ? `Joined call session ${joined.livekit.roomName}.` : 'Joined call session.');
         await loadCalls();
@@ -124,7 +226,7 @@ export function CallsScreen({
         setPending(false);
       }
     },
-    [accessToken, loadCalls, onIncomingCall, pending],
+    [accessToken, calls, camEnabled, loadCalls, maxParticipantsLimit, onIncomingCall, pending, requestCallPermissions],
   );
 
   useEffect(() => {
@@ -136,15 +238,36 @@ export function CallsScreen({
 
   async function handleStartCall(type: CallType) {
     if (!groupId || pending || !featureEnabled) return;
+    const wantVideo = type === CallType.VIDEO;
     setPending(true);
     setError('');
     setNotice('');
     try {
+      const ok = await requestCallPermissions(wantVideo);
+      if (!ok) {
+        setPending(false);
+        return;
+      }
+
       const started = await callsClient.startCall({ groupId, type }, { headers: authHeaders });
       const joined = await callsClient.joinCall({ callId: started.callId }, { headers: authHeaders });
-      const detail = await callsClient.getCall({ callId: started.callId }, { headers: authHeaders });
-      setActiveCall(detail.call);
+      let detailCall: CallSummary | undefined;
+      try {
+        const detail = await callsClient.getCall({ callId: started.callId }, { headers: authHeaders });
+        detailCall = detail.call;
+      } catch {
+        // Fallback to started/joined response if GetCall fails.
+      }
+      setActiveCall({
+        callId: started.callId,
+        type: detailCall?.type ?? type,
+        status: detailCall?.status ?? joined.status,
+        maxParticipants: detailCall?.maxParticipants ?? started.maxParticipants,
+        participants: detailCall?.participants ?? [],
+      });
       setLivekit(joined.livekit);
+      setMicEnabled(true);
+      setCamEnabled(wantVideo);
       setNotice(`${typeLabel(type)} call started.`);
       await loadCalls();
     } catch (reason) {
@@ -203,6 +326,7 @@ export function CallsScreen({
 
   const activeRooms = calls.filter(c => c.status === CallStatus.ACTIVE || c.status === CallStatus.PENDING);
   const history = calls.filter(c => c.status === CallStatus.ENDED || c.status === CallStatus.CANCELLED);
+  const permissionDenied = micPermission === 'denied' || camPermission === 'denied';
 
   return (
     <View style={styles.scroll}>
@@ -220,29 +344,101 @@ export function CallsScreen({
           <Text style={styles.value}>Calling is disabled by administrator policy.</Text>
         </View>
       ) : null}
-      {error ? <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.errorText}>{error}</Text></View> : null}
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>
+          {permissionDenied ? (
+            <Pressable
+              accessibilityRole="button"
+              style={[styles.secondaryButton, { marginTop: 8 }]}
+              onPress={() => void Linking.openSettings()}
+            >
+              <Text style={styles.secondaryButtonText}>Open device settings</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {notice ? <View style={styles.noticeBox}><Text style={styles.noticeText}>{notice}</Text></View> : null}
 
-      {activeCall ? (
-        <View style={styles.card}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>
-              {typeLabel(activeCall.type)} call — {statusLabel(activeCall.status)}
-            </Text>
-            <View style={[styles.badge, styles.badgeActive]}>
-              <Text style={[styles.badgeText, styles.badgeActiveText]}>
-                {activeCall.participants.filter(p => !p.leftAt).length}/{activeCall.maxParticipants}
+      {/* Always-visible mic, cam, speaker controls & permission badges */}
+      <View style={styles.card}>
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardTitle}>
+            {activeCall
+              ? `${typeLabel(activeCall.type)} call — ${statusLabel(activeCall.status)}`
+              : 'Audio & video setup'}
+          </Text>
+          <View style={styles.row}>
+            <View style={[styles.badge, micPermission === 'granted' && styles.badgeActive]}>
+              <Text style={[styles.badgeText, micPermission === 'granted' && styles.badgeActiveText]}>
+                Mic: {micPermission}
+              </Text>
+            </View>
+            <View style={[styles.badge, camPermission === 'granted' && styles.badgeActive]}>
+              <Text style={[styles.badgeText, camPermission === 'granted' && styles.badgeActiveText]}>
+                Cam: {camPermission}
               </Text>
             </View>
           </View>
-          {livekit ? (
-            <View style={styles.tokenBox}>
-              <Text style={styles.tokenText}>Room: {livekit.roomName}</Text>
-            </View>
-          ) : null}
-          <View style={styles.row}>
-            <Text style={styles.subtitle}>Audio and video require the LiveKit client integration.</Text>
+        </View>
+
+        {livekit && activeCall ? (
+          <View style={styles.tokenBox}>
+            <Text style={styles.tokenText}>
+              Room: {livekit.roomName} · {activeCall.participants.filter(p => !p.leftAt).length}/{activeCall.maxParticipants}
+            </Text>
           </View>
+        ) : null}
+
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            style={[
+              micEnabled && micPermission === 'granted' ? styles.button : styles.secondaryButton,
+              { flex: 1 },
+            ]}
+            onPress={() => void handleToggleMic()}
+          >
+            <Text
+              style={
+                micEnabled && micPermission === 'granted'
+                  ? styles.buttonText
+                  : styles.secondaryButtonText
+              }
+            >
+              {micPermission !== 'granted' ? 'Allow mic' : micEnabled ? 'Mute mic' : 'Unmute mic'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={[
+              camEnabled && camPermission === 'granted' ? styles.button : styles.secondaryButton,
+              { flex: 1 },
+            ]}
+            onPress={() => void handleToggleCam()}
+          >
+            <Text
+              style={
+                camEnabled && camPermission === 'granted'
+                  ? styles.buttonText
+                  : styles.secondaryButtonText
+              }
+            >
+              {camPermission !== 'granted' ? 'Allow cam' : camEnabled ? 'Cam off' : 'Cam on'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.secondaryButton}
+            onPress={() => setSpeakerOn(v => !v)}
+          >
+            <Text style={styles.secondaryButtonText}>
+              {speakerOn ? 'Speaker' : 'Earpiece'}
+            </Text>
+          </Pressable>
+        </View>
+
+        {activeCall ? (
           <View style={styles.row}>
             <Pressable accessibilityRole="button" style={[styles.secondaryButton, { flex: 1 }]} disabled={pending} onPress={() => void handleLeave()}>
               <Text style={styles.secondaryButtonText}>Leave</Text>
@@ -251,10 +447,7 @@ export function CallsScreen({
               <Text style={styles.dangerButtonText}>End call</Text>
             </Pressable>
           </View>
-        </View>
-      ) : (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Start a group call</Text>
+        ) : (
           <View style={styles.row}>
             <Pressable
               accessibilityRole="button"
@@ -273,8 +466,8 @@ export function CallsScreen({
               <Text style={styles.secondaryButtonText}>Video call</Text>
             </Pressable>
           </View>
-        </View>
-      )}
+        )}
+      </View>
 
       {activeRooms.length > 0 ? (
         <View style={styles.card}>
