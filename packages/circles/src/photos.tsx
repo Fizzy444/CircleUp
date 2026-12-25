@@ -64,12 +64,10 @@ export function Photos() {
   async function upload(camera: boolean) {
     const file = await ui.pick(camera);
     if (!file) return;
-    if (
-      !['image/png', 'image/webp', 'image/jpeg'].includes(file.mime) ||
-      file.size > 10485760 ||
-      !file.size
-    )
-      throw Error('Choose a JPEG, PNG or WebP up to 10 MB.');
+    const isImage = ['image/png', 'image/webp', 'image/jpeg'].includes(file.mime);
+    const isMedia = ['image/gif', 'video/mp4', 'video/webm', 'video/quicktime'].includes(file.mime);
+    if ((!isImage && !isMedia) || !file.size || (isImage ? file.size > 10485760 : file.size > 52428800))
+      throw Error('Choose a photo/GIF (up to 10 MB) or MP4/WebM/MOV video (up to 50 MB).');
     const data = {
       groupId,
       filename: file.name,
@@ -165,7 +163,7 @@ export function Photos() {
         <Box kind="row">
           <Button
             primary
-            label="Choose photo"
+            label="Photo / Video"
             selected
             disabled={pending}
             on={() => run(() => upload(false))}

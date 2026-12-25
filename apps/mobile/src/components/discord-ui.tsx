@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import { Image } from 'expo-image';
 import {
   Animated,
   Dimensions,
@@ -99,6 +100,7 @@ export function DiscordAvatar({
   selected,
   online,
   color,
+  imageUri,
   dotBorderColor = mobileColors.dock,
   squircle = false,
 }: {
@@ -107,6 +109,7 @@ export function DiscordAvatar({
   selected?: boolean;
   online?: boolean;
   color?: string;
+  imageUri?: string;
   dotBorderColor?: string;
   squircle?: boolean;
 }) {
@@ -121,16 +124,24 @@ export function DiscordAvatar({
         { width: size, height: size, borderRadius: radius, backgroundColor: bg },
       ]}
     >
-      <Text
-        style={{
-          color: mobileColors.text,
-          fontSize: size < 30 ? 10 : size >= 56 ? 22 : size >= 44 ? 15 : 13,
-          fontWeight: '700',
-          letterSpacing: 0.2,
-        }}
-      >
-        {initials(name)}
-      </Text>
+      {imageUri ? (
+        <Image
+          source={{ uri: imageUri }}
+          style={{ width: size, height: size, borderRadius: radius }}
+          contentFit="cover"
+        />
+      ) : (
+        <Text
+          style={{
+            color: mobileColors.text,
+            fontSize: size < 30 ? 10 : size >= 56 ? 22 : size >= 44 ? 15 : 13,
+            fontWeight: '700',
+            letterSpacing: 0.2,
+          }}
+        >
+          {initials(name)}
+        </Text>
+      )}
       {online ? (
         <View
           style={[
@@ -184,11 +195,13 @@ function ArcRing({
   scale,
   color,
   rotate,
+  dot,
 }: {
   arc: typeof OUTER_ARC;
   scale: number;
   color: string;
   rotate?: Animated.AnimatedInterpolation<string>;
+  dot?: { cx: number; cy: number; r: number };
 }) {
   const m = arcMetrics(arc, scale);
   const half = m.diameter / 2;
@@ -206,6 +219,7 @@ function ArcRing({
     borderRadius: m.stroke / 2,
     backgroundColor: color,
   };
+  const dotSize = dot ? dot.r * 2 * scale : 0;
   return (
     <Animated.View
       style={[
@@ -228,6 +242,19 @@ function ArcRing({
       ))}
       <View style={[capBase, { left: m.cap1Left, top: m.cap1Top }]} />
       <View style={[capBase, { left: m.cap2Left, top: m.cap2Top }]} />
+      {dot ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: (dot.cx - dot.r) * scale - m.left,
+            top: (dot.cy - dot.r) * scale - m.top,
+            width: dotSize,
+            height: dotSize,
+            borderRadius: dotSize / 2,
+            backgroundColor: color,
+          }}
+        />
+      ) : null}
     </Animated.View>
   );
 }
@@ -264,22 +291,10 @@ export function BrandMark({
     : undefined;
 
   const scale = size / VIEWBOX_SIZE;
-  const dotSize = DOT.r * 2 * scale;
   return (
     <View accessible={false} style={{ width: size, height: size }}>
       <ArcRing arc={OUTER_ARC} scale={scale} color={color} rotate={outerRotate} />
-      <ArcRing arc={INNER_ARC} scale={scale} color={color} rotate={innerRotate} />
-      <View
-        style={{
-          position: 'absolute',
-          left: (DOT.cx - DOT.r) * scale,
-          top: (DOT.cy - DOT.r) * scale,
-          width: dotSize,
-          height: dotSize,
-          borderRadius: dotSize / 2,
-          backgroundColor: color,
-        }}
-      />
+      <ArcRing arc={INNER_ARC} scale={scale} color={color} rotate={innerRotate} dot={DOT} />
     </View>
   );
 }

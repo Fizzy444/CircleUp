@@ -22,10 +22,12 @@ export function DirectChatPanel({
   peerId,
   peerName,
   onMessageSent,
+  onPressProfile,
 }: {
   peerId: string;
   peerName: string;
   onMessageSent?: () => void;
+  onPressProfile?: (target: { userId: string; displayName: string; isMe: boolean }) => void;
 }) {
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [more, setMore] = useState(false);
@@ -158,17 +160,35 @@ export function DirectChatPanel({
                 {burst ? (
                   <div />
                 ) : (
-                  <div className={chatStyles.avatar} aria-hidden="true">
+                  <button
+                    type="button"
+                    className={chatStyles.avatar}
+                    style={{ border: 0, cursor: onPressProfile ? 'pointer' : 'default' }}
+                    aria-label={onPressProfile ? `View ${m.author}'s profile` : undefined}
+                    onClick={
+                      onPressProfile
+                        ? () => onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine })
+                        : undefined
+                    }
+                  >
                     {getInitials(m.author)}
-                  </div>
+                  </button>
                 )}
                 <div>
                   {!burst && (
                     <>
-                      <strong>
+                      <button
+                        type="button"
+                        style={{ padding: 0, color: 'var(--ink)', fontWeight: 700, fontSize: 15 }}
+                        onClick={
+                          onPressProfile
+                            ? () => onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine })
+                            : undefined
+                        }
+                      >
                         {m.author}
-                        {m.mine && <span className={`${socialStyles.chip} ${socialStyles.chipAccent}`} style={{ marginLeft: 6 }}>You</span>}
-                      </strong>{' '}
+                      </button>
+                      {m.mine && <span className={`${socialStyles.chip} ${socialStyles.chipAccent}`} style={{ marginLeft: 6 }}>You</span>}{' '}
                       <time dateTime={m.createdAt}>
                         {curDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                       </time>

@@ -12,6 +12,7 @@ import { RulesService } from '@circleup/generated/web/rules/v1/rules_pb';
 import { LocationService } from '@circleup/generated/web/location/v1/location_pb';
 import { CallsService } from '@circleup/generated/web/calls/v1/calls_pb';
 import { GuardianService } from '@circleup/generated/web/guardian/v1/guardian_pb';
+import { MediaService } from '@circleup/generated/web/media/v1/media_pb';
 
 export const transport = createGrpcWebTransport({ baseUrl: process.env.EXPO_PUBLIC_GRPC_URL ?? 'http://localhost:3000', fetch: fetch as unknown as typeof globalThis.fetch });
 export const identityClient = createClient(IdentityService, transport);
@@ -25,3 +26,4 @@ export const rulesClient = createClient(RulesService, transport);
 export const locationClient = createClient(LocationService, transport);
 export const callsClient = createClient(CallsService, transport);
 export const guardianClient = createClient(GuardianService, transport);
+export const mediaClient = createClient(MediaService, transport);

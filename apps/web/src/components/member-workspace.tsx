@@ -17,6 +17,16 @@ import {
 import { InviteModal } from '../features/groups/invite-modal';
 import { CreateJoinGroupModal } from '../features/groups/create-join-modal';
 import { DirectChatPanel } from '../features/social/direct-chat-panel';
+import {
+  CUSTOM_SWATCHES,
+  fileToDataUrl,
+  loadGroupCustomization,
+  loadProfileCustomization,
+  saveGroupCustomization,
+  type GroupCustomization,
+  type ProfileCustomization,
+} from '../lib/customization-store';
+import socialStyles from '../features/social/social.module.css';
 import { LocationPanel } from '../features/location/location-panel';
 import { CallsPanel, type IncomingCallEvent } from '../features/calls/calls-panel';
 import { IncomingCallBanner } from '../features/calls/incoming-call-banner';
@@ -151,7 +161,11 @@ export function MemberWorkspace({
   const [profileTarget, setProfileTarget] = useState<WebProfileTarget>();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createJoinOpen, setCreateJoinOpen] = useState(false);
+  const [groupIconOpen, setGroupIconOpen] = useState(false);
+  const [profileCustom, setProfileCustom] = useState<ProfileCustomization>({});
+  const [groupCustomMap, setGroupCustomMap] = useState<Record<string, GroupCustomization>>({});
   const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const groupIconDialogRef = useRef<HTMLDialogElement>(null);
   const [friendEmail, setFriendEmail] = useState('');
   const [friendBusy, setFriendBusy] = useState(false);
   const [friendError, setFriendError] = useState('');
@@ -309,6 +323,56 @@ export function MemberWorkspace({
     }
   }
 
+  useEffect(() => {
+    if (!currentUserId) return;
+    setProfileCustom(loadProfileCustomization(currentUserId));
+  }, [currentUserId]);
+
+  useEffect(() => {
+    const map: Record<string, GroupCustomization> = {};
+    for (const g of groups) map[g.groupId] = loadGroupCustomization(g.groupId);
+    setGroupCustomMap(map);
+  }, [groups]);
+
+  useEffect(() => {
+    const d = groupIconDialogRef.current;
+    if (!d) return;
+    if (groupIconOpen && !d.open) d.showModal();
+    if (!groupIconOpen && d.open) d.close();
+  }, [groupIconOpen]);
+
+  async function handleGroupIconUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !selectedGroupId) return;
+    const dataUrl = await fileToDataUrl(file);
+    const next: GroupCustomization = {
+      ...(groupCustomMap[selectedGroupId] ?? {}),
+      iconDataUrl: dataUrl,
+    };
+    setGroupCustomMap(prev => ({ ...prev, [selectedGroupId]: next }));
+    saveGroupCustomization(selectedGroupId, next);
+  }
+
+  function setGroupIconColor(hex: string) {
+    if (!selectedGroupId) return;
+    const next: GroupCustomization = {
+      ...(groupCustomMap[selectedGroupId] ?? {}),
+      iconColor: hex,
+    };
+    setGroupCustomMap(prev => ({ ...prev, [selectedGroupId]: next }));
+    saveGroupCustomization(selectedGroupId, next);
+  }
+
+  function clearGroupIcon() {
+    if (!selectedGroupId) return;
+    const next: GroupCustomization = {
+      ...(groupCustomMap[selectedGroupId] ?? {}),
+      iconDataUrl: undefined,
+    };
+    setGroupCustomMap(prev => ({ ...prev, [selectedGroupId]: next }));
+    saveGroupCustomization(selectedGroupId, next);
+  }
+
   const showingHome = menuScope === 'home' || !selectedGroupId;
   const activeGroup = groups.find(g => g.groupId === selectedGroupId);
   const homeBadge = social.incoming.length + unreadCount;
@@ -384,7 +448,11 @@ export function MemberWorkspace({
         <nav className={styles.circleRail} aria-label="Groups">
           <button
             type="button"
-            onClick={() => setMenuScope('home')}
+            onClick={() => {
+              setMenuScope('home');
+              setActiveDm(undefined);
+              setView('messages');
+            }}
             className={`${styles.circleTile} ${styles.circleHome}`}
             aria-label="Discover and direct messages"
             aria-current={showingHome ? 'page' : undefined}
@@ -398,23 +466,38 @@ export function MemberWorkspace({
             )}
           </button>
           <span className={styles.circleRailDivider} aria-hidden="true" />
-          {groups.map(group => (
-            <button
-              key={group.groupId}
-              type="button"
-              className={styles.circleTile}
-              aria-label={group.name}
-              title={group.name}
-              aria-current={!showingHome && selectedGroupId === group.groupId ? 'page' : undefined}
-              onClick={() => {
-                // Show group menus instead of jumping straight to chat
-                selectGroup(group.groupId, group.name);
-                setMenuScope('group');
-              }}
-            >
-              {getInitials(group.name)}
-            </button>
-          ))}
+          {groups.map(group => {
+            const gCustom = groupCustomMap[group.groupId];
+            return (
+              <button
+                key={group.groupId}
+                type="button"
+                className={styles.circleTile}
+                style={{
+                  background: gCustom?.iconColor || undefined,
+                  overflow: 'hidden',
+                }}
+                aria-label={group.name}
+                title={group.name}
+                aria-current={!showingHome && selectedGroupId === group.groupId ? 'page' : undefined}
+                onClick={() => {
+                  selectGroup(group.groupId, group.name);
+                  setMenuScope('group');
+                  setView('chat');
+                }}
+              >
+                {gCustom?.iconDataUrl ? (
+                  <img
+                    src={gCustom.iconDataUrl}
+                    alt=""
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  getInitials(group.name)
+                )}
+              </button>
+            );
+          })}
           <button
             type="button"
             onClick={() => setCreateJoinOpen(true)}
@@ -430,6 +513,17 @@ export function MemberWorkspace({
         <div className={styles.channelSidebar}>
           <header className={styles.channelHeading}>
             <strong>{showingHome ? 'Discover' : selectedGroupName || 'Circle'}</strong>
+            {!showingHome && selectedGroupId && (
+              <button
+                type="button"
+                className={styles.iconButton}
+                aria-label="Set group icon"
+                title="Set group icon"
+                onClick={() => setGroupIconOpen(true)}
+              >
+                <Icon name="photos" size={16} />
+              </button>
+            )}
             {!showingHome && selectedGroupId && (
               <button
                 type="button"
@@ -604,40 +698,6 @@ export function MemberWorkspace({
                     {q ? 'No matching friends.' : 'No direct messages yet. Add a friend to start chatting.'}
                   </p>
                 )}
-
-                <h2 className={styles.railSection}>
-                  YOUR CIRCLES · {filteredGroups.length}
-                </h2>
-                {filteredGroups.map(g => (
-                  <button
-                    key={g.groupId}
-                    type="button"
-                    className={`${styles.channelRow} ${styles.dmRow}`}
-                    aria-current={!showingHome && selectedGroupId === g.groupId ? 'page' : undefined}
-                    onClick={() => {
-                      selectGroup(g.groupId, g.name);
-                      setMenuScope('group');
-                    }}
-                  >
-                    <span className={styles.avatar} style={{ background: selectedGroupId === g.groupId ? 'var(--accent)' : undefined }} aria-hidden="true">
-                      {getInitials(g.name)}
-                    </span>
-                    <span className={styles.dmRowText}>
-                      <strong>{g.name}</strong>
-                      <small>{g.memberCount} {g.memberCount === 1 ? 'member' : 'members'}</small>
-                    </span>
-                  </button>
-                ))}
-                {!filteredGroups.length && !q && (
-                  <button
-                    type="button"
-                    className={styles.primaryAction}
-                    style={{ margin: '8px 6px' }}
-                    onClick={() => setCreateJoinOpen(true)}
-                  >
-                    Create or join a group
-                  </button>
-                )}
               </>
             ) : (
               <>
@@ -696,13 +756,27 @@ export function MemberWorkspace({
 
         {/* Floating bottom User Dock (Bell, Shield, Settings Gear) */}
         <div className={styles.userDock} style={{ cursor: 'default' }}>
-          <span className={styles.avatar} aria-hidden="true">
-            {profileName ? getInitials(profileName) : 'C'}
+          <span
+            className={styles.avatar}
+            style={{ background: profileCustom.avatarColor || undefined, overflow: 'hidden' }}
+            aria-hidden="true"
+          >
+            {profileCustom.avatarDataUrl ? (
+              <img
+                src={profileCustom.avatarDataUrl}
+                alt=""
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : profileName ? (
+              getInitials(profileName)
+            ) : (
+              'C'
+            )}
             <i className={styles.onlineDot} />
           </span>
           <div className={styles.userMetaText} style={{ flex: 1 }}>
             <strong title={profileName}>{profileName}</strong>
-            <small>Online</small>
+            <small>{profileCustom.statusText?.trim() || 'Online'}</small>
           </div>
           <button
             type="button"
@@ -762,7 +836,97 @@ export function MemberWorkspace({
             <Icon name="close" />
           </button>
         </div>
-        {profileOpen && <AccountPanel onSignOut={onSignOut} onProfileChange={setProfileName} />}
+        {profileOpen && (
+          <AccountPanel
+            onSignOut={onSignOut}
+            onProfileChange={(nextName, nextCustom) => {
+              if (nextName) setProfileName(nextName);
+              if (nextCustom) setProfileCustom(nextCustom);
+            }}
+          />
+        )}
+      </dialog>
+
+      <dialog
+        ref={groupIconDialogRef}
+        className={socialStyles.dialog}
+        onClose={() => setGroupIconOpen(false)}
+        onClick={e => {
+          if (e.target === groupIconDialogRef.current) setGroupIconOpen(false);
+        }}
+      >
+        <div className={socialStyles.modalHeader}>
+          <h2>Group Server Icon</h2>
+          <button
+            type="button"
+            className={socialStyles.closeBtn}
+            aria-label="Close"
+            onClick={() => setGroupIconOpen(false)}
+          >
+            ✕
+          </button>
+        </div>
+        <div className={socialStyles.modalBody}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div
+              style={{
+                width: 60,
+                height: 60,
+                borderRadius: 18,
+                background: groupCustomMap[selectedGroupId]?.iconColor || 'var(--accent)',
+                overflow: 'hidden',
+                display: 'grid',
+                placeItems: 'center',
+                color: '#fff',
+                fontWeight: 700,
+                fontSize: 20,
+              }}
+            >
+              {groupCustomMap[selectedGroupId]?.iconDataUrl ? (
+                <img
+                  src={groupCustomMap[selectedGroupId]!.iconDataUrl}
+                  alt=""
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                getInitials(selectedGroupName || 'G')
+              )}
+            </div>
+            <div style={{ display: 'grid', gap: 6, flex: 1 }}>
+              <label className={socialStyles.primaryBtn} style={{ cursor: 'pointer' }}>
+                {groupCustomMap[selectedGroupId]?.iconDataUrl ? 'Change icon' : 'Upload icon'}
+                <input type="file" accept="image/*" hidden onChange={e => void handleGroupIconUpload(e)} />
+              </label>
+              {groupCustomMap[selectedGroupId]?.iconDataUrl && (
+                <button type="button" className={socialStyles.dangerBtn} onClick={clearGroupIcon}>
+                  Remove image
+                </button>
+              )}
+            </div>
+          </div>
+          <span className={socialStyles.sectionLabel}>Icon color</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {CUSTOM_SWATCHES.map(hex => {
+              const selected =
+                (groupCustomMap[selectedGroupId]?.iconColor || '').toLowerCase() === hex.toLowerCase();
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setGroupIconColor(hex)}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: '50%',
+                    background: hex,
+                    border: selected ? '2px solid #fff' : '2px solid transparent',
+                    cursor: 'pointer',
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
       </dialog>
 
       <MemberProfileModal
@@ -790,7 +954,7 @@ export function MemberWorkspace({
 
       {/* Main Content Stage (clean header — no call or settings redirect buttons) */}
       <main className={styles.conversationStage}>
-        <header className={styles.conversationHeader}>
+        <header className={`${styles.conversationHeader} ${view === 'messages' ? styles.blankHeader : ''}`}>
           <button
             ref={navigationTrigger}
             type="button"
@@ -802,21 +966,37 @@ export function MemberWorkspace({
           >
             <Icon name="menu" />
           </button>
-          {view === 'messages' && <Icon name="compass" size={19} />}
-          {view === 'dm' && <Icon name="at" size={19} />}
-          {view === 'chat' && <Icon name="hash" size={19} />}
-          {view === 'members' && <Icon name="members" size={19} />}
-          {view === 'groups' && <Icon name="overview" size={18} />}
-          {view === 'activity' && <Icon name="activity" size={19} />}
-          {view === 'location' && <Icon name="pin" size={19} />}
-          {view === 'calls' && <Icon name="speaker" size={19} />}
-          {view === 'notifications' && <Icon name="bell" size={19} />}
-          {view === 'guardian' && <Icon name="shield" size={19} />}
-          {view === 'safety' && <Icon name="shield" size={19} />}
-          <div className={styles.conversationTitle}>
-            <h1>{headerTitle}</h1>
-            <small>{headerSubtitle}</small>
-          </div>
+          {view !== 'messages' && (
+            <>
+              {view === 'dm' && <Icon name="at" size={19} />}
+              {view === 'chat' && <Icon name="hash" size={19} />}
+              {view === 'members' && <Icon name="members" size={19} />}
+              {view === 'groups' && <Icon name="overview" size={18} />}
+              {view === 'activity' && <Icon name="activity" size={19} />}
+              {view === 'location' && <Icon name="pin" size={19} />}
+              {view === 'calls' && <Icon name="speaker" size={19} />}
+              {view === 'notifications' && <Icon name="bell" size={19} />}
+              {view === 'guardian' && <Icon name="shield" size={19} />}
+              {view === 'safety' && <Icon name="shield" size={19} />}
+              <div className={styles.conversationTitle}>
+                <h1>{headerTitle}</h1>
+                <small>{headerSubtitle}</small>
+              </div>
+              {view === 'dm' && activeDm && (
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={`View ${activeDm.peerName}'s profile`}
+                  title="View profile"
+                  onClick={() =>
+                    setProfileTarget({ userId: activeDm.peerId, displayName: activeDm.peerName, isMe: false })
+                  }
+                >
+                  <Icon name="profile" size={18} />
+                </button>
+              )}
+            </>
+          )}
         </header>
 
         <div className={styles.stageBody}>
@@ -831,6 +1011,7 @@ export function MemberWorkspace({
                 peerId={activeDm.peerId}
                 peerName={activeDm.peerName}
                 onMessageSent={() => void loadSocial()}
+                onPressProfile={target => setProfileTarget(target)}
               />
             ) : view === 'chat' ? (
               <GroupChatPanel
@@ -890,26 +1071,7 @@ export function MemberWorkspace({
               />
             ) : view === 'guardian' ? (
               <GuardianPanel />
-            ) : (
-              <div className={styles.workspaceEmpty}>
-                <span className={styles.emptyIcon}>
-                  <Icon name="compass" size={30} />
-                </span>
-                <h1>Welcome to CircleUp</h1>
-                <p role="status">
-                  Pick a circle or friend from Discover on the left, or create/join a group to get started.
-                </p>
-                <div className={styles.emptyActions}>
-                  <button
-                    type="button"
-                    className={styles.primaryAction}
-                    onClick={() => setCreateJoinOpen(true)}
-                  >
-                    Create or join a group
-                  </button>
-                </div>
-              </div>
-            )}
+            ) : null}
           </div>
         </div>
       </main>

@@ -44,8 +44,8 @@ export function LoadingMark({ size = 112, color = '#f2f3f5' }: { size?: number; 
           strokeWidth={34}
           strokeLinecap="round"
         />
+        <circle cx={611} cy={611} r={26} fill={color} />
       </g>
-      <circle cx={611} cy={611} r={26} fill={color} />
     </svg>
   );
 }

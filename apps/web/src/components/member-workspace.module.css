@@ -507,6 +507,9 @@
   gap: 6px;
   background: var(--bg-main);
 }
+.blankHeader {
+  display: none;
+}
 .conversationHeader > svg {
   color: var(--muted);
   flex: none;
@@ -767,6 +770,9 @@
   .mobileBack,
   .closeNavigation {
     display: inline-grid;
+  }
+  .blankHeader {
+    display: flex;
   }
   .channelRow {
     min-height: 44px;

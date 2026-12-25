@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import { actor,check,db,member,mutate,uuid,Tx } from './support';
-import { accepts,manages } from './domain';
+import { accepts, IMAGE_TYPES, manages } from './domain';
 
 async function object<T>(op:string,key:string,args:object={}):Promise<T>{
   const worker = resolve(__dirname, '../../worker/storage.py');
@@ -43,7 +43,7 @@ export class MediaController {
   async create(r:{groupId:string;filename:string;sizeBytes:unknown;contentType:string;albumId?:string},md:Metadata){
     const groupId=uuid(r.groupId),uploaderId=actor(md);
     await member(md,groupId);
-    check(r.filename?.trim() && r.filename.length<=255 && /^\d{1,8}$/.test(String(r.sizeBytes)),'Invalid file');
+    check(r.filename?.trim() && r.filename.length<=255 && /^\d{1,10}$/.test(String(r.sizeBytes)),'Invalid file');
     const sizeBytes=BigInt(String(r.sizeBytes));
     const row=await mutate(md,'upload',r,async tx=>{
       check(accepts(r.contentType,sizeBytes,await usage(tx,groupId),quota),'Invalid file or quota exceeded');
@@ -75,8 +75,9 @@ export class MediaController {
         check(used-s.expectedBytes+BigInt(bytes)<=quota,'Group quota exceeded');
         const lock=await tx.uploadSession.updateMany({where:{id,status:'PENDING',expiresAt:{gt:new Date()}},data:{status:'COMPLETED'}});
         check(lock.count===1,'Session already used');
-        const asset=await tx.mediaAsset.create({data:{groupId:s.groupId,uploaderId,objectKey,thumbnailKey:objectKey+'.thumb',
-          albumId:s.albumId,filename:s.filename,contentType:'image/jpeg',sizeBytes:BigInt(bytes)}});
+        const isStatic = IMAGE_TYPES.includes(s.mime);
+        const asset=await tx.mediaAsset.create({data:{groupId:s.groupId,uploaderId,objectKey,thumbnailKey:isStatic?objectKey+'.thumb':null,
+          albumId:s.albumId,filename:s.filename,contentType:isStatic?'image/jpeg':s.mime,sizeBytes:BigInt(bytes)}});
         await tx.uploadSession.update({where:{id},data:{assetId:asset.id}});
         await tx.storageQuotaReservation.update({where:{uploadId:id},data:{status:'CONSUMED'}});
         return {assetId:asset.id,objectKey};

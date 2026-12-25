@@ -271,20 +271,29 @@ const ui: Kit = {
     ),
   async pick(camera) {
     if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
-      throw Error('Allow camera access or choose an existing photo.');
+      throw Error('Allow camera access or choose an existing photo or video.');
     const r = await (
       camera ? Picker.launchCameraAsync : Picker.launchImageLibraryAsync
-    )({ mediaTypes: ['images'], quality: 0.92 });
+    )({ mediaTypes: ['images', 'videos'], quality: 0.92 });
     if (r.canceled) return;
-    const asset = r.assets[0],
-      body = await (await fetch(asset.uri)).blob();
-    const mime = asset.mimeType || body.type;
+    const asset = r.assets[0]!;
+    const body = await (await fetch(asset.uri)).blob();
+    const isVideo = asset.type === 'video';
+    const rawMime = asset.mimeType || body.type || (isVideo ? 'video/mp4' : 'image/jpeg');
+    const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
     return {
-      name: asset.fileName || 'photo.jpg',
+      name: asset.fileName || (isVideo ? 'video.mp4' : 'photo.jpg'),
       size: body.size,
       mime,
       async put(url) {
-        const result = await fetch(url, {
+        // Rewrite localhost/127.0.0.1 presigned URL to the gateway LAN IP so physical phones can reach Floci.
+        const grpcUrl = process.env.EXPO_PUBLIC_GRPC_URL?.trim() ?? '';
+        const host = grpcUrl.match(/^https?:\/\/([^/:]+)/i)?.[1];
+        const targetUrl =
+          host && /^http:\/\/(localhost|127\.0\.0\.1)(?::|\/|$)/i.test(url)
+            ? url.replace(/^(http:\/\/)(localhost|127\.0\.0\.1)/i, `$1${host}`)
+            : url;
+        const result = await fetch(targetUrl, {
           method: 'PUT',
           body,
           headers: { 'Content-Type': mime },

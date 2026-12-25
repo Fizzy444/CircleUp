@@ -60,11 +60,13 @@ export function DirectChat({
   peerName,
   accessToken,
   onMessageSent,
+  onPressProfile,
 }: {
   peerId: string;
   peerName: string;
   accessToken: string;
   onMessageSent?: () => void;
+  onPressProfile?: (target: { userId: string; displayName: string; isMe: boolean }) => void;
 }) {
   const [messages, setMessages] = useState<ChatEntry[]>([]);
   const [more, setMore] = useState(false);
@@ -212,11 +214,31 @@ export function DirectChat({
                   </View>
                 ) : null}
                 <View style={[s.messageRow, burst && s.messageBurst]}>
-                  {!burst ? <DiscordAvatar name={m.author} size={40} /> : null}
+                  {!burst ? (
+                    <Pressable
+                      accessibilityRole={onPressProfile ? 'button' : undefined}
+                      onPress={
+                        onPressProfile
+                          ? () => onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine })
+                          : undefined
+                      }
+                    >
+                      <DiscordAvatar name={m.author} size={40} />
+                    </Pressable>
+                  ) : null}
                   <View style={s.details}>
                     {!burst ? (
                       <View style={s.authorRow}>
-                        <Text style={s.author}>{m.author}</Text>
+                        <Pressable
+                          accessibilityRole={onPressProfile ? 'button' : undefined}
+                          onPress={
+                            onPressProfile
+                              ? () => onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine })
+                              : undefined
+                          }
+                        >
+                          <Text style={s.author}>{m.author}</Text>
+                        </Pressable>
                         {m.mine ? (
                           <View style={s.youBadge}>
                             <Text style={s.youBadgeText}>YOU</Text>

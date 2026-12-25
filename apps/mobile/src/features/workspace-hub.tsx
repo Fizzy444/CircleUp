@@ -1,10 +1,12 @@
 import Feather from '@expo/vector-icons/Feather';
+import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
   Easing,
   Keyboard,
+  Modal,
   PanResponder,
   Platform,
   Pressable,
@@ -15,6 +17,14 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import {
+  CUSTOM_SWATCHES,
+  loadGroupCustomization,
+  loadProfileCustomization,
+  saveGroupCustomization,
+  type GroupCustomization,
+  type ProfileCustomization,
+} from './customization-store';
 import { ConnectError } from '@connectrpc/connect';
 import { CircleChat } from './groups/circle-chat';
 import { GroupsScreen } from './groups/groups-screen';
@@ -141,6 +151,9 @@ export function WorkspaceHub({
   const [profileTarget, setProfileTarget] = useState<ProfileTarget>();
   const [inviteOpen, setInviteOpen] = useState(false);
   const [createJoinOpen, setCreateJoinOpen] = useState(false);
+  const [groupIconOpen, setGroupIconOpen] = useState(false);
+  const [profileCustom, setProfileCustom] = useState<ProfileCustomization>({});
+  const [groupCustomMap, setGroupCustomMap] = useState<Record<string, GroupCustomization>>({});
   const [addFriendOpen, setAddFriendOpen] = useState(false);
   const [friendEmail, setFriendEmail] = useState('');
   const [friendBusy, setFriendBusy] = useState(false);
@@ -375,6 +388,64 @@ export function WorkspaceHub({
   const current = ALL_ENTRIES.find(
     item => item.id === tab && (!item.section || item.section === activitySection),
   );
+  useEffect(() => {
+    if (!currentUserId) return;
+    void loadProfileCustomization(currentUserId).then(setProfileCustom);
+  }, [currentUserId]);
+
+  useEffect(() => {
+    if (!groups.length) return;
+    let active = true;
+    void Promise.all(
+      groups.map(async g => [g.groupId, await loadGroupCustomization(g.groupId)] as const),
+    ).then(entries => {
+      if (!active) return;
+      const map: Record<string, GroupCustomization> = {};
+      for (const [id, data] of entries) map[id] = data;
+      setGroupCustomMap(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, [groups]);
+
+  async function pickGroupIcon() {
+    if (!selectedGroupId) return;
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (picked.canceled || !picked.assets[0]) return;
+    const next: GroupCustomization = {
+      ...(groupCustomMap[selectedGroupId] ?? {}),
+      iconUri: picked.assets[0].uri,
+    };
+    setGroupCustomMap(prev => ({ ...prev, [selectedGroupId]: next }));
+    await saveGroupCustomization(selectedGroupId, next);
+  }
+
+  async function setGroupIconColor(hex: string) {
+    if (!selectedGroupId) return;
+    const next: GroupCustomization = {
+      ...(groupCustomMap[selectedGroupId] ?? {}),
+      iconColor: hex,
+    };
+    setGroupCustomMap(prev => ({ ...prev, [selectedGroupId]: next }));
+    await saveGroupCustomization(selectedGroupId, next);
+  }
+
+  async function clearGroupIcon() {
+    if (!selectedGroupId) return;
+    const next: GroupCustomization = {
+      ...(groupCustomMap[selectedGroupId] ?? {}),
+      iconUri: undefined,
+    };
+    setGroupCustomMap(prev => ({ ...prev, [selectedGroupId]: next }));
+    await saveGroupCustomization(selectedGroupId, next);
+  }
+
   const showingHome = menuScope === 'home' || !selectedGroupId;
   const query = search.trim().toLowerCase();
   const homeBadge = social.incoming.length + unreadCount;
@@ -490,7 +561,11 @@ export function WorkspaceHub({
                       name={g.name}
                       size={44}
                       selected={selected}
-                      color={selected ? mobileColors.primary : mobileColors.selected}
+                      imageUri={groupCustomMap[g.groupId]?.iconUri}
+                      color={
+                        groupCustomMap[g.groupId]?.iconColor ||
+                        (selected ? mobileColors.primary : mobileColors.selected)
+                      }
                     />
                   </Pressable>
                 </View>
@@ -514,6 +589,14 @@ export function WorkspaceHub({
             <Text numberOfLines={1} style={hubStyles.panelTitle}>
               {showingHome ? 'Discover' : selectedGroupName || 'Circle'}
             </Text>
+            {!showingHome && selectedGroupId ? (
+              <DiscordIconButton
+                name="image"
+                label="Set group icon"
+                size={18}
+                onPress={() => setGroupIconOpen(true)}
+              />
+            ) : null}
             {!showingHome && selectedGroupId ? (
               <DiscordIconButton
                 name="plus"
@@ -730,57 +813,6 @@ export function WorkspaceHub({
                       : 'No direct messages yet. Add a friend to start chatting.'}
                   </Text>
                 ) : null}
-
-                <Text style={hubStyles.sectionTitle}>
-                  YOUR CIRCLES · {filteredGroups.length}
-                </Text>
-                {filteredGroups.map(g => {
-                  const selected = g.groupId === selectedGroupId;
-                  return (
-                    <Pressable
-                      key={g.groupId}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Open ${g.name}`}
-                      onPress={() => {
-                        selectGroup(g.groupId, g.name);
-                        setMenuScope('group');
-                      }}
-                      style={({ pressed }) => [
-                        hubStyles.circleRow,
-                        selected && hubStyles.channelRowActive,
-                        pressed && !selected && hubStyles.channelRowPressed,
-                      ]}
-                    >
-                      <DiscordAvatar name={g.name} size={36} selected={selected} />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={hubStyles.circleRowName}>
-                          {g.name}
-                        </Text>
-                        <Text numberOfLines={1} style={hubStyles.circleRowMeta}>
-                          {g.memberCount} {g.memberCount === 1 ? 'member' : 'members'}
-                        </Text>
-                      </View>
-                      <Feather name="chevron-right" size={16} color={mobileColors.secondary} />
-                    </Pressable>
-                  );
-                })}
-                {!filteredGroups.length ? (
-                  <View style={hubStyles.emptyCircles}>
-                    <Text style={hubStyles.circleRowMeta}>
-                      {query ? 'No circles match your search.' : 'No circles yet.'}
-                    </Text>
-                    {!query ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => setCreateJoinOpen(true)}
-                        style={hubStyles.emptyCreateBtn}
-                      >
-                        <Feather name="plus" size={15} color="#FFFFFF" />
-                        <Text style={hubStyles.emptyCreateText}>Create or join</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                ) : null}
               </>
             ) : (
               <>
@@ -809,6 +841,8 @@ export function WorkspaceHub({
         <DiscordAvatar
           name={userName}
           size={36}
+          imageUri={profileCustom.avatarUri}
+          color={profileCustom.avatarColor}
           online
           dotBorderColor={mobileColors.surface}
         />
@@ -817,7 +851,7 @@ export function WorkspaceHub({
             {userName}
           </Text>
           <Text numberOfLines={1} style={hubStyles.userStatus}>
-            Online
+            {profileCustom.statusText?.trim() || 'Online'}
           </Text>
         </View>
         <DiscordIconButton
@@ -888,20 +922,39 @@ export function WorkspaceHub({
         <View style={hubStyles.headerIconWrap}>
           <Feather name={headerIcon} size={20} color={mobileColors.secondary} accessible={false} />
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <Pressable
+          disabled={!(tab === 'dm' && activeDm)}
+          accessibilityRole={tab === 'dm' && activeDm ? 'button' : undefined}
+          accessibilityLabel={tab === 'dm' && activeDm ? `Inspect ${activeDm.peerName}'s profile` : undefined}
+          style={{ flex: 1, minWidth: 0 }}
+          onPress={() => {
+            if (tab === 'dm' && activeDm) {
+              setProfileTarget({ userId: activeDm.peerId, displayName: activeDm.peerName, isMe: false });
+            }
+          }}
+        >
           <Text numberOfLines={1} style={hubStyles.headerTitle}>
             {headerTitle}
           </Text>
           {tab === 'dm' ? (
             <Text numberOfLines={1} style={hubStyles.headerSubtitle}>
-              Direct Message
+              Direct Message · Tap to view profile
             </Text>
           ) : selectedGroupName && !['notifications', 'guardian', 'account'].includes(tab) ? (
             <Text numberOfLines={1} style={hubStyles.headerSubtitle}>
               {selectedGroupName}
             </Text>
           ) : null}
-        </View>
+        </Pressable>
+        {tab === 'dm' && activeDm ? (
+          <DiscordIconButton
+            name="user"
+            label={`View ${activeDm.peerName}'s profile`}
+            onPress={() =>
+              setProfileTarget({ userId: activeDm.peerId, displayName: activeDm.peerName, isMe: false })
+            }
+          />
+        ) : null}
       </View>
 
       {tab === 'dm' && activeDm ? (
@@ -911,6 +964,7 @@ export function WorkspaceHub({
           peerName={activeDm.peerName}
           accessToken={accessToken}
           onMessageSent={() => void loadSocial()}
+          onPressProfile={target => setProfileTarget(target)}
         />
       ) : tab === 'chat' ? (
         <CircleChat
@@ -1000,7 +1054,13 @@ export function WorkspaceHub({
             <GuardianScreen accessToken={accessToken} />
           ) : (
             <View style={sharedStyles.scroll}>
-              <AccountDetails accessToken={accessToken} />
+              <AccountDetails
+                accessToken={accessToken}
+                onProfileChange={(nextName, nextCustom) => {
+                  if (nextName) setUserName(nextName);
+                  setProfileCustom(nextCustom);
+                }}
+              />
               <Pressable
                 accessibilityRole="button"
                 disabled={pending}
@@ -1062,6 +1122,107 @@ export function WorkspaceHub({
         onClose={() => setCreateJoinOpen(false)}
         onSuccess={(groupId, groupName) => refreshGroups(groupId, groupName)}
       />
+
+      <Modal
+        visible={groupIconOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGroupIconOpen(false)}
+      >
+        <Pressable
+          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.65)' }}
+          onPress={() => setGroupIconOpen(false)}
+        >
+          <Pressable
+            onPress={() => undefined}
+            style={{
+              backgroundColor: mobileColors.surface,
+              borderTopLeftRadius: 22,
+              borderTopRightRadius: 22,
+              padding: 18,
+              gap: 14,
+              borderTopWidth: 1,
+              borderColor: mobileColors.divider,
+            }}
+          >
+            <View style={{ alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: mobileColors.inputBorder }} />
+            <Text style={{ color: mobileColors.ink, fontSize: 18, fontWeight: '700' }}>
+              Group Server Icon
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <DiscordAvatar
+                name={selectedGroupName || 'G'}
+                size={60}
+                squircle
+                imageUri={groupCustomMap[selectedGroupId]?.iconUri}
+                color={groupCustomMap[selectedGroupId]?.iconColor || mobileColors.primary}
+              />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void pickGroupIcon()}
+                  style={{
+                    minHeight: 42,
+                    borderRadius: 10,
+                    backgroundColor: mobileColors.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
+                    {groupCustomMap[selectedGroupId]?.iconUri ? 'Change icon' : 'Upload icon'}
+                  </Text>
+                </Pressable>
+                {groupCustomMap[selectedGroupId]?.iconUri ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void clearGroupIcon()}
+                    style={{
+                      minHeight: 36,
+                      borderRadius: 10,
+                      backgroundColor: mobileColors.dangerSurface,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ color: mobileColors.danger, fontWeight: '600', fontSize: 13 }}>
+                      Remove image
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+            <Text style={{ color: mobileColors.secondary, fontSize: 11, fontWeight: '700', letterSpacing: 0.7 }}>
+              ICON COLOR
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {CUSTOM_SWATCHES.map(hex => {
+                const selected =
+                  (groupCustomMap[selectedGroupId]?.iconColor || '').toLowerCase() === hex.toLowerCase();
+                return (
+                  <Pressable
+                    key={hex}
+                    accessibilityRole="button"
+                    onPress={() => void setGroupIconColor(hex)}
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      backgroundColor: hex,
+                      borderWidth: 2,
+                      borderColor: selected ? '#FFFFFF' : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {selected ? <Feather name="check" size={14} color="#FFFFFF" /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {wide ? (
         <>
