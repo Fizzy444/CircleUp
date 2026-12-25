@@ -15,3 +15,49 @@
   background: var(--accent);
   color: var(--accent-ink);
 }
+
+.spinOuter {
+  transform-origin: 490.74px 512px;
+  animation: cuSpinCCW 2.4s linear infinite;
+}
+.spinInner {
+  transform-origin: 496.45px 514.2px;
+  animation: cuSpinCW 2.4s linear infinite;
+}
+
+@keyframes cuSpinCCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+@keyframes cuSpinCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.splashScreen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg-dock);
+  color: var(--ink);
+}
+.splashTitle {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.splashStatus {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinOuter,
+  .spinInner {
+    animation: none;
+  }
+}

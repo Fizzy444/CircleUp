@@ -157,6 +157,7 @@ interface ActiveCallView {
 export function CallsPanel({
   groupId,
   groupName,
+  currentUserId,
   featureEnabled = true,
   maxParticipantsLimit = 8,
   maxDurationSecondsLimit = 3600,
@@ -166,6 +167,7 @@ export function CallsPanel({
 }: {
   groupId: string;
   groupName: string;
+  currentUserId?: string;
   featureEnabled?: boolean;
   maxParticipantsLimit?: number;
   maxDurationSecondsLimit?: number;
@@ -422,7 +424,9 @@ export function CallsPanel({
       setError('');
 
       const ringing = res.calls.find(
-        c => c.status === CallStatus.PENDING || c.status === CallStatus.ACTIVE,
+        c =>
+          (c.status === CallStatus.PENDING || c.status === CallStatus.ACTIVE) &&
+          (!currentUserId || c.createdById !== currentUserId),
       );
       if (ringing && ringing.callId !== activeCall?.callId && onIncomingCall) {
         onIncomingCall({
@@ -432,7 +436,7 @@ export function CallsPanel({
           callerLabel: ringing.createdById.slice(0, 8),
           type: ringing.type,
         });
-      } else if (!ringing && onIncomingCall) {
+      } else if ((!ringing || ringing.callId === activeCall?.callId) && onIncomingCall) {
         onIncomingCall(undefined);
       }
 
@@ -459,7 +463,7 @@ export function CallsPanel({
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
     }
-  }, [activeCall, disconnectRoom, groupId, groupName, onIncomingCall, stopLocalMedia]);
+  }, [activeCall, currentUserId, disconnectRoom, groupId, groupName, onIncomingCall, stopLocalMedia]);
 
   useEffect(() => {
     void loadCalls();
@@ -556,6 +560,7 @@ export function CallsPanel({
         participants: detailCall?.participants ?? [],
       });
       setLivekit(joined.livekit);
+      onIncomingCall?.(undefined);
       await connectLiveKitRoom(joined.livekit, true, wantVideo);
       setNotice(`${typeLabel(type)} call started.`);
       await loadCalls();
@@ -577,27 +582,6 @@ export function CallsPanel({
       setActiveCall(undefined);
       setLivekit(undefined);
       setNotice('Left the call.');
-      await loadCalls();
-    } catch (reason) {
-      setError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function handleEndCall(callId: string) {
-    if (!callId || pending || !window.confirm('End this call for everyone?')) return;
-    setPending(true);
-    setError('');
-    try {
-      await callsClient.endCall({ callId });
-      if (activeCall?.callId === callId) {
-        await disconnectRoom();
-        stopLocalMedia();
-        setActiveCall(undefined);
-        setLivekit(undefined);
-      }
-      setNotice('Call ended for all participants.');
       await loadCalls();
     } catch (reason) {
       setError(ConnectError.from(reason).rawMessage);
@@ -728,27 +712,17 @@ export function CallsPanel({
             </button>
 
             {activeCall ? (
-              <>
-                <button
-                  type="button"
-                  className={styles.secondaryBtn}
-                  disabled={pending}
-                  onClick={() => void handleLeaveCall()}
-                >
-                  <span className={styles.callBtnInner}>
-                    <MediaIcon name="phoneOff" />
-                    Leave call
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.dangerBtn}
-                  disabled={pending}
-                  onClick={() => void handleEndCall(activeCall.callId)}
-                >
-                  End for all
-                </button>
-              </>
+              <button
+                type="button"
+                className={styles.dangerBtn}
+                disabled={pending}
+                onClick={() => void handleLeaveCall()}
+              >
+                <span className={styles.callBtnInner}>
+                  <MediaIcon name="phoneOff" />
+                  Leave call
+                </span>
+              </button>
             ) : (
               <>
                 <button
@@ -799,14 +773,6 @@ export function CallsPanel({
                         Join
                       </button>
                     )}
-                    <button
-                      type="button"
-                      className={styles.dangerBtn}
-                      disabled={pending}
-                      onClick={() => void handleEndCall(call.callId)}
-                    >
-                      End
-                    </button>
                   </div>
                 </li>
               ))}

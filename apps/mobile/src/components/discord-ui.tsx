@@ -1,5 +1,18 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileColors } from '../features/mobile-styles';
 
@@ -320,6 +333,47 @@ const styles = StyleSheet.create({
 });
 
 /**
+ * Returns the bottom inset (px) needed to lift input boxes cleanly above the
+ * on-screen keyboard on Android (including edge-to-edge / API 35+) with a
+ * small cushion so the focused input is never partially hidden by the keyboard.
+ */
+export function useKeyboardOffset(cushion = 20): number {
+  const [offset, setOffset] = useState(0);
+  const restingWindowHeight = useRef(Dimensions.get('window').height);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const showSub = Keyboard.addListener('keyboardDidShow', event => {
+      const screenH = Dimensions.get('screen').height;
+      const winH = Dimensions.get('window').height;
+      const kbHeight = Math.max(
+        event.endCoordinates.height || 0,
+        event.endCoordinates.screenY > 0 ? screenH - event.endCoordinates.screenY : 0,
+      );
+      const osResized = restingWindowHeight.current - winH > Math.max(100, kbHeight * 0.5);
+      if (osResized) {
+        // OS already resized the view; add just the cushion so the box sits clearly above the keyboard.
+        setOffset(cushion);
+      } else {
+        // Edge-to-edge: OS did not resize the view. Lift by keyboard height + status bar + cushion.
+        const statusBar = StatusBar.currentHeight ?? 0;
+        setOffset(kbHeight + Math.min(statusBar, 24) + cushion);
+      }
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      restingWindowHeight.current = Dimensions.get('window').height;
+      setOffset(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [cushion]);
+
+  return offset;
+}
+
+/**
  * Lifts content cleanly above the on-screen keyboard on both iOS and Android
  * (including Android 15+ edge-to-edge where windowSoftInputMode="adjustResize"
  * no longer shrinks the React Native root view automatically).
@@ -331,46 +385,16 @@ export function KeyboardSafeContainer({
   children: ReactNode;
   backgroundColor?: string;
 }) {
-  const [bottomPad, setBottomPad] = useState(0);
-  const containerBottomRef = useRef<number | null>(null);
-  const ref = useRef<View>(null);
-
-  const measureBottom = () => {
-    ref.current?.measureInWindow((_x, y, _w, h) => {
-      if (h > 0) containerBottomRef.current = y + h;
-    });
-  };
-
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const showSub = Keyboard.addListener('keyboardDidShow', event => {
-      const keyboardTop = event.endCoordinates.screenY;
-      const keyboardHeight = event.endCoordinates.height;
-      // Measure once after a tick so we know whether the OS already resized the view.
-      requestAnimationFrame(() => {
-        ref.current?.measureInWindow((_x, y, _w, h) => {
-          const currentBottom = h > 0 ? y + h : containerBottomRef.current;
-          if (currentBottom != null && keyboardTop > 0) {
-            const overlap = Math.max(0, currentBottom - keyboardTop);
-            setBottomPad(overlap);
-          } else {
-            setBottomPad(keyboardHeight);
-          }
-        });
-      });
-    });
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      setBottomPad(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  const bottomPad = useKeyboardOffset(20);
+  const onLayout = (_e: LayoutChangeEvent) => undefined;
 
   if (Platform.OS === 'ios') {
     return (
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor }} behavior="padding">
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor }}
+        behavior="padding"
+        keyboardVerticalOffset={16}
+      >
         {children}
       </KeyboardAvoidingView>
     );
@@ -378,8 +402,7 @@ export function KeyboardSafeContainer({
 
   return (
     <View
-      ref={ref}
-      onLayout={(_e: LayoutChangeEvent) => measureBottom()}
+      onLayout={onLayout}
       style={{ flex: 1, backgroundColor, paddingBottom: bottomPad }}
     >
       {children}

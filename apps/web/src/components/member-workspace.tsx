@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConnectError } from '@connectrpc/connect';
 import styles from './member-workspace.module.css';
 import { GroupActivity } from '../features/groups/activity';
@@ -8,6 +8,15 @@ import { AccountPanel } from '../features/users/account-panel';
 import { SafetyPanel } from '../features/users/safety-panel';
 import { GroupsPanel } from '../features/groups/groups-panel';
 import { GroupChatPanel } from '../features/groups/group-chat-panel';
+import { MembersPanel } from '../features/groups/members-panel';
+import {
+  MemberProfileModal,
+  type WebProfileTarget,
+  type WebSocialSnapshot,
+} from '../features/groups/member-profile-modal';
+import { InviteModal } from '../features/groups/invite-modal';
+import { CreateJoinGroupModal } from '../features/groups/create-join-modal';
+import { DirectChatPanel } from '../features/social/direct-chat-panel';
 import { LocationPanel } from '../features/location/location-panel';
 import { CallsPanel, type IncomingCallEvent } from '../features/calls/calls-panel';
 import { IncomingCallBanner } from '../features/calls/incoming-call-banner';
@@ -18,37 +27,44 @@ import {
 import { GuardianPanel } from '../features/guardian/guardian-panel';
 import { useEffectiveConfig } from '../features/rules/config-polling';
 import { groupsClient, identityClient, notificationsClient } from '../features/auth/grpc';
-import { GroupRole, type GroupMember, type GroupSummary } from '@circleup/generated/web/groups/v1/groups_pb';
+import type { GroupSummary } from '@circleup/generated/web/groups/v1/groups_pb';
 import type { ActivitySection } from '@circleup/circles';
 
-type WorkspaceView = NotificationTargetView | 'activity' | 'chat';
+type WorkspaceView = NotificationTargetView | 'activity' | 'chat' | 'members' | 'dm';
+
+export interface PreloadedWebWorkspaceData {
+  userId: string;
+  userName: string;
+  groups: GroupSummary[];
+  social: WebSocialSnapshot;
+  unreadCount: number;
+}
 
 const paths = {
   profile: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
-  Chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.6A8.5 8.5 0 1 1 21 11.5Z',
+  compass: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm4.24-14.24-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12Z',
+  at: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm4 0v1a3 3 0 0 0 6 0v-5a10 10 0 1 0-4 8',
   hash: 'M10 3 8 21m8-18-2 18M4 9h16M3 15h16',
   overview: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
-  groups: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm12 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   members: 'M15 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2m18 0v-2a4 4 0 0 0-3-4m-5-6a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm3-4a4 4 0 0 1 0 8',
   activity: 'M3 12h4l3-7 4 14 3-7h4',
   pin: 'M19 10c0 4-7 10-7 10S5 14 5 10a7 7 0 0 1 14 0Zm-7-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
   speaker: 'M4 9h4l4-4v14l-4-4H4zm12 0q3 3 0 6m3-9q6 6 0 12',
-  phone: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92Z',
   bell: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9Zm-4.27 13a2 2 0 0 1-3.46 0',
   shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z',
   plus: 'M12 5v14M5 12h14',
+  check: 'm5 12 5 5L20 7',
   menu: 'M4 6h16M4 12h16M4 18h16',
   close: 'm6 6 12 12M6 18 18 6',
   userPlus: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11-3v6m3-3h-6',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.35-4.35',
   settings: 'M10 3h4l1 3 3 1 3-1 1 3-2 2v3l2 2-2 3-3-1-2 1-1 3h-4l-1-3-3-1-3 1-1-3 2-2v-3L2 9l2-3 3 1 2-1zm5 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
-  sliders: 'M5 5v14m7-14v14m7-14v14M3 9h4m3 6h4m3-6h4',
   calendar: 'M4 6h16v14H4zM8 4v4m8-4v4M4 10h16',
   photos: 'M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4M15 8h.01',
   wallet: 'M4 6h16v13H4zM4 10h16m-6 5h3',
 };
 
-function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) {
+function Icon({ name, size = 18 }: { name: keyof typeof paths; size?: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -57,7 +73,7 @@ function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) 
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.65"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -77,50 +93,73 @@ function getInitials(name: string): string {
   );
 }
 
-function roleLabel(role: GroupRole): string {
-  if (role === GroupRole.OWNER) return 'Owner';
-  if (role === GroupRole.ADMIN) return 'Admin';
-  return 'Member';
+function shortTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.valueOf())) return '';
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
 const VIEW_TITLES: Record<WorkspaceView, string> = {
-  messages: 'Direct Messages',
+  messages: 'Discover',
+  dm: 'Direct Message',
   chat: 'Chat',
+  members: 'Members',
   groups: 'Overview',
   activity: 'Group activity',
   location: 'Map',
-  calls: 'Group Call',
+  calls: 'Group call',
   notifications: 'Notifications',
   guardian: 'Guardian & Consent',
   safety: 'Safety and privacy',
-  account: 'Settings',
+  account: 'Profile settings',
 };
 
-export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut: () => void }) {
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const [view, setView] = useState<WorkspaceView>('groups');
-  const [selectedGroupId, setSelectedGroupId] = useState('');
-  const [selectedGroupName, setSelectedGroupName] = useState('');
-  const [groups, setGroups] = useState<GroupSummary[]>([]);
-  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
-  const [showMembers, setShowMembers] = useState(false);
-  const [dmSearch, setDmSearch] = useState('');
-  const [joinPopoverOpen, setJoinPopoverOpen] = useState(false);
+export function MemberWorkspace({
+  email,
+  initialData,
+  onSignOut,
+}: {
+  email: string;
+  initialData?: PreloadedWebWorkspaceData;
+  onSignOut: () => void;
+}) {
+  const [navigationOpen, setNavigationOpen] = useState(true);
+  const [menuScope, setMenuScope] = useState<'home' | 'group'>('home');
+  const [view, setView] = useState<WorkspaceView>('messages');
+  const [selectedGroupId, setSelectedGroupId] = useState(
+    () => initialData?.groups[0]?.groupId ?? '',
+  );
+  const [selectedGroupName, setSelectedGroupName] = useState(
+    () => initialData?.groups[0]?.name ?? '',
+  );
+  const [groups, setGroups] = useState<GroupSummary[]>(() => initialData?.groups ?? []);
   const [activitySection, setActivitySection] = useState<ActivitySection>('Events');
-  const [groupDialog, setGroupDialog] = useState<'create' | 'join' | undefined>();
-  const [groupNameInput, setGroupNameInput] = useState('');
-  const [inviteTokenInput, setInviteTokenInput] = useState('');
-  const [groupDialogError, setGroupDialogError] = useState('');
-  const [groupDialogPending, setGroupDialogPending] = useState(false);
+  const [search, setSearch] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
-  const [profileName, setProfileName] = useState(email);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [profileName, setProfileName] = useState(() => initialData?.userName || email || 'You');
+  const [currentUserId, setCurrentUserId] = useState(() => initialData?.userId ?? '');
+  const [unreadCount, setUnreadCount] = useState(() => initialData?.unreadCount ?? 0);
   const [incomingCall, setIncomingCall] = useState<IncomingCallEvent>();
   const [autoJoinCallId, setAutoJoinCallId] = useState<string>();
+
+  // Social / DMs / Modals
+  const [social, setSocial] = useState<WebSocialSnapshot>(
+    () => initialData?.social ?? { friends: [], incoming: [], outgoing: [] },
+  );
+  const [activeDm, setActiveDm] = useState<{ peerId: string; peerName: string }>();
+  const [profileTarget, setProfileTarget] = useState<WebProfileTarget>();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [createJoinOpen, setCreateJoinOpen] = useState(false);
+  const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const [friendEmail, setFriendEmail] = useState('');
+  const [friendBusy, setFriendBusy] = useState(false);
+  const [friendError, setFriendError] = useState('');
+  const [friendNotice, setFriendNotice] = useState('');
+
   const navigationTrigger = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const settingsDialog = useRef<HTMLDialogElement>(null);
-  const groupDialogRef = useRef<HTMLDialogElement>(null);
 
   const config = useEffectiveConfig();
   const locationEnabled = config.isFeatureEnabled('location', true);
@@ -132,7 +171,6 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
   const selectGroup = useCallback((groupId: string, groupName: string) => {
     setSelectedGroupId(groupId);
     setSelectedGroupName(groupName);
-    if (!groupId) setShowMembers(false);
   }, []);
 
   const closeNavigation = useCallback(() => {
@@ -143,87 +181,155 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
   const navigate = useCallback(
     (next: WorkspaceView) => {
       setView(next);
-      if (next === 'messages' || next === 'notifications' || next === 'guardian' || next === 'safety' || next === 'account') {
-        setShowMembers(false);
-      }
       closeNavigation();
     },
     [closeNavigation],
   );
-
-  const openGroupDialog = (action: 'create' | 'join') => {
-    setJoinPopoverOpen(false);
-    setGroupDialogError('');
-    setGroupDialog(action);
-  };
-
-  const closeGroupDialog = () => {
-    setGroupDialog(undefined);
-    setGroupDialogError('');
-  };
-
-  const refreshGroupList = useCallback(async (preferredId?: string) => {
-    const res = await groupsClient.listMyGroups({ page: { limit: 50 } });
-    setGroups(res.groups);
-    if (preferredId) {
-      const match = res.groups.find(group => group.groupId === preferredId);
-      if (match) selectGroup(match.groupId, match.name);
-    }
-    return res.groups;
-  }, [selectGroup]);
-
-  async function handleCreateGroup(event: FormEvent) {
-    event.preventDefault();
-    const trimmed = groupNameInput.trim();
-    if (!trimmed || groupDialogPending) return;
-    setGroupDialogPending(true);
-    setGroupDialogError('');
-    try {
-      const res = await groupsClient.createGroup({ name: trimmed });
-      setGroupNameInput('');
-      selectGroup(res.groupId, trimmed);
-      await refreshGroupList(res.groupId);
-      closeGroupDialog();
-      navigate('groups');
-    } catch (reason) {
-      setGroupDialogError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setGroupDialogPending(false);
-    }
-  }
-
-  async function handleRespondInvite(accept: boolean) {
-    const token = inviteTokenInput.trim();
-    if (!token || groupDialogPending) return;
-    setGroupDialogPending(true);
-    setGroupDialogError('');
-    try {
-      if (accept) {
-        const res = await groupsClient.acceptInvitation({ token });
-        setInviteTokenInput('');
-        await refreshGroupList(res.groupId);
-        closeGroupDialog();
-        navigate('groups');
-      } else {
-        await groupsClient.declineInvitation({ token });
-        setInviteTokenInput('');
-        closeGroupDialog();
-      }
-    } catch (reason) {
-      setGroupDialogError(ConnectError.from(reason).rawMessage);
-    } finally {
-      setGroupDialogPending(false);
-    }
-  }
 
   const openActivity = (section: ActivitySection) => {
     setActivitySection(section);
     navigate('activity');
   };
 
-  const groupSections: { label: string; icon: keyof typeof paths; view: WorkspaceView; section?: ActivitySection }[] = [
-    { label: 'Chat', icon: 'hash', view: 'chat' },
+  const openDm = useCallback(
+    (peerId: string, peerName: string) => {
+      setActiveDm({ peerId, peerName });
+      setView('dm');
+      closeNavigation();
+    },
+    [closeNavigation],
+  );
+
+  const loadSocial = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const res = await groupsClient.listSocialOverview({}, { signal });
+      if (!signal?.aborted) {
+        setSocial({
+          friends: [...res.friends],
+          incoming: [...res.incoming],
+          outgoing: [...res.outgoing],
+        });
+      }
+    } catch {
+      // Ignore transient refresh error.
+    }
+  }, []);
+
+  const refreshGroups = useCallback(
+    async (selectId?: string, selectName?: string) => {
+      const res = await groupsClient.listMyGroups({ page: { limit: 50 } });
+      setGroups(res.groups);
+      if (selectId) {
+        const match = res.groups.find(g => g.groupId === selectId);
+        selectGroup(selectId, match?.name || selectName || '');
+        setMenuScope('group');
+      }
+    },
+    [selectGroup],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!initialData) {
+      identityClient
+        .getMe({}, { signal: controller.signal })
+        .then(account => {
+          if (account.userId) setCurrentUserId(account.userId);
+          setProfileName(account.displayName || account.email);
+        })
+        .catch(() => undefined);
+      notificationsClient
+        .getUnreadCount({}, { signal: controller.signal })
+        .then(res => setUnreadCount(res.unreadCount))
+        .catch(() => undefined);
+      groupsClient
+        .listMyGroups({ page: { limit: 50 } }, { signal: controller.signal })
+        .then(res => {
+          setGroups(res.groups);
+          if (!selectedGroupId && res.groups[0]) {
+            selectGroup(res.groups[0].groupId, res.groups[0].name);
+          }
+        })
+        .catch(() => undefined);
+    }
+    void loadSocial(controller.signal);
+    const timer = setInterval(() => void loadSocial(controller.signal), 15_000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function submitFriendByEmail() {
+    const trimmed = friendEmail.trim();
+    if (!trimmed || friendBusy) return;
+    setFriendBusy(true);
+    setFriendError('');
+    setFriendNotice('');
+    try {
+      const res = await groupsClient.sendFriendRequest({ email: trimmed });
+      setFriendEmail('');
+      setFriendNotice(
+        res.status === 'accepted'
+          ? `${res.displayName || 'User'} added to Direct Messages!`
+          : `Friend request sent to ${res.displayName || trimmed}.`,
+      );
+      await loadSocial();
+    } catch (reason) {
+      setFriendError(ConnectError.from(reason).rawMessage || 'Unable to send request.');
+    } finally {
+      setFriendBusy(false);
+    }
+  }
+
+  async function respondIncoming(requestId: string, accept: boolean) {
+    if (friendBusy) return;
+    setFriendBusy(true);
+    try {
+      await groupsClient.respondFriendRequest({ requestId, accept });
+      await loadSocial();
+    } catch {
+      // ignore
+    } finally {
+      setFriendBusy(false);
+    }
+  }
+
+  async function cancelOutgoing(requestId: string) {
+    if (friendBusy) return;
+    setFriendBusy(true);
+    try {
+      await groupsClient.cancelFriendRequest({ requestId });
+      await loadSocial();
+    } catch {
+      // ignore
+    } finally {
+      setFriendBusy(false);
+    }
+  }
+
+  const showingHome = menuScope === 'home' || !selectedGroupId;
+  const activeGroup = groups.find(g => g.groupId === selectedGroupId);
+  const homeBadge = social.incoming.length + unreadCount;
+  const q = search.trim().toLowerCase();
+
+  const filteredFriends = social.friends.filter(
+    f =>
+      !q ||
+      f.displayName.toLowerCase().includes(q) ||
+      f.lastMessage.toLowerCase().includes(q),
+  );
+  const filteredGroups = groups.filter(g => !q || g.name.toLowerCase().includes(q));
+
+  const groupTools: {
+    label: string;
+    icon: keyof typeof paths;
+    view: WorkspaceView;
+    section?: ActivitySection;
+  }[] = [
     { label: 'Overview', icon: 'overview', view: 'groups' },
+    { label: 'Members', icon: 'members', view: 'members' },
     { label: 'Events', icon: 'calendar', view: 'activity', section: 'Events' },
     { label: 'Map', icon: 'pin', view: 'location' },
     { label: 'Album', icon: 'photos', view: 'activity', section: 'Photos' },
@@ -231,99 +337,22 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
     { label: 'Polls', icon: 'activity', view: 'activity', section: 'Polls' },
   ];
 
-  const isGroupView =
-    view === 'chat' || view === 'groups' || view === 'activity' || view === 'location' || view === 'calls';
-  const showGroupSidebar = isGroupView && Boolean(selectedGroupId);
-  const activeGroup = groups.find(group => group.groupId === selectedGroupId);
-
-  const ownerMembers = useMemo(
-    () => groupMembers.filter(member => member.role === GroupRole.OWNER),
-    [groupMembers],
-  );
-  const regularMembers = useMemo(
-    () => groupMembers.filter(member => member.role !== GroupRole.OWNER),
-    [groupMembers],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    identityClient
-      .getMe({}, { signal: controller.signal })
-      .then(account => setProfileName(account.displayName || account.email))
-      .catch(() => {
-        /* The settings panel provides a retry when the profile is unavailable. */
-      });
-    notificationsClient
-      .getUnreadCount({}, { signal: controller.signal })
-      .then(res => setUnreadCount(res.unreadCount))
-      .catch(() => {
-        // Ignore initial badge fetch failures when notifications service is offline.
-      });
-    groupsClient
-      .listMyGroups({ page: { limit: 50 } }, { signal: controller.signal })
-      .then(res => {
-        setGroups(res.groups);
-        if (!selectedGroupId && res.groups[0]) {
-          selectGroup(res.groups[0].groupId, res.groups[0].name);
-        }
-      })
-      .catch(() => {
-        // Handled with retry inside GroupsPanel.
-      });
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (!showMembers || !selectedGroupId) return;
-    const controller = new AbortController();
-    groupsClient
-      .listMembers({ groupId: selectedGroupId, page: { limit: 50 } }, { signal: controller.signal })
-      .then(res => setGroupMembers(res.members))
-      .catch(() => {
-        setGroupMembers([]);
-      });
-    return () => controller.abort();
-  }, [showMembers, selectedGroupId, activeGroup?.memberCount]);
-
-  useEffect(() => {
-    const element = groupDialogRef.current;
-    if (groupDialog && element && !element.open) element.showModal();
-    if (!groupDialog && element?.open) element.close();
-  }, [groupDialog]);
-
-  useEffect(() => {
-    if (!navigationOpen) return;
-    closeButton.current?.focus();
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setNavigationOpen(false);
-        navigationTrigger.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [navigationOpen]);
-
   const headerTitle =
-    view === 'activity'
-      ? activitySection === 'Photos'
-        ? 'Album'
-        : activitySection
-      : VIEW_TITLES[view];
+    view === 'dm' && activeDm
+      ? activeDm.peerName
+      : view === 'activity'
+        ? activitySection === 'Photos'
+          ? 'Album'
+          : activitySection
+        : VIEW_TITLES[view];
 
-  const shortcuts = [
-    { id: 'groups', icon: 'overview', title: 'Circles' },
-    { id: 'chat', icon: 'Chat', title: 'Chat' },
-    { id: 'notifications', icon: 'bell', title: 'Inbox' },
-    { id: 'account', icon: 'profile', title: 'You' },
-  ] as const;
-
-  const headerSubtitle = showGroupSidebar
-    ? activeGroup?.name || selectedGroupName
-    : view === 'messages'
-      ? 'Private chats & circles'
-      : 'CircleUp';
+  const headerSubtitle =
+    view === 'dm'
+      ? 'Direct Message'
+      : ['chat', 'members', 'groups', 'activity', 'location', 'calls'].includes(view) &&
+          (activeGroup?.name || selectedGroupName)
+        ? activeGroup?.name || selectedGroupName
+        : 'CircleUp';
 
   return (
     <div className={`${styles.messenger} ${navigationOpen ? styles.navigationOpen : ''}`}>
@@ -336,10 +365,12 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             setAutoJoinCallId(call.callId);
             setIncomingCall(undefined);
             setView('calls');
+            closeNavigation();
           }}
           onDecline={() => setIncomingCall(undefined)}
         />
       )}
+
       <button
         type="button"
         className={styles.navigationShade}
@@ -347,20 +378,22 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
         tabIndex={-1}
         onClick={closeNavigation}
       />
+
       <aside className={styles.serverNavigation} id="circle-navigation" aria-label="CircleUp navigation">
+        {/* Far-left Discord Server Rail (#1E1F22) */}
         <nav className={styles.circleRail} aria-label="Groups">
           <button
             type="button"
-            onClick={() => navigate('messages')}
+            onClick={() => setMenuScope('home')}
             className={`${styles.circleTile} ${styles.circleHome}`}
-            aria-label="Direct Messages"
-            aria-current={!showGroupSidebar ? 'page' : undefined}
-            title="Direct Messages"
+            aria-label="Discover and direct messages"
+            aria-current={showingHome ? 'page' : undefined}
+            title="Discover"
           >
-            <Icon name="Chat" size={21} />
-            {unreadCount > 0 && (
-              <span className={styles.railBadge} aria-label="Unread notifications">
-                {unreadCount > 9 ? '9+' : unreadCount}
+            <Icon name="compass" size={22} />
+            {homeBadge > 0 && (
+              <span className={styles.railBadge} aria-label="Notifications and requests">
+                {homeBadge > 9 ? '9+' : homeBadge}
               </span>
             )}
           </button>
@@ -372,10 +405,11 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
               className={styles.circleTile}
               aria-label={group.name}
               title={group.name}
-              aria-current={showGroupSidebar && selectedGroupId === group.groupId ? 'page' : undefined}
+              aria-current={!showingHome && selectedGroupId === group.groupId ? 'page' : undefined}
               onClick={() => {
+                // Show group menus instead of jumping straight to chat
                 selectGroup(group.groupId, group.name);
-                navigate('chat');
+                setMenuScope('group');
               }}
             >
               {getInitials(group.name)}
@@ -383,38 +417,29 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
           ))}
           <button
             type="button"
-            onClick={() => openGroupDialog('create')}
+            onClick={() => setCreateJoinOpen(true)}
             className={`${styles.circleTile} ${styles.createCircle}`}
-            aria-label="New group"
-            title="New group"
+            aria-label="Create or join a group"
+            title="Create or join a group"
           >
             <Icon name="plus" />
           </button>
         </nav>
 
+        {/* Rounded Channel / Discover Panel (#2B2D31) */}
         <div className={styles.channelSidebar}>
           <header className={styles.channelHeading}>
-            <strong>{showGroupSidebar ? selectedGroupName || 'CircleUp' : 'Messages'}</strong>
-            {showGroupSidebar ? (
+            <strong>{showingHome ? 'Discover' : selectedGroupName || 'Circle'}</strong>
+            {!showingHome && selectedGroupId && (
               <button
                 type="button"
-                className={`${styles.iconButton} ${styles.channelSettings}`}
-                aria-label="Group settings"
-                title="Open group settings"
-                onClick={() => navigate('groups')}
+                className={styles.iconButton}
+                style={{ color: 'var(--green)' }}
+                aria-label="Invite people to this group"
+                title="Invite people"
+                onClick={() => setInviteOpen(true)}
               >
-                <Icon name="sliders" size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={`${styles.iconButton} ${styles.channelSettings}`}
-                aria-label="Join a group"
-                title="Join a group"
-                aria-expanded={joinPopoverOpen}
-                onClick={() => setJoinPopoverOpen(prev => !prev)}
-              >
-                <Icon name="userPlus" size={17} />
+                <Icon name="plus" size={18} />
               </button>
             )}
             <button
@@ -430,132 +455,296 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
 
           <nav
             className={styles.channelList}
-            aria-label={showGroupSidebar ? 'Group sections' : 'Direct messages'}
+            aria-label={showingHome ? 'Discover and direct messages' : 'Group channels'}
           >
-            {showGroupSidebar ? (
+            <div className={styles.dmSearchWrap}>
+              <Icon name="search" size={15} />
+              <input
+                aria-label={showingHome ? 'Search DMs and circles' : 'Search channels'}
+                placeholder={showingHome ? 'Search DMs & circles…' : 'Search channels…'}
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+              />
+              {showingHome && (
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  style={{ width: 28, minHeight: 28, color: addFriendOpen ? '#bcc2ff' : undefined }}
+                  aria-label="Add friend"
+                  title="Add friend"
+                  aria-expanded={addFriendOpen}
+                  onClick={() => {
+                    setAddFriendOpen(v => !v);
+                    setFriendError('');
+                    setFriendNotice('');
+                  }}
+                >
+                  <Icon name="userPlus" size={16} />
+                </button>
+              )}
+            </div>
+
+            {showingHome ? (
               <>
-                {groupSections.map(item => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className={styles.channelRow}
-                    aria-current={
-                      view === item.view && (!item.section || activitySection === item.section)
-                        ? 'page'
-                        : undefined
-                    }
-                    onClick={() => (item.section ? openActivity(item.section) : navigate(item.view))}
-                  >
-                    <Icon name={item.icon} size={17} />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-                <div className={styles.voiceChannel}>
-                  <button
-                    type="button"
-                    className={styles.channelRow}
-                    aria-label="Group Call"
-                    aria-current={view === 'calls' ? 'page' : undefined}
-                    onClick={() => navigate('calls')}
-                  >
-                    <Icon name="speaker" size={17} />
-                    <span>Group Call</span>
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className={styles.dmSearchWrap}>
-                  <Icon name="search" size={15} />
-                  <input
-                    aria-label="Search direct messages"
-                    placeholder="Search"
-                    value={dmSearch}
-                    onChange={event => setDmSearch(event.target.value)}
-                  />
-                </div>
-                {joinPopoverOpen && (
+                {addFriendOpen && (
                   <div className={styles.addFriendBox}>
-                    <strong>Join or create a circle</strong>
-                    <small>Friend DMs are coming soon. You can create a group or join with an invite token now.</small>
-                    <button type="button" onClick={() => openGroupDialog('join')}>
-                      Join with invite token
+                    <strong>Add Friend</strong>
+                    <small>Send a friend request by registered email.</small>
+                    <input
+                      className={styles.groupInput}
+                      type="email"
+                      placeholder="friend@example.com"
+                      value={friendEmail}
+                      onChange={e => setFriendEmail(e.target.value)}
+                    />
+                    {friendError && (
+                      <small style={{ color: '#ffb4b6' }}>{friendError}</small>
+                    )}
+                    {friendNotice && (
+                      <small style={{ color: '#5fd18b' }}>{friendNotice}</small>
+                    )}
+                    <button
+                      type="button"
+                      disabled={friendBusy || !friendEmail.trim()}
+                      onClick={() => void submitFriendByEmail()}
+                    >
+                      {friendBusy ? 'Sending…' : 'Send Friend Request'}
                     </button>
                   </div>
                 )}
-                <h2 className={styles.railSection}>Direct Messages</h2>
-                <p>No DMs yet. Direct messaging and friend requests aren&apos;t connected on this branch yet.</p>
 
-                <div className={styles.sidebarDivider} aria-hidden="true" />
-                <h2 className={styles.railSection}>Personal</h2>
-                <button
-                  type="button"
-                  className={styles.channelRow}
-                  aria-current={view === 'notifications' ? 'page' : undefined}
-                  onClick={() => navigate('notifications')}
-                >
-                  <Icon name="bell" size={17} />
-                  <span>Notifications</span>
-                  {unreadCount > 0 && (
-                    <span className={styles.sidebarBadge}>{unreadCount > 9 ? '9+' : unreadCount}</span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className={styles.channelRow}
-                  aria-current={view === 'guardian' ? 'page' : undefined}
-                  onClick={() => navigate('guardian')}
-                >
-                  <Icon name="shield" size={17} />
-                  <span>Guardian &amp; consent</span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.channelRow}
-                  aria-current={view === 'safety' ? 'page' : undefined}
-                  onClick={() => navigate('safety')}
-                >
-                  <Icon name="shield" size={17} />
-                  <span>Safety and privacy</span>
-                </button>
-                <button
-                  type="button"
-                  className={styles.channelRow}
-                  onClick={() => openGroupDialog('join')}
-                >
-                  <Icon name="userPlus" size={17} />
-                  <span>Join a group</span>
-                </button>
+                {(social.incoming.length > 0 || social.outgoing.length > 0) && (
+                  <>
+                    <h2 className={styles.railSection}>
+                      FRIEND REQUESTS · {social.incoming.length + social.outgoing.length}
+                    </h2>
+                    {social.incoming.map(req => (
+                      <div key={req.friendshipId} className={styles.memberRow} style={{ background: 'var(--bg-user)', borderRadius: 8, marginBottom: 4 }}>
+                        <span className={styles.avatar} aria-hidden="true">
+                          {getInitials(req.displayName)}
+                        </span>
+                        <div className={styles.dmRowText}>
+                          <strong>{req.displayName}</strong>
+                          <small>Incoming request</small>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.iconButton}
+                          style={{ width: 28, minHeight: 28, background: 'var(--green)', color: '#1e1f22' }}
+                          aria-label={`Accept ${req.displayName}`}
+                          onClick={() => void respondIncoming(req.friendshipId, true)}
+                        >
+                          <Icon name="check" size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.iconButton}
+                          style={{ width: 28, minHeight: 28, background: 'var(--bg-selected)' }}
+                          aria-label={`Decline ${req.displayName}`}
+                          onClick={() => void respondIncoming(req.friendshipId, false)}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    {social.outgoing.map(req => (
+                      <div key={req.friendshipId} className={styles.memberRow} style={{ background: 'var(--bg-user)', borderRadius: 8, marginBottom: 4 }}>
+                        <span className={styles.avatar} aria-hidden="true">
+                          {getInitials(req.displayName)}
+                        </span>
+                        <div className={styles.dmRowText}>
+                          <strong>{req.displayName}</strong>
+                          <small>Pending · Sent</small>
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.iconButton}
+                          style={{ width: 28, minHeight: 28, background: 'var(--bg-selected)' }}
+                          aria-label={`Cancel request to ${req.displayName}`}
+                          onClick={() => void cancelOutgoing(req.friendshipId)}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                )}
+
+                <h2 className={styles.railSection}>
+                  DIRECT MESSAGES · {filteredFriends.length}
+                </h2>
+                {filteredFriends.map(f => {
+                  const preview = f.lastMessage
+                    ? (f.lastSenderId === currentUserId ? 'You: ' : '') + f.lastMessage
+                    : 'Click to start a private chat';
+                  return (
+                    <button
+                      key={f.friendshipId}
+                      type="button"
+                      className={`${styles.channelRow} ${styles.dmRow}`}
+                      aria-current={view === 'dm' && activeDm?.peerId === f.userId ? 'page' : undefined}
+                      onClick={() => openDm(f.userId, f.displayName)}
+                    >
+                      <span className={styles.avatar} aria-hidden="true">
+                        {getInitials(f.displayName)}
+                        <i className={styles.onlineDot} />
+                      </span>
+                      <span className={styles.dmRowText}>
+                        <span style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                          <strong>{f.displayName}</strong>
+                          {f.lastMessageAt && <small>{shortTime(f.lastMessageAt)}</small>}
+                        </span>
+                        <small>{preview}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+                {!filteredFriends.length && (
+                  <p>
+                    {q ? 'No matching friends.' : 'No direct messages yet. Add a friend to start chatting.'}
+                  </p>
+                )}
+
+                <h2 className={styles.railSection}>
+                  YOUR CIRCLES · {filteredGroups.length}
+                </h2>
+                {filteredGroups.map(g => (
+                  <button
+                    key={g.groupId}
+                    type="button"
+                    className={`${styles.channelRow} ${styles.dmRow}`}
+                    aria-current={!showingHome && selectedGroupId === g.groupId ? 'page' : undefined}
+                    onClick={() => {
+                      selectGroup(g.groupId, g.name);
+                      setMenuScope('group');
+                    }}
+                  >
+                    <span className={styles.avatar} style={{ background: selectedGroupId === g.groupId ? 'var(--accent)' : undefined }} aria-hidden="true">
+                      {getInitials(g.name)}
+                    </span>
+                    <span className={styles.dmRowText}>
+                      <strong>{g.name}</strong>
+                      <small>{g.memberCount} {g.memberCount === 1 ? 'member' : 'members'}</small>
+                    </span>
+                  </button>
+                ))}
+                {!filteredGroups.length && !q && (
+                  <button
+                    type="button"
+                    className={styles.primaryAction}
+                    style={{ margin: '8px 6px' }}
+                    onClick={() => setCreateJoinOpen(true)}
+                  >
+                    Create or join a group
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <h2 className={styles.railSection}>CHANNEL</h2>
+                {(!q || 'chat'.includes(q)) && (
+                  <button
+                    type="button"
+                    className={styles.channelRow}
+                    aria-current={view === 'chat' ? 'page' : undefined}
+                    onClick={() => navigate('chat')}
+                  >
+                    <Icon name="hash" size={17} />
+                    <span>Chat</span>
+                  </button>
+                )}
+
+                <h2 className={styles.railSection}>CIRCLE TOOLS</h2>
+                {groupTools
+                  .filter(item => !q || item.label.toLowerCase().includes(q))
+                  .map(item => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      className={styles.channelRow}
+                      aria-current={
+                        view === item.view && (!item.section || activitySection === item.section)
+                          ? 'page'
+                          : undefined
+                      }
+                      onClick={() => (item.section ? openActivity(item.section) : navigate(item.view))}
+                    >
+                      <Icon name={item.icon} size={17} />
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+
+                <h2 className={styles.railSection}>VOICE</h2>
+                {(!q || 'group call'.includes(q)) && (
+                  <div className={styles.voiceChannel}>
+                    <button
+                      type="button"
+                      className={styles.channelRow}
+                      aria-label="Group call"
+                      aria-current={view === 'calls' ? 'page' : undefined}
+                      onClick={() => navigate('calls')}
+                    >
+                      <Icon name="speaker" size={17} />
+                      <span>Group call</span>
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </nav>
         </div>
 
-        <button
-          type="button"
-          className={styles.userDock}
-          aria-label="Profile settings"
-          aria-current={view === 'account' ? 'page' : undefined}
-          onClick={() => {
-            closeNavigation();
-            setProfileOpen(true);
-            settingsDialog.current?.showModal();
-          }}
-        >
-          <span className={styles.avatar}>
-            {profileName ? profileName.charAt(0).toUpperCase() : 'C'}
-            <i className={styles.onlineDot} aria-hidden="true" />
+        {/* Floating bottom User Dock (Bell, Shield, Settings Gear) */}
+        <div className={styles.userDock} style={{ cursor: 'default' }}>
+          <span className={styles.avatar} aria-hidden="true">
+            {profileName ? getInitials(profileName) : 'C'}
+            <i className={styles.onlineDot} />
           </span>
-          <div className={styles.userMetaText}>
-            <strong title={profileName || 'Your account'}>{profileName || 'Your account'}</strong>
+          <div className={styles.userMetaText} style={{ flex: 1 }}>
+            <strong title={profileName}>{profileName}</strong>
             <small>Online</small>
           </div>
-          <span className={styles.settingsIcon}>
-            <Icon name="settings" size={18} />
-          </span>
-        </button>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Notifications"
+            title="Notifications"
+            style={{ position: 'relative' }}
+            onClick={() => navigate('notifications')}
+          >
+            <Icon name="bell" size={17} />
+            {unreadCount > 0 && (
+              <span className={styles.railBadge} style={{ right: 0, top: 0, bottom: 'auto' }}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Guardian"
+            title="Guardian"
+            onClick={() => navigate('guardian')}
+          >
+            <Icon name="shield" size={17} />
+          </button>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Profile settings"
+            title="Profile settings"
+            onClick={() => {
+              closeNavigation();
+              setProfileOpen(true);
+              settingsDialog.current?.showModal();
+            }}
+          >
+            <Icon name="settings" size={17} />
+          </button>
+        </div>
       </aside>
 
+      {/* Modals */}
       <dialog
         ref={settingsDialog}
         className={styles.settingsDialog}
@@ -576,92 +765,30 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
         {profileOpen && <AccountPanel onSignOut={onSignOut} onProfileChange={setProfileName} />}
       </dialog>
 
-      <dialog
-        ref={groupDialogRef}
-        className={styles.groupDialog}
-        aria-labelledby="group-dialog-title"
-        onClose={() => {
-          if (groupDialog) closeGroupDialog();
-        }}
-      >
-        <div className={styles.dialogHeader}>
-          <h2 id="group-dialog-title">{groupDialog === 'join' ? 'Join a group' : 'New group'}</h2>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="Close"
-            onClick={closeGroupDialog}
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        {groupDialog === 'create' ? (
-          <form className={styles.groupDialogBody} onSubmit={event => void handleCreateGroup(event)}>
-            {groupDialogError && <p className={styles.groupError} role="alert">{groupDialogError}</p>}
-            <label className={styles.groupField}>
-              New group name
-              <input
-                className={styles.groupInput}
-                value={groupNameInput}
-                onChange={event => setGroupNameInput(event.target.value)}
-                placeholder="Weekend trip"
-                maxLength={80}
-                required
-                autoFocus
-              />
-            </label>
-            <div className={styles.groupActions}>
-              <button
-                type="submit"
-                className={styles.primaryAction}
-                disabled={groupDialogPending || !groupNameInput.trim()}
-              >
-                {groupDialogPending ? 'Creating…' : 'Create group'}
-              </button>
-              <button
-                type="button"
-                className={styles.secondaryAction}
-                onClick={closeGroupDialog}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : groupDialog === 'join' ? (
-          <div className={styles.groupDialogBody}>
-            {groupDialogError && <p className={styles.groupError} role="alert">{groupDialogError}</p>}
-            <label className={styles.groupField}>
-              Invitation token
-              <input
-                className={styles.groupInput}
-                value={inviteTokenInput}
-                onChange={event => setInviteTokenInput(event.target.value)}
-                placeholder="Paste invite token"
-                autoFocus
-              />
-            </label>
-            <div className={styles.groupActions}>
-              <button
-                type="button"
-                className={styles.greenAction}
-                disabled={groupDialogPending || !inviteTokenInput.trim()}
-                onClick={() => void handleRespondInvite(true)}
-              >
-                Accept invite
-              </button>
-              <button
-                type="button"
-                className={styles.secondaryAction}
-                disabled={groupDialogPending || !inviteTokenInput.trim()}
-                onClick={() => void handleRespondInvite(false)}
-              >
-                Decline
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </dialog>
+      <MemberProfileModal
+        member={profileTarget}
+        social={social}
+        onClose={() => setProfileTarget(undefined)}
+        onSocialChanged={loadSocial}
+        onOpenDm={openDm}
+      />
 
+      <InviteModal
+        visible={inviteOpen}
+        groupId={selectedGroupId}
+        groupName={selectedGroupName || 'Group'}
+        friends={social.friends}
+        onClose={() => setInviteOpen(false)}
+        onDmSent={() => void loadSocial()}
+      />
+
+      <CreateJoinGroupModal
+        visible={createJoinOpen}
+        onClose={() => setCreateJoinOpen(false)}
+        onSuccess={(groupId, groupName) => refreshGroups(groupId, groupName)}
+      />
+
+      {/* Main Content Stage (clean header — no call or settings redirect buttons) */}
       <main className={styles.conversationStage}>
         <header className={styles.conversationHeader}>
           <button
@@ -675,8 +802,10 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
           >
             <Icon name="menu" />
           </button>
-          {view === 'messages' && <Icon name="Chat" size={19} />}
+          {view === 'messages' && <Icon name="compass" size={19} />}
+          {view === 'dm' && <Icon name="at" size={19} />}
           {view === 'chat' && <Icon name="hash" size={19} />}
+          {view === 'members' && <Icon name="members" size={19} />}
           {view === 'groups' && <Icon name="overview" size={18} />}
           {view === 'activity' && <Icon name="activity" size={19} />}
           {view === 'location' && <Icon name="pin" size={19} />}
@@ -688,46 +817,40 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             <h1>{headerTitle}</h1>
             <small>{headerSubtitle}</small>
           </div>
-          {showGroupSidebar && (
-            <>
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label="Join a group"
-                title="Join a group"
-                onClick={() => openGroupDialog('join')}
-              >
-                <Icon name="plus" size={18} />
-              </button>
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label="Members"
-                title="Members"
-                aria-expanded={showMembers}
-                aria-controls={showMembers ? 'circle-members' : undefined}
-                onClick={() => setShowMembers(prev => !prev)}
-              >
-                <Icon name="members" size={18} />
-              </button>
-            </>
-          )}
         </header>
 
-        <div className={`${styles.stageBody} ${showMembers && showGroupSidebar ? styles.withMembers : ''}`}>
+        <div className={styles.stageBody}>
           <div className={styles.stageContent}>
             {view === 'account' ? (
               <AccountPanel onSignOut={onSignOut} onProfileChange={setProfileName} />
             ) : view === 'safety' ? (
               <SafetyPanel />
+            ) : view === 'dm' && activeDm ? (
+              <DirectChatPanel
+                key={activeDm.peerId}
+                peerId={activeDm.peerId}
+                peerName={activeDm.peerName}
+                onMessageSent={() => void loadSocial()}
+              />
             ) : view === 'chat' ? (
-              <GroupChatPanel key={selectedGroupId} groupId={selectedGroupId} groupName={activeGroup?.name || selectedGroupName} />
+              <GroupChatPanel
+                key={selectedGroupId}
+                groupId={selectedGroupId}
+                groupName={activeGroup?.name || selectedGroupName}
+                onPressProfile={target => setProfileTarget(target)}
+              />
+            ) : view === 'members' ? (
+              <MembersPanel
+                groupId={selectedGroupId}
+                currentUserId={currentUserId}
+                onSelectMember={target => setProfileTarget(target)}
+              />
             ) : view === 'groups' ? (
               <GroupsPanel
                 selectedGroupId={selectedGroupId}
                 onSelectGroup={selectGroup}
                 onGroupsChange={setGroups}
-                onOpenDialog={openGroupDialog}
+                onOpenDialog={() => setCreateJoinOpen(true)}
                 onOpenActivity={openActivity}
                 onOpenChat={() => navigate('chat')}
                 onOpenMap={() => navigate('location')}
@@ -746,6 +869,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
               <CallsPanel
                 groupId={selectedGroupId}
                 groupName={selectedGroupName}
+                currentUserId={currentUserId}
                 featureEnabled={callsEnabled}
                 maxParticipantsLimit={maxCallParticipants}
                 maxDurationSecondsLimit={maxCallDurationSeconds}
@@ -758,7 +882,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
                 onUnreadCountChange={setUnreadCount}
                 onNavigate={(next, groupId, section) => {
                   if (groupId) {
-                    selectGroup(groupId, groups.find(group => group.groupId === groupId)?.name ?? '');
+                    selectGroup(groupId, groups.find(g => g.groupId === groupId)?.name ?? '');
                   }
                   if (section) setActivitySection(section);
                   navigate(next);
@@ -769,106 +893,25 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             ) : (
               <div className={styles.workspaceEmpty}>
                 <span className={styles.emptyIcon}>
-                  <Icon name="Chat" size={30} />
+                  <Icon name="compass" size={30} />
                 </span>
-                <h1>{groups.length ? 'Direct Messages & Friends' : 'Start your first group'}</h1>
+                <h1>Welcome to CircleUp</h1>
                 <p role="status">
-                  {groups.length
-                    ? 'Choose a circle from the rail or create a new one. Direct messaging and friend requests are not yet available on this backend.'
-                    : 'Create your first circle or join one with an invitation token to get started.'}
+                  Pick a circle or friend from Discover on the left, or create/join a group to get started.
                 </p>
                 <div className={styles.emptyActions}>
                   <button
                     type="button"
                     className={styles.primaryAction}
-                    onClick={() => openGroupDialog('create')}
+                    onClick={() => setCreateJoinOpen(true)}
                   >
-                    New group
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.secondaryAction}
-                    onClick={() => openGroupDialog('join')}
-                  >
-                    Join with token
+                    Create or join a group
                   </button>
                 </div>
               </div>
             )}
           </div>
-
-          {showMembers && showGroupSidebar && (
-            <aside className={styles.membersRail} id="circle-members" aria-label="Members">
-              <div className={styles.membersHeading}>
-                <h2>Group members</h2>
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  aria-label="Close members"
-                  onClick={() => setShowMembers(false)}
-                >
-                  <Icon name="close" />
-                </button>
-              </div>
-              {ownerMembers.length > 0 && (
-                <>
-                  <div className={styles.railSection}>Owner</div>
-                  {ownerMembers.map(member => (
-                    <div key={member.membershipId} className={styles.memberRow}>
-                      <span className={styles.avatar} aria-hidden="true">
-                        {getInitials(member.displayName || 'O')}
-                        <i className={styles.onlineDot} />
-                      </span>
-                      <div className={styles.memberRowText}>
-                        <strong>{member.displayName}</strong>
-                        <small>{roleLabel(member.role)}</small>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              )}
-              <div className={styles.railSection}>Members ({regularMembers.length})</div>
-              {regularMembers.map(member => (
-                <div key={member.membershipId} className={styles.memberRow}>
-                  <span className={styles.avatar} aria-hidden="true">
-                    {getInitials(member.displayName || 'M')}
-                  </span>
-                  <div className={styles.memberRowText}>
-                    <strong>{member.displayName}</strong>
-                    <small>{roleLabel(member.role)}</small>
-                  </div>
-                </div>
-              ))}
-              {groupMembers.length === 0 && (
-                <p style={{ padding: '6px', color: 'var(--muted)', fontSize: '13px' }}>No members loaded.</p>
-              )}
-            </aside>
-          )}
         </div>
-        <nav className={styles.mobileDock} aria-label="Quick navigation">
-          {shortcuts.map(({ id, icon, title }) => (
-            <button
-              type="button"
-              key={id}
-              aria-current={view === id || (id === 'account' && profileOpen) ? 'page' : undefined}
-              disabled={id === 'chat' && !selectedGroupId}
-              onClick={() => {
-                if (id === 'account') {
-                  setProfileOpen(true);
-                  settingsDialog.current?.showModal();
-                } else {
-                  navigate(id);
-                }
-              }}
-            >
-              <Icon name={icon} size={20} />
-              {title}
-              {id === 'notifications' && unreadCount > 0 && (
-                <span aria-label={unreadCount + ' unread'}>{Math.min(99, unreadCount)}{unreadCount > 99 && '+'}</span>
-              )}
-            </button>
-          ))}
-        </nav>
       </main>
     </div>
   );

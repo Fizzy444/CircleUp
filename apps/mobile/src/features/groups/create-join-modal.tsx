@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { ConnectError } from '@connectrpc/connect';
 import { groupsClient } from '../auth/grpc';
+import { useKeyboardOffset } from '../../components/discord-ui';
 import { mobileColors } from '../mobile-styles';
 
 type Mode = 'choose' | 'create' | 'join';
@@ -30,6 +31,7 @@ export function CreateJoinGroupModal({
   const [inviteToken, setInviteToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const keyboardOffset = useKeyboardOffset(20);
 
   function resetAndClose() {
     setMode('choose');
@@ -86,7 +88,7 @@ export function CreateJoinGroupModal({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={resetAndClose}>
-      <Pressable style={s.backdrop} onPress={resetAndClose}>
+      <Pressable style={[s.backdrop, { paddingBottom: keyboardOffset }]} onPress={resetAndClose}>
         <Pressable style={s.sheet} onPress={() => undefined} accessibilityViewIsModal>
           <View style={s.handle} />
 
