@@ -7,7 +7,7 @@ import {
   type NotificationItem,
 } from '@circleup/generated/web/notifications/v1/notifications_pb';
 import { notificationsClient } from '../auth/grpc';
-import { sharedStyles as styles } from '../mobile-styles';
+import { mobileColors, sharedStyles as styles } from '../mobile-styles';
 
 export type MobileTab = 'groups' | 'activity' | 'location' | 'calls' | 'notifications' | 'guardian' | 'account';
 
@@ -146,6 +146,7 @@ export function NotificationsScreen({
           onChangeText={setTokenInput}
           autoCapitalize="none"
           placeholder="Paste FCM token"
+          placeholderTextColor={mobileColors.secondary}
         />
         <Pressable
           accessibilityRole="button"

@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, PermissionsAndroid, Platform, Pressable, Text, View } from 'react-native';
 import { requestRecordingPermissionsAsync } from 'expo-audio';
@@ -10,7 +11,7 @@ import {
   type LiveKitConnection,
 } from '@circleup/generated/web/calls/v1/calls_pb';
 import { callsClient } from '../auth/grpc';
-import { sharedStyles as styles } from '../mobile-styles';
+import { mobileColors, sharedStyles as styles } from '../mobile-styles';
 
 function statusLabel(status: CallStatus): string {
   switch (status) {
@@ -390,52 +391,82 @@ export function CallsScreen({
           </View>
         ) : null}
 
-        <View style={styles.row}>
+        <View style={[styles.row, { justifyContent: 'center', gap: 16, paddingVertical: 6 }]}>
           <Pressable
             accessibilityRole="button"
-            style={[
-              micEnabled && micPermission === 'granted' ? styles.button : styles.secondaryButton,
-              { flex: 1 },
-            ]}
+            accessibilityLabel={micPermission !== 'granted' ? 'Allow mic' : micEnabled ? 'Mute mic' : 'Unmute mic'}
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: 27,
+              backgroundColor: micEnabled && micPermission === 'granted' ? mobileColors.text : mobileColors.input,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
             onPress={() => void handleToggleMic()}
           >
-            <Text
-              style={
-                micEnabled && micPermission === 'granted'
-                  ? styles.buttonText
-                  : styles.secondaryButtonText
-              }
-            >
-              {micPermission !== 'granted' ? 'Allow mic' : micEnabled ? 'Mute mic' : 'Unmute mic'}
-            </Text>
+            <Feather
+              name={micEnabled && micPermission === 'granted' ? 'mic' : 'mic-off'}
+              size={22}
+              color={micEnabled && micPermission === 'granted' ? mobileColors.rail : mobileColors.text}
+            />
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            style={[
-              camEnabled && camPermission === 'granted' ? styles.button : styles.secondaryButton,
-              { flex: 1 },
-            ]}
+            accessibilityLabel={camPermission !== 'granted' ? 'Allow cam' : camEnabled ? 'Cam off' : 'Cam on'}
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: 27,
+              backgroundColor: camEnabled && camPermission === 'granted' ? mobileColors.text : mobileColors.input,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
             onPress={() => void handleToggleCam()}
           >
-            <Text
-              style={
-                camEnabled && camPermission === 'granted'
-                  ? styles.buttonText
-                  : styles.secondaryButtonText
-              }
-            >
-              {camPermission !== 'granted' ? 'Allow cam' : camEnabled ? 'Cam off' : 'Cam on'}
-            </Text>
+            <Feather
+              name={camEnabled && camPermission === 'granted' ? 'video' : 'video-off'}
+              size={22}
+              color={camEnabled && camPermission === 'granted' ? mobileColors.rail : mobileColors.text}
+            />
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            style={styles.secondaryButton}
+            accessibilityLabel={speakerOn ? 'Speaker on' : 'Earpiece'}
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: 27,
+              backgroundColor: speakerOn ? mobileColors.selected : mobileColors.input,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
             onPress={() => setSpeakerOn(v => !v)}
           >
-            <Text style={styles.secondaryButtonText}>
-              {speakerOn ? 'Speaker' : 'Earpiece'}
-            </Text>
+            <Feather
+              name={speakerOn ? 'volume-2' : 'volume-1'}
+              size={22}
+              color={mobileColors.text}
+            />
           </Pressable>
+          {activeCall ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Leave call"
+              disabled={pending}
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: 27,
+                backgroundColor: mobileColors.dangerSolid,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() => void handleLeave()}
+            >
+              <Feather name="phone-off" size={22} color="#FFFFFF" />
+            </Pressable>
+          ) : null}
         </View>
 
         {activeCall ? (
@@ -453,17 +484,19 @@ export function CallsScreen({
               accessibilityRole="button"
               disabled={pending || !groupId || !featureEnabled}
               onPress={() => void handleStartCall(CallType.AUDIO)}
-              style={[styles.button, { flex: 1 }, (pending || !groupId || !featureEnabled) && styles.buttonDisabled]}
+              style={[styles.button, { flex: 1, flexDirection: 'row', gap: 8, backgroundColor: mobileColors.live }, (pending || !groupId || !featureEnabled) && styles.buttonDisabled]}
             >
+              <Feather name="phone" size={16} color="#FFFFFF" />
               <Text style={styles.buttonText}>Audio call</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               disabled={pending || !groupId || !featureEnabled}
               onPress={() => void handleStartCall(CallType.VIDEO)}
-              style={[styles.secondaryButton, { flex: 1 }, (pending || !groupId || !featureEnabled) && styles.buttonDisabled]}
+              style={[styles.button, { flex: 1, flexDirection: 'row', gap: 8 }, (pending || !groupId || !featureEnabled) && styles.buttonDisabled]}
             >
-              <Text style={styles.secondaryButtonText}>Video call</Text>
+              <Feather name="video" size={16} color="#FFFFFF" />
+              <Text style={styles.buttonText}>Video call</Text>
             </Pressable>
           </View>
         )}

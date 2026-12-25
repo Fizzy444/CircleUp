@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { ConnectError } from '@connectrpc/connect';
@@ -10,6 +11,7 @@ import {
 } from '@circleup/generated/web/groups/v1/groups_pb';
 import { groupsClient } from '../auth/grpc';
 import { mobileColors, sharedStyles as styles } from '../mobile-styles';
+import { DiscordAvatar } from '../../components/discord-ui';
 import type { ActivitySection } from '@circleup/circles';
 
 function roleLabel(role: GroupRole): string {
@@ -382,12 +384,46 @@ export function GroupsScreen({
 
       {selectedGroup ? (
         <>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Plan your next meetup</Text>
-          <Pressable accessibilityRole="button" style={styles.button} onPress={() => onOpenActivity('Events')}><Text style={styles.buttonText}>Open events</Text></Pressable>
+        <View style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <DiscordAvatar name={selectedGroup.name} size={48} squircle selected />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text style={styles.cardTitle}>Plan your next meetup</Text>
+            <Text style={styles.subtitle}>Events, shared album, expenses, and polls</Text>
+          </View>
+          <Pressable accessibilityRole="button" style={styles.button} onPress={() => onOpenActivity('Events')}>
+            <Text style={styles.buttonText}>Events</Text>
+          </Pressable>
         </View>
-        <View style={styles.card}>
-          {(['Events', 'Photos', 'Expenses', 'Polls'] as const).map(section => <Pressable key={section} accessibilityRole="button" onPress={() => onOpenActivity(section)} style={[styles.rowBetween, { minHeight: 44, borderBottomWidth: 1, borderColor: mobileColors.border }]}><Text style={styles.itemTitle}>{section === 'Photos' ? 'Album' : section}</Text><Text style={styles.itemMeta}>›</Text></Pressable>)}
+        <View style={[styles.card, { paddingVertical: 6, gap: 0 }]}>
+          {([
+            ['Events', 'Events', 'calendar'],
+            ['Photos', 'Album', 'image'],
+            ['Expenses', 'Expenses', 'credit-card'],
+            ['Polls', 'Polls', 'bar-chart-2'],
+          ] as const).map(([section, label, icon], idx) => (
+            <Pressable
+              key={section}
+              accessibilityRole="button"
+              onPress={() => onOpenActivity(section)}
+              style={({ pressed }) => [
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 12,
+                  minHeight: 48,
+                  paddingHorizontal: 4,
+                  borderBottomWidth: idx < 3 ? 1 : 0,
+                  borderColor: mobileColors.divider,
+                  borderRadius: 8,
+                },
+                pressed && { backgroundColor: mobileColors.hover },
+              ]}
+            >
+              <Feather name={icon} size={18} color={mobileColors.secondary} />
+              <Text style={[styles.itemTitle, { flex: 1 }]}>{label}</Text>
+              <Feather name="chevron-right" size={18} color={mobileColors.secondary} />
+            </Pressable>
+          ))}
         </View>
         <View style={styles.card}>
           <View style={styles.rowBetween}>
@@ -448,9 +484,12 @@ export function GroupsScreen({
           {members.map(member => (
             <View key={member.membershipId} style={styles.listItem}>
               <View style={styles.rowBetween}>
-                <View style={styles.row}><View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: mobileColors.primaryMuted, alignItems: 'center', justifyContent: 'center' }}><Text style={styles.itemTitle}>{member.displayName?.charAt(0).toUpperCase() || '?'}</Text></View><Text style={styles.itemTitle}>{member.displayName}</Text></View>
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{roleLabel(member.role)}</Text>
+                <View style={styles.row}>
+                  <DiscordAvatar name={member.displayName} size={36} online dotBorderColor={mobileColors.dock} />
+                  <Text style={styles.itemTitle}>{member.displayName}</Text>
+                </View>
+                <View style={[styles.badge, member.role === GroupRole.OWNER && { backgroundColor: 'rgba(88, 101, 242, 0.25)' }]}>
+                  <Text style={[styles.badgeText, member.role === GroupRole.OWNER && { color: mobileColors.link }]}>{roleLabel(member.role)}</Text>
                 </View>
               </View>
               <Text selectable style={styles.itemMeta}>{member.userId}</Text>

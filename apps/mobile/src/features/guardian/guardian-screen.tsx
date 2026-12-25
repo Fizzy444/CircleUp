@@ -199,6 +199,7 @@ export function GuardianScreen({ accessToken }: { accessToken: string }) {
           onChangeText={setIdentifier}
           autoCapitalize="none"
           placeholder="Guardian email or user ID"
+          placeholderTextColor={mobileColors.secondary}
         />
         <TextInput
           accessibilityLabel="Relationship"
@@ -206,6 +207,7 @@ export function GuardianScreen({ accessToken }: { accessToken: string }) {
           value={relationship}
           onChangeText={setRelationship}
           placeholder="parent"
+          placeholderTextColor={mobileColors.secondary}
         />
         <Pressable
           accessibilityRole="button"

@@ -4,8 +4,14 @@ import { mobileColors } from './features/mobile-styles';
 
 export default function App() {
   return (
-    <View style={{ flex: 1, backgroundColor: mobileColors.canvas, paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0 }}>
-      <StatusBar barStyle="light-content" />
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: mobileColors.rail,
+        paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+      }}
+    >
+      <StatusBar barStyle="light-content" backgroundColor={mobileColors.rail} translucent={false} />
       <LoginScreen />
     </View>
   );
