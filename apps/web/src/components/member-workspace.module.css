@@ -672,7 +672,60 @@
   }
 }
 
+.mobileDock { display: none; }
 @media (max-width: 768px) {
+  .conversationHeader {
+    min-height: 60px;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .conversationTitle h1 { font-size: 17px; }
+  .conversationTitle small { font-size: 13px; color: var(--ink-secondary); }
+  .conversationHeader .iconButton {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: var(--bg-rail);
+  }
+  .mobileDock {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: none;
+    gap: 4px;
+    padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+    background: var(--bg-dock);
+    border-top: 1px solid var(--divider);
+  }
+  .mobileDock button {
+    display: grid;
+    position: relative;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    min-height: 56px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mobileDock button[aria-current] { background: var(--bg-selected); color: #bcc2ff; }
+  .mobileDock button:disabled { opacity: .45; cursor: default; }
+  .mobileDock span {
+    position: absolute;
+    top: 2px;
+    left: 55%;
+    min-width: 18px;
+    line-height: 18px;
+    padding: 0 4px;
+    border-radius: 10px;
+    background: var(--danger);
+    color: white;
+    font-size: 11px;
+  }
+
   .messenger {
     grid-template-columns: minmax(0, 1fr);
   }

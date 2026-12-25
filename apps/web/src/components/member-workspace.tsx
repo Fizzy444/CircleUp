@@ -24,6 +24,7 @@ import type { ActivitySection } from '@circleup/circles';
 type WorkspaceView = NotificationTargetView | 'activity' | 'chat';
 
 const paths = {
+  profile: 'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   Chat: 'M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.6A8.5 8.5 0 1 1 21 11.5Z',
   hash: 'M10 3 8 21m8-18-2 18M4 9h16M3 15h16',
   overview: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
@@ -311,6 +312,13 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
         : activitySection
       : VIEW_TITLES[view];
 
+  const shortcuts = [
+    { id: 'groups', icon: 'overview', title: 'Circles' },
+    { id: 'chat', icon: 'Chat', title: 'Chat' },
+    { id: 'notifications', icon: 'bell', title: 'Inbox' },
+    { id: 'account', icon: 'profile', title: 'You' },
+  ] as const;
+
   const headerSubtitle = showGroupSidebar
     ? activeGroup?.name || selectedGroupName
     : view === 'messages'
@@ -367,7 +375,7 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
               aria-current={showGroupSidebar && selectedGroupId === group.groupId ? 'page' : undefined}
               onClick={() => {
                 selectGroup(group.groupId, group.name);
-                navigate('groups');
+                navigate('chat');
               }}
             >
               {getInitials(group.name)}
@@ -837,6 +845,30 @@ export function MemberWorkspace({ email, onSignOut }: { email: string; onSignOut
             </aside>
           )}
         </div>
+        <nav className={styles.mobileDock} aria-label="Quick navigation">
+          {shortcuts.map(({ id, icon, title }) => (
+            <button
+              type="button"
+              key={id}
+              aria-current={view === id || (id === 'account' && profileOpen) ? 'page' : undefined}
+              disabled={id === 'chat' && !selectedGroupId}
+              onClick={() => {
+                if (id === 'account') {
+                  setProfileOpen(true);
+                  settingsDialog.current?.showModal();
+                } else {
+                  navigate(id);
+                }
+              }}
+            >
+              <Icon name={icon} size={20} />
+              {title}
+              {id === 'notifications' && unreadCount > 0 && (
+                <span aria-label={unreadCount + ' unread'}>{Math.min(99, unreadCount)}{unreadCount > 99 && '+'}</span>
+              )}
+            </button>
+          ))}
+        </nav>
       </main>
     </div>
   );

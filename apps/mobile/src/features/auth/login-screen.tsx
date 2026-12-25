@@ -1,3 +1,4 @@
+import { SignupScreen } from './signup-screen';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { restoreSession, saveSession, revokeSession } from './session';
@@ -6,6 +7,7 @@ import { WorkspaceHub } from '../workspace-hub';
 import { mobileColors } from '../mobile-styles';
 
 export function LoginScreen() {
+  const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
@@ -61,6 +63,14 @@ export function LoginScreen() {
 
     </KeyboardAvoidingView></SafeAreaView>;
   }
+  if (signup) {
+    return <SafeAreaView style={styles.safe}>
+      <Pressable accessibilityRole="button" style={{ padding: 16 }} onPress={() => setSignup(false)}>
+        <Text style={{ color: mobileColors.link }}>? Back to sign in</Text>
+      </Pressable>
+      <SignupScreen />
+    </SafeAreaView>;
+  }
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><View style={styles.panel}>
       <Text style={styles.brand}>CircleUp</Text><Text accessibilityRole="header" style={styles.title}>Sign in to CircleUp</Text>
@@ -68,9 +78,12 @@ export function LoginScreen() {
         <Text style={styles.label}>Password</Text><TextInput accessibilityLabel="Password" style={styles.input} autoComplete="current-password" secureTextEntry maxLength={256} value={password} onChangeText={setPassword} />
         {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending, busy: pending }} disabled={pending} onPress={submit} style={[styles.button, pending && { opacity: .7 }]}><Text style={styles.buttonText}>{pending ? 'Signing in…' : 'Sign in'}</Text></Pressable>
-        <Pressable accessibilityRole="button" disabled={pending} onPress={requestReset} style={{ paddingVertical: 14 }}><Text style={{ color: '#17603e', fontWeight: '600' }}>Forgot your password?</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={pending} onPress={requestReset} style={{ paddingVertical: 14 }}><Text style={{ color: mobileColors.link, fontWeight: '600' }}>Forgot your password?</Text></Pressable>
         {!!resetMessage && <Text accessibilityLiveRegion="polite" style={styles.description}>{resetMessage}</Text>}
+      <Pressable accessibilityRole="button" onPress={() => setSignup(true)} style={{ paddingVertical: 16 }}>
+        <Text style={{ color: mobileColors.link, textAlign: 'center' }}>Create account</Text>
+      </Pressable>
     </View></ScrollView>
   </KeyboardAvoidingView></SafeAreaView>;
 }
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: '#f4f7f5' }, content: { flexGrow: 1, justifyContent: 'center', padding: 24 }, panel: { alignSelf: 'center', width: '100%', maxWidth: 480, padding: 24, borderRadius: 20, borderWidth: 1, borderColor: '#d7e1da', backgroundColor: '#fff' }, brand: { color: '#17603e', fontSize: 20, fontWeight: '700', marginBottom: 24 }, title: { color: '#172b22', fontSize: 28, fontWeight: '700', marginBottom: 24 }, description: { color: '#4e6055', fontSize: 16 }, label: { color: '#172b22', fontSize: 14, fontWeight: '600', marginBottom: 6 }, input: { borderWidth: 1, borderColor: '#9caea3', borderRadius: 8, minHeight: 48, padding: 12, fontSize: 16, color: '#172b22', marginBottom: 16 }, error: { color: '#a01e28', marginBottom: 16 }, button: { backgroundColor: '#17603e', borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center', padding: 12 }, buttonText: { fontSize: 16, fontWeight: '700', color: '#fff' } });
+const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: mobileColors.canvas }, content: { flexGrow: 1, justifyContent: 'center', padding: 24 }, panel: { alignSelf: 'center', width: '100%', maxWidth: 480, padding: 24, borderRadius: 20, borderWidth: 1, borderColor: mobileColors.border, backgroundColor: mobileColors.surface }, brand: { color: mobileColors.link, fontSize: 20, fontWeight: '700', marginBottom: 24 }, title: { color: mobileColors.ink, fontSize: 28, fontWeight: '700', marginBottom: 24 }, description: { color: mobileColors.secondary, fontSize: 16 }, label: { color: mobileColors.ink, fontSize: 14, fontWeight: '600', marginBottom: 6 }, input: { borderWidth: 1, borderColor: mobileColors.inputBorder, borderRadius: 8, minHeight: 48, padding: 12, fontSize: 16, color: mobileColors.ink, marginBottom: 16 }, error: { color: mobileColors.danger, marginBottom: 16 }, button: { backgroundColor: mobileColors.primary, borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center', padding: 12 }, buttonText: { fontSize: 16, fontWeight: '700', color: '#fff' } });
