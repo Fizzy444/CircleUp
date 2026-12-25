@@ -1,0 +1,11 @@
+syntax = "proto3";
+package notifications.v1;
+
+service VerificationEmailService {
+  rpc SendVerificationEmail(SendVerificationEmailRequest) returns (SendVerificationEmailResponse);
+  rpc SendPasswordResetEmail(SendPasswordResetEmailRequest) returns (SendPasswordResetEmailResponse);
+}
+message SendVerificationEmailRequest { string email = 1; string verification_url = 2; }
+message SendVerificationEmailResponse { bool sent = 1; }
+message SendPasswordResetEmailRequest { string email = 1; string reset_url = 2; }
+message SendPasswordResetEmailResponse { bool sent = 1; }

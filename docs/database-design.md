@@ -58,6 +58,13 @@ erDiagram
       datetime updatedAt
     }
     User ||--o{ UserSession : user
+    ConsumedRefreshToken {
+      uuid id PK
+      uuid sessionId FK
+      string tokenHash UK
+      datetime consumedAt
+    }
+    UserSession ||--o{ ConsumedRefreshToken : session
     VerificationToken {
       uuid id PK
       uuid userId FK

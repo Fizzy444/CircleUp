@@ -1,16 +1,221 @@
 syntax = "proto3";
 package groups.v1;
+import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
 
 service GroupsService {
+  rpc ListMessages(ChatQuery) returns (ChatHistory);
+  rpc SendMessage(ChatWrite) returns (ChatReceipt);
+  rpc EditMessage(ChatWrite) returns (ChatReceipt);
+  rpc DeleteMessage(ChatWrite) returns (ChatReceipt);
   rpc GetMembership(GetMembershipRequest) returns (GetMembershipResponse);
   rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
   rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
+  rpc GetGroup(GetGroupRequest) returns (GetGroupResponse);
+  rpc ListMyGroups(ListMyGroupsRequest) returns (ListMyGroupsResponse);
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  rpc UpdateMemberRole(UpdateMemberRoleRequest) returns (UpdateMemberRoleResponse);
+  rpc UpdateGroupState(UpdateGroupStateRequest) returns (UpdateGroupStateResponse);
+  rpc AcceptInvitation(AcceptInvitationRequest) returns (AcceptInvitationResponse);
+  rpc DeclineInvitation(DeclineInvitationRequest) returns (DeclineInvitationResponse);
+  rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse);
+  rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse);
+  rpc InviteMemberByContact(InviteMemberByContactRequest) returns (InviteMemberByContactResponse);
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  rpc TransferOwnership(TransferOwnershipRequest) returns (TransferOwnershipResponse);
+  rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
+}
+
+enum GroupStatus {
+  GROUP_STATUS_UNSPECIFIED = 0;
+  GROUP_STATUS_ACTIVE = 1;
+  GROUP_STATUS_ARCHIVED = 2;
+  GROUP_STATUS_DELETED = 3;
+}
+
+enum GroupRole {
+  GROUP_ROLE_UNSPECIFIED = 0;
+  GROUP_ROLE_OWNER = 1;
+  GROUP_ROLE_ADMIN = 2;
+  GROUP_ROLE_MEMBER = 3;
+}
+
+message GroupSummary {
+  string group_id = 1;
+  string name = 2;
+  string owner_id = 3;
+  GroupStatus status = 4;
+  uint32 member_count = 5;
+  GroupRole my_role = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message GroupMember {
+  string membership_id = 1;
+  string user_id = 2;
+  string display_name = 3;
+  GroupRole role = 4;
+  google.protobuf.Timestamp joined_at = 5;
 }
 
 message GetMembershipRequest { string group_id = 1; string user_id = 2; }
 message GetMembershipResponse { string membership_id = 1; string group_role = 2; }
 message CreateGroupRequest { string name = 1; }
-message CreateGroupResponse { string group_id = 1; }
+message CreateGroupResponse { string group_id = 1; GroupStatus status = 2; }
 message InviteMemberRequest { string group_id = 1; uint32 usage_limit = 2; google.protobuf.Timestamp expires_at = 3; }
-message InviteMemberResponse { string invitation_id = 1; }
+message InviteMemberResponse {
+  string invitation_id = 1;
+  string invite_token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message GroupInvitationSummary {
+  string invitation_id = 1;
+  string group_id = 2;
+  string created_by_id = 3;
+  uint32 usage_limit = 4;
+  uint32 usage_count = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message AcceptInvitationRequest { string token = 1; }
+message AcceptInvitationResponse {
+  string group_id = 1;
+  string membership_id = 2;
+  GroupRole role = 3;
+}
+
+message DeclineInvitationRequest { string token = 1; }
+message DeclineInvitationResponse {
+  bool declined = 1;
+  string group_id = 2;
+}
+
+message ListInvitationsRequest {
+  string group_id = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListInvitationsResponse {
+  repeated GroupInvitationSummary invitations = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message RevokeInvitationRequest { string invitation_id = 1; }
+message RevokeInvitationResponse { string invitation_id = 1; }
+
+enum InviteChannel {
+  INVITE_CHANNEL_UNSPECIFIED = 0;
+  INVITE_CHANNEL_EMAIL = 1;
+  INVITE_CHANNEL_SMS = 2;
+}
+
+message InviteMemberByContactRequest {
+  string group_id = 1;
+  InviteChannel channel = 2;
+  string destination = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+message InviteMemberByContactResponse {
+  string invitation_id = 1;
+  InviteChannel channel = 2;
+  string masked_destination = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  bool delivery_queued = 5;
+}
+
+message RemoveMemberRequest {
+  string group_id = 1;
+  string user_id = 2;
+}
+message RemoveMemberResponse {
+  string group_id = 1;
+  string removed_user_id = 2;
+}
+
+message TransferOwnershipRequest {
+  string group_id = 1;
+  string new_owner_id = 2;
+}
+message TransferOwnershipResponse {
+  string group_id = 1;
+  string previous_owner_id = 2;
+  string new_owner_id = 3;
+}
+
+message LeaveGroupRequest {
+  string group_id = 1;
+}
+message LeaveGroupResponse {
+  string group_id = 1;
+  bool left = 2;
+}
+
+message GetGroupRequest { string group_id = 1; }
+message GetGroupResponse { GroupSummary group = 1; }
+
+message ListMyGroupsRequest {
+  optional GroupStatus status = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListMyGroupsResponse {
+  repeated GroupSummary groups = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message ListMembersRequest {
+  string group_id = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListMembersResponse {
+  repeated GroupMember members = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message UpdateMemberRoleRequest {
+  string group_id = 1;
+  string user_id = 2;
+  GroupRole role = 3;
+}
+message UpdateMemberRoleResponse {
+  string membership_id = 1;
+  GroupRole role = 2;
+}
+
+message UpdateGroupStateRequest {
+  string group_id = 1;
+  GroupStatus status = 2;
+}
+message UpdateGroupStateResponse {
+  string group_id = 1;
+  GroupStatus status = 2;
+}
+
+message ChatQuery {
+  string group_id = 1;
+  string before = 2;
+}
+message ChatWrite {
+  string group_id = 1;
+  string message_id = 2;
+  string body = 3;
+  string reply_to = 4;
+}
+message ChatReceipt { string message_id = 1; }
+message ChatEntry {
+  string message_id = 1;
+  string author = 2;
+  string body = 3;
+  string created_at = 4;
+  bool edited = 5;
+  bool mine = 6;
+  bool can_delete = 7;
+  string reply_to = 8;
+  string quote = 9;
+  string author_id = 10;
+}
+message ChatHistory {
+  repeated ChatEntry messages = 1;
+  bool more = 2;
+}

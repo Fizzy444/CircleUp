@@ -10,6 +10,6 @@
 | media | Member 3 | media_db | localhost:50057 |
 | events | Member 3 | events_db | localhost:50058 |
 
-Members own matching gateway and frontend feature directories. Member 4 owns tests, infrastructure, Docker, CI/CD, security scanning, monitoring and deployment. Shared contracts require affected owners’ review. Gateway HTTP 3000, web 3001, admin 3002, Expo Metro 8081, PostgreSQL 5432 and Redis 6379.
+Members own matching gateway and frontend feature directories. Member 4 owns tests, infrastructure, Docker, CI/CD, security scanning, monitoring and deployment. Shared contracts require affected owners’ review. Gateway gRPC-Web 3000 and native gRPC 50050, web 3001, admin 3002, Expo Metro 8081, PostgreSQL 5432 and Redis 6379.
 
 Core serves identity, groups, rules and admin packages through `CORE_GRPC_ADDRESS`. Port 50052 is retired; the six remaining domain services retain their ports.

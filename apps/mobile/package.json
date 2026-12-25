@@ -5,15 +5,29 @@
   "scripts": {
     "dev": "expo start",
     "build": "expo export --platform android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "dependencies": {
+    "@circleup/circles": "workspace:*",
+    "@circleup/generated": "workspace:*",
+    "@connectrpc/connect": "^2.4.2",
+    "@connectrpc/connect-web": "^2.4.2",
+    "@expo/vector-icons": "15.1.1",
     "expo": "~54.0.0",
+    "expo-audio": "~1.1.1",
+    "expo-crypto": "~15.0.9",
+    "expo-image": "~3.0.11",
+    "expo-image-picker": "~17.0.11",
+    "expo-location": "~19.0.8",
+    "expo-secure-store": "~15.0.8",
     "react": "19.1.0",
     "react-native": "0.81.5"
   },
   "devDependencies": {
-    "typescript": "~5.9.3",
-    "@types/react": "~19.1.0"
-  }
+    "@types/react": "~19.1.0",
+    "typescript": "~5.9.3"
+  },
+  "version": "1.0.0"
 }

@@ -21,6 +21,7 @@ enum ReservationStatus {
 }
 
 model Album {
+  coverId String? @db.Uuid
   id String @id @default(uuid()) @db.Uuid
   groupId String @db.Uuid
   creatorId String @db.Uuid
@@ -50,6 +51,9 @@ model MediaAsset {
 }
 
 model UploadSession {
+  filename String @default("")
+  mime String @default("")
+  albumId String? @db.Uuid
   id String @id @default(uuid()) @db.Uuid
   groupId String @db.Uuid
   uploaderId String @db.Uuid
@@ -78,3 +82,9 @@ model StorageQuotaReservation {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }
 
+
+model mediaRequest {
+  scope String @id
+  hash String
+  result Json
+}

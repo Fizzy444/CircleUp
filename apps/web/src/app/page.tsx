@@ -1,1 +1,5 @@
-export default function Page() { return <main><h1>CircleUp web</h1><p>Sprint 0 foundation</p></main>; }
+import { LoginForm } from '../features/auth/login-form';
+
+export default function Page() {
+  return <LoginForm />;
+}

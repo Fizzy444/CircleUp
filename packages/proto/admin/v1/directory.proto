@@ -1,0 +1,123 @@
+syntax = "proto3";
+package admin.v1;
+
+import "common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+service AdminDirectoryService {
+  rpc ListRegions(ListRegionsRequest) returns (ListRegionsResponse);
+  rpc CreateRegion(CreateRegionRequest) returns (CreateRegionResponse);
+  rpc UpdateRegion(UpdateRegionRequest) returns (UpdateRegionResponse);
+  rpc ListOrganizations(ListOrganizationsRequest) returns (ListOrganizationsResponse);
+  rpc CreateOrganization(CreateOrganizationRequest) returns (CreateOrganizationResponse);
+  rpc UpdateOrganization(UpdateOrganizationRequest) returns (UpdateOrganizationResponse);
+  rpc ListAdminUsers(ListAdminUsersRequest) returns (ListAdminUsersResponse);
+  rpc UpdateUserRole(UpdateUserRoleRequest) returns (UpdateUserRoleResponse);
+  rpc UpdateUserStatus(UpdateUserStatusRequest) returns (UpdateUserStatusResponse);
+}
+
+message Region {
+  string id = 1;
+  string code = 2;
+  string name = 3;
+  bool active = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message Organization {
+  string id = 1;
+  string region_id = 2;
+  string code = 3;
+  string name = 4;
+  bool active = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message AdminUserSummary {
+  string user_id = 1;
+  string email = 2;
+  string display_name = 3;
+  string role = 4;
+  string status = 5;
+  optional string region_id = 6;
+  optional string organization_id = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ListRegionsRequest {
+  bool include_inactive = 1;
+  common.v1.PageRequest page = 2;
+}
+message ListRegionsResponse {
+  repeated Region regions = 1;
+  common.v1.PageInfo page = 2;
+}
+message CreateRegionRequest {
+  string code = 1;
+  string name = 2;
+}
+message CreateRegionResponse {
+  Region region = 1;
+}
+message UpdateRegionRequest {
+  string region_id = 1;
+  optional string name = 2;
+  optional bool active = 3;
+}
+message UpdateRegionResponse {
+  Region region = 1;
+}
+
+message ListOrganizationsRequest {
+  optional string region_id = 1;
+  bool include_inactive = 2;
+  common.v1.PageRequest page = 3;
+}
+message ListOrganizationsResponse {
+  repeated Organization organizations = 1;
+  common.v1.PageInfo page = 2;
+}
+message CreateOrganizationRequest {
+  string region_id = 1;
+  string code = 2;
+  string name = 3;
+}
+message CreateOrganizationResponse {
+  Organization organization = 1;
+}
+message UpdateOrganizationRequest {
+  string organization_id = 1;
+  optional string name = 2;
+  optional bool active = 3;
+}
+message UpdateOrganizationResponse {
+  Organization organization = 1;
+}
+
+message ListAdminUsersRequest {
+  optional string role = 1;
+  optional string status = 2;
+  common.v1.PageRequest page = 3;
+}
+message ListAdminUsersResponse {
+  repeated AdminUserSummary users = 1;
+  common.v1.PageInfo page = 2;
+}
+message UpdateUserRoleRequest {
+  string user_id = 1;
+  string role = 2;
+  string reason = 3;
+}
+message UpdateUserRoleResponse {
+  AdminUserSummary user = 1;
+}
+message UpdateUserStatusRequest {
+  string user_id = 1;
+  string status = 2;
+  string reason = 3;
+}
+message UpdateUserStatusResponse {
+  AdminUserSummary user = 1;
+}

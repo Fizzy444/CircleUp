@@ -1,13 +1,15 @@
 export * as Common from './grpc/common/v1/common';
 export * as Health from './grpc/common/v1/health';
 export * as Identity from './grpc/identity/v1/identity';
+export * as Login from './grpc/identity/v1/login';
+export * as EmailVerification from './grpc/identity/v1/verification';
 export * as Groups from './grpc/groups/v1/groups';
 export * as Rules from './grpc/rules/v1/rules';
 export * as Admin from './grpc/admin/v1/admin';
 export * as Notifications from './grpc/notifications/v1/notifications';
+export * as VerificationEmail from './grpc/notifications/v1/verification_email';
 export * as Location from './grpc/location/v1/location';
 export * as Calls from './grpc/calls/v1/calls';
 export * as Expenses from './grpc/expenses/v1/expenses';
 export * as Media from './grpc/media/v1/media';
 export * as Events from './grpc/events/v1/events';
-export type { paths, components, operations } from './rest';

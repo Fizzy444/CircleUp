@@ -1,0 +1,87 @@
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg-main);
+}
+.panel {
+  width: min(480px, 100%);
+  background: var(--bg-rail);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(20px, 6vw, 32px);
+}
+.panel h1 {
+  font-size: 28px;
+  text-align: left;
+  margin: 24px 0 16px;
+}
+.description { margin: 0 0 12px; }
+.form { display: grid; gap: 12px; margin: 12px 0; }
+.form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink-secondary);
+}
+.form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid #757b86;
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--ink);
+  padding: 8px 10px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.form input:focus-visible {
+  border-color: #bcc2ff;
+  outline: 2px solid #bcc2ff;
+  outline-offset: 2px;
+}
+.form input::placeholder { color: var(--ink-secondary); }
+.form small { font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: normal; font-weight: 400; }
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 14px;
+  background: var(--blurple);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.button:hover { background: var(--blurple-hover); color: var(--accent-ink); text-decoration: none; }
+.button:disabled { opacity: 0.5; cursor: wait; }
+.error {
+  color: #f38688;
+  background: rgba(218, 55, 60, 0.14);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.footer { margin: 12px 0 0; font-size: 13px; color: var(--ink-secondary); }
+.footer a, .textLink { color: var(--focus); font-size: 13px; }
+.success {
+  margin: 0 0 14px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+@media (max-width: 480px) {
+  .form input { font-size: 16px; }
+}

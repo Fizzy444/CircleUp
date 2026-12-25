@@ -8,7 +8,7 @@ const protoRoot = resolve(__dirname, '../../../packages/proto');
 async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
     transport: Transport.GRPC,
-    options: { url: grpcAddress, package: ["common.v1", "events.v1"], protoPath: ["common/v1/health.proto", "events/v1/events.proto"].map(file => resolve(protoRoot, file)), loader: { includeDirs: [protoRoot] } },
+    options: { url: grpcAddress, package: ["common.v1", "events.v1", "polls.v1"], protoPath: ["common/v1/health.proto", "events/v1/events.proto", "polls/v1/polls.proto"].map(file => resolve(protoRoot, file)), loader: { includeDirs: [protoRoot] } },
   });
   app.enableShutdownHooks();
   await app.listen();

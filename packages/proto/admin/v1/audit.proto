@@ -1,0 +1,80 @@
+syntax = "proto3";
+package admin.v1;
+
+import "common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+service AdminAuditDashboardService {
+  rpc QueryAuditLogs(QueryAuditLogsRequest) returns (QueryAuditLogsResponse);
+  rpc GetDashboardSummary(GetDashboardSummaryRequest) returns (GetDashboardSummaryResponse);
+  rpc ListGroups(ListGroupsRequest) returns (ListGroupsResponse);
+  rpc GetGroupOverview(GetGroupOverviewRequest) returns (GetGroupOverviewResponse);
+}
+
+message AuditLogEntry {
+  string id = 1;
+  optional string actor_id = 2;
+  string action = 3;
+  string resource_type = 4;
+  string resource_id = 5;
+  string details_json = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message QueryAuditLogsRequest {
+  optional string actor_id = 1;
+  optional string action = 2;
+  optional string resource_type = 3;
+  optional string resource_id = 4;
+  google.protobuf.Timestamp since = 5;
+  google.protobuf.Timestamp until = 6;
+  common.v1.PageRequest page = 7;
+}
+
+message QueryAuditLogsResponse {
+  repeated AuditLogEntry entries = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message GetDashboardSummaryRequest {}
+
+message GetDashboardSummaryResponse {
+  uint32 total_users = 1;
+  uint32 active_users = 2;
+  uint32 pending_users = 3;
+  uint32 suspended_users = 4;
+  uint32 total_groups = 5;
+  uint32 open_reports = 6;
+  uint32 reviewing_reports = 7;
+  uint32 active_sessions = 8;
+  repeated AuditLogEntry recent_audit_logs = 9;
+  google.protobuf.Timestamp generated_at = 10;
+}
+
+message GroupOverview {
+  string group_id = 1;
+  string name = 2;
+  string owner_id = 3;
+  uint32 member_count = 4;
+  uint32 active_invitation_count = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message ListGroupsRequest {
+  optional string owner_id = 1;
+  common.v1.PageRequest page = 2;
+}
+
+message ListGroupsResponse {
+  repeated GroupOverview groups = 1;
+  common.v1.PageInfo page = 2;
+}
+
+message GetGroupOverviewRequest {
+  string group_id = 1;
+}
+
+message GetGroupOverviewResponse {
+  GroupOverview group = 1;
+}

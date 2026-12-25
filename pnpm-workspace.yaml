@@ -2,6 +2,7 @@ packages:
   - apps/*
   - services/*
   - packages/*
+nodeLinker: hoisted
 allowBuilds:
   "@bufbuild/buf": true
   "@prisma/client": true
