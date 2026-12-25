@@ -379,6 +379,57 @@ export interface ChatHistory {
   more: boolean;
 }
 
+export interface FriendTargetRequest {
+  userId: string;
+  email: string;
+}
+
+export interface FriendRespondRequest {
+  requestId: string;
+  accept: boolean;
+}
+
+export interface FriendCancelRequest {
+  requestId: string;
+}
+
+export interface FriendActionResponse {
+  requestId: string;
+  status: string;
+  displayName: string;
+}
+
+export interface FriendEntry {
+  friendshipId: string;
+  userId: string;
+  displayName: string;
+  status: string;
+  lastMessage: string;
+  lastMessageAt: string;
+  lastSenderId: string;
+  createdAt: string;
+}
+
+export interface ListSocialOverviewRequest {
+}
+
+export interface ListSocialOverviewResponse {
+  friends: FriendEntry[];
+  incoming: FriendEntry[];
+  outgoing: FriendEntry[];
+}
+
+export interface DmQuery {
+  peerId: string;
+  before: string;
+}
+
+export interface DmWrite {
+  peerId: string;
+  messageId: string;
+  body: string;
+}
+
 function createBaseGroupSummary(): GroupSummary {
   return {
     groupId: "",
@@ -4485,6 +4536,939 @@ export const ChatHistory: MessageFns<ChatHistory> = {
   },
 };
 
+function createBaseFriendTargetRequest(): FriendTargetRequest {
+  return { userId: "", email: "" };
+}
+
+export const FriendTargetRequest: MessageFns<FriendTargetRequest> = {
+  encode(message: FriendTargetRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.userId !== "") {
+      writer.uint32(10).string(message.userId);
+    }
+    if (message.email !== "") {
+      writer.uint32(18).string(message.email);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FriendTargetRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFriendTargetRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.email = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FriendTargetRequest {
+    return {
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      email: isSet(object.email) ? globalThis.String(object.email) : "",
+    };
+  },
+
+  toJSON(message: FriendTargetRequest): unknown {
+    const obj: any = {};
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.email !== "") {
+      obj.email = message.email;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FriendTargetRequest>, I>>(base?: I): FriendTargetRequest {
+    return FriendTargetRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FriendTargetRequest>, I>>(object: I): FriendTargetRequest {
+    const message = createBaseFriendTargetRequest();
+    message.userId = object.userId ?? "";
+    message.email = object.email ?? "";
+    return message;
+  },
+};
+
+function createBaseFriendRespondRequest(): FriendRespondRequest {
+  return { requestId: "", accept: false };
+}
+
+export const FriendRespondRequest: MessageFns<FriendRespondRequest> = {
+  encode(message: FriendRespondRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.requestId !== "") {
+      writer.uint32(10).string(message.requestId);
+    }
+    if (message.accept !== false) {
+      writer.uint32(16).bool(message.accept);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FriendRespondRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFriendRespondRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 16) {
+              break;
+            }
+
+            message.accept = reader.bool();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FriendRespondRequest {
+    return {
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      accept: isSet(object.accept) ? globalThis.Boolean(object.accept) : false,
+    };
+  },
+
+  toJSON(message: FriendRespondRequest): unknown {
+    const obj: any = {};
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.accept !== false) {
+      obj.accept = message.accept;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FriendRespondRequest>, I>>(base?: I): FriendRespondRequest {
+    return FriendRespondRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FriendRespondRequest>, I>>(object: I): FriendRespondRequest {
+    const message = createBaseFriendRespondRequest();
+    message.requestId = object.requestId ?? "";
+    message.accept = object.accept ?? false;
+    return message;
+  },
+};
+
+function createBaseFriendCancelRequest(): FriendCancelRequest {
+  return { requestId: "" };
+}
+
+export const FriendCancelRequest: MessageFns<FriendCancelRequest> = {
+  encode(message: FriendCancelRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.requestId !== "") {
+      writer.uint32(10).string(message.requestId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FriendCancelRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFriendCancelRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FriendCancelRequest {
+    return {
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+    };
+  },
+
+  toJSON(message: FriendCancelRequest): unknown {
+    const obj: any = {};
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FriendCancelRequest>, I>>(base?: I): FriendCancelRequest {
+    return FriendCancelRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FriendCancelRequest>, I>>(object: I): FriendCancelRequest {
+    const message = createBaseFriendCancelRequest();
+    message.requestId = object.requestId ?? "";
+    return message;
+  },
+};
+
+function createBaseFriendActionResponse(): FriendActionResponse {
+  return { requestId: "", status: "", displayName: "" };
+}
+
+export const FriendActionResponse: MessageFns<FriendActionResponse> = {
+  encode(message: FriendActionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.requestId !== "") {
+      writer.uint32(10).string(message.requestId);
+    }
+    if (message.status !== "") {
+      writer.uint32(18).string(message.status);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(26).string(message.displayName);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FriendActionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFriendActionResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.requestId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.displayName = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FriendActionResponse {
+    return {
+      requestId: isSet(object.requestId)
+        ? globalThis.String(object.requestId)
+        : isSet(object.request_id)
+        ? globalThis.String(object.request_id)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+    };
+  },
+
+  toJSON(message: FriendActionResponse): unknown {
+    const obj: any = {};
+    if (message.requestId !== "") {
+      obj.requestId = message.requestId;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FriendActionResponse>, I>>(base?: I): FriendActionResponse {
+    return FriendActionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FriendActionResponse>, I>>(object: I): FriendActionResponse {
+    const message = createBaseFriendActionResponse();
+    message.requestId = object.requestId ?? "";
+    message.status = object.status ?? "";
+    message.displayName = object.displayName ?? "";
+    return message;
+  },
+};
+
+function createBaseFriendEntry(): FriendEntry {
+  return {
+    friendshipId: "",
+    userId: "",
+    displayName: "",
+    status: "",
+    lastMessage: "",
+    lastMessageAt: "",
+    lastSenderId: "",
+    createdAt: "",
+  };
+}
+
+export const FriendEntry: MessageFns<FriendEntry> = {
+  encode(message: FriendEntry, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.friendshipId !== "") {
+      writer.uint32(10).string(message.friendshipId);
+    }
+    if (message.userId !== "") {
+      writer.uint32(18).string(message.userId);
+    }
+    if (message.displayName !== "") {
+      writer.uint32(26).string(message.displayName);
+    }
+    if (message.status !== "") {
+      writer.uint32(34).string(message.status);
+    }
+    if (message.lastMessage !== "") {
+      writer.uint32(42).string(message.lastMessage);
+    }
+    if (message.lastMessageAt !== "") {
+      writer.uint32(50).string(message.lastMessageAt);
+    }
+    if (message.lastSenderId !== "") {
+      writer.uint32(58).string(message.lastSenderId);
+    }
+    if (message.createdAt !== "") {
+      writer.uint32(66).string(message.createdAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): FriendEntry {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseFriendEntry();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.friendshipId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.userId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.displayName = reader.string();
+            continue;
+          }
+          case 4: {
+            if (tag !== 34) {
+              break;
+            }
+
+            message.status = reader.string();
+            continue;
+          }
+          case 5: {
+            if (tag !== 42) {
+              break;
+            }
+
+            message.lastMessage = reader.string();
+            continue;
+          }
+          case 6: {
+            if (tag !== 50) {
+              break;
+            }
+
+            message.lastMessageAt = reader.string();
+            continue;
+          }
+          case 7: {
+            if (tag !== 58) {
+              break;
+            }
+
+            message.lastSenderId = reader.string();
+            continue;
+          }
+          case 8: {
+            if (tag !== 66) {
+              break;
+            }
+
+            message.createdAt = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): FriendEntry {
+    return {
+      friendshipId: isSet(object.friendshipId)
+        ? globalThis.String(object.friendshipId)
+        : isSet(object.friendship_id)
+        ? globalThis.String(object.friendship_id)
+        : "",
+      userId: isSet(object.userId)
+        ? globalThis.String(object.userId)
+        : isSet(object.user_id)
+        ? globalThis.String(object.user_id)
+        : "",
+      displayName: isSet(object.displayName)
+        ? globalThis.String(object.displayName)
+        : isSet(object.display_name)
+        ? globalThis.String(object.display_name)
+        : "",
+      status: isSet(object.status) ? globalThis.String(object.status) : "",
+      lastMessage: isSet(object.lastMessage)
+        ? globalThis.String(object.lastMessage)
+        : isSet(object.last_message)
+        ? globalThis.String(object.last_message)
+        : "",
+      lastMessageAt: isSet(object.lastMessageAt)
+        ? globalThis.String(object.lastMessageAt)
+        : isSet(object.last_message_at)
+        ? globalThis.String(object.last_message_at)
+        : "",
+      lastSenderId: isSet(object.lastSenderId)
+        ? globalThis.String(object.lastSenderId)
+        : isSet(object.last_sender_id)
+        ? globalThis.String(object.last_sender_id)
+        : "",
+      createdAt: isSet(object.createdAt)
+        ? globalThis.String(object.createdAt)
+        : isSet(object.created_at)
+        ? globalThis.String(object.created_at)
+        : "",
+    };
+  },
+
+  toJSON(message: FriendEntry): unknown {
+    const obj: any = {};
+    if (message.friendshipId !== "") {
+      obj.friendshipId = message.friendshipId;
+    }
+    if (message.userId !== "") {
+      obj.userId = message.userId;
+    }
+    if (message.displayName !== "") {
+      obj.displayName = message.displayName;
+    }
+    if (message.status !== "") {
+      obj.status = message.status;
+    }
+    if (message.lastMessage !== "") {
+      obj.lastMessage = message.lastMessage;
+    }
+    if (message.lastMessageAt !== "") {
+      obj.lastMessageAt = message.lastMessageAt;
+    }
+    if (message.lastSenderId !== "") {
+      obj.lastSenderId = message.lastSenderId;
+    }
+    if (message.createdAt !== "") {
+      obj.createdAt = message.createdAt;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<FriendEntry>, I>>(base?: I): FriendEntry {
+    return FriendEntry.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<FriendEntry>, I>>(object: I): FriendEntry {
+    const message = createBaseFriendEntry();
+    message.friendshipId = object.friendshipId ?? "";
+    message.userId = object.userId ?? "";
+    message.displayName = object.displayName ?? "";
+    message.status = object.status ?? "";
+    message.lastMessage = object.lastMessage ?? "";
+    message.lastMessageAt = object.lastMessageAt ?? "";
+    message.lastSenderId = object.lastSenderId ?? "";
+    message.createdAt = object.createdAt ?? "";
+    return message;
+  },
+};
+
+function createBaseListSocialOverviewRequest(): ListSocialOverviewRequest {
+  return {};
+}
+
+export const ListSocialOverviewRequest: MessageFns<ListSocialOverviewRequest> = {
+  encode(_: ListSocialOverviewRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSocialOverviewRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSocialOverviewRequest();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(_: any): ListSocialOverviewRequest {
+    return {};
+  },
+
+  toJSON(_: ListSocialOverviewRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListSocialOverviewRequest>, I>>(base?: I): ListSocialOverviewRequest {
+    return ListSocialOverviewRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListSocialOverviewRequest>, I>>(_: I): ListSocialOverviewRequest {
+    const message = createBaseListSocialOverviewRequest();
+    return message;
+  },
+};
+
+function createBaseListSocialOverviewResponse(): ListSocialOverviewResponse {
+  return { friends: [], incoming: [], outgoing: [] };
+}
+
+export const ListSocialOverviewResponse: MessageFns<ListSocialOverviewResponse> = {
+  encode(message: ListSocialOverviewResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    for (const v of message.friends) {
+      FriendEntry.encode(v!, writer.uint32(10).fork()).join();
+    }
+    for (const v of message.incoming) {
+      FriendEntry.encode(v!, writer.uint32(18).fork()).join();
+    }
+    for (const v of message.outgoing) {
+      FriendEntry.encode(v!, writer.uint32(26).fork()).join();
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): ListSocialOverviewResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseListSocialOverviewResponse();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.friends.push(FriendEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.incoming.push(FriendEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.outgoing.push(FriendEntry.decode(reader, reader.uint32()));
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): ListSocialOverviewResponse {
+    return {
+      friends: globalThis.Array.isArray(object?.friends) ? object.friends.map((e: any) => FriendEntry.fromJSON(e)) : [],
+      incoming: globalThis.Array.isArray(object?.incoming)
+        ? object.incoming.map((e: any) => FriendEntry.fromJSON(e))
+        : [],
+      outgoing: globalThis.Array.isArray(object?.outgoing)
+        ? object.outgoing.map((e: any) => FriendEntry.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ListSocialOverviewResponse): unknown {
+    const obj: any = {};
+    if (message.friends?.length) {
+      obj.friends = message.friends.map((e) => FriendEntry.toJSON(e));
+    }
+    if (message.incoming?.length) {
+      obj.incoming = message.incoming.map((e) => FriendEntry.toJSON(e));
+    }
+    if (message.outgoing?.length) {
+      obj.outgoing = message.outgoing.map((e) => FriendEntry.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ListSocialOverviewResponse>, I>>(base?: I): ListSocialOverviewResponse {
+    return ListSocialOverviewResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ListSocialOverviewResponse>, I>>(object: I): ListSocialOverviewResponse {
+    const message = createBaseListSocialOverviewResponse();
+    message.friends = object.friends?.map((e) => FriendEntry.fromPartial(e)) || [];
+    message.incoming = object.incoming?.map((e) => FriendEntry.fromPartial(e)) || [];
+    message.outgoing = object.outgoing?.map((e) => FriendEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseDmQuery(): DmQuery {
+  return { peerId: "", before: "" };
+}
+
+export const DmQuery: MessageFns<DmQuery> = {
+  encode(message: DmQuery, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.peerId !== "") {
+      writer.uint32(10).string(message.peerId);
+    }
+    if (message.before !== "") {
+      writer.uint32(18).string(message.before);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DmQuery {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDmQuery();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.peerId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.before = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DmQuery {
+    return {
+      peerId: isSet(object.peerId)
+        ? globalThis.String(object.peerId)
+        : isSet(object.peer_id)
+        ? globalThis.String(object.peer_id)
+        : "",
+      before: isSet(object.before) ? globalThis.String(object.before) : "",
+    };
+  },
+
+  toJSON(message: DmQuery): unknown {
+    const obj: any = {};
+    if (message.peerId !== "") {
+      obj.peerId = message.peerId;
+    }
+    if (message.before !== "") {
+      obj.before = message.before;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DmQuery>, I>>(base?: I): DmQuery {
+    return DmQuery.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DmQuery>, I>>(object: I): DmQuery {
+    const message = createBaseDmQuery();
+    message.peerId = object.peerId ?? "";
+    message.before = object.before ?? "";
+    return message;
+  },
+};
+
+function createBaseDmWrite(): DmWrite {
+  return { peerId: "", messageId: "", body: "" };
+}
+
+export const DmWrite: MessageFns<DmWrite> = {
+  encode(message: DmWrite, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.peerId !== "") {
+      writer.uint32(10).string(message.peerId);
+    }
+    if (message.messageId !== "") {
+      writer.uint32(18).string(message.messageId);
+    }
+    if (message.body !== "") {
+      writer.uint32(26).string(message.body);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): DmWrite {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const previousRecursionDepth = (reader as any).__tsProtoDecodeDepth ?? 0;
+    if (previousRecursionDepth >= 100) {
+      throw new globalThis.Error("protobuf decode recursion limit exceeded");
+    }
+    (reader as any).__tsProtoDecodeDepth = previousRecursionDepth + 1;
+    try {
+      const end = length === undefined ? reader.len : reader.pos + length;
+      const message = createBaseDmWrite();
+      while (reader.pos < end) {
+        const tag = reader.uint32();
+        switch (tag >>> 3) {
+          case 1: {
+            if (tag !== 10) {
+              break;
+            }
+
+            message.peerId = reader.string();
+            continue;
+          }
+          case 2: {
+            if (tag !== 18) {
+              break;
+            }
+
+            message.messageId = reader.string();
+            continue;
+          }
+          case 3: {
+            if (tag !== 26) {
+              break;
+            }
+
+            message.body = reader.string();
+            continue;
+          }
+        }
+        if ((tag & 7) === 4 || tag === 0) {
+          break;
+        }
+        reader.skip(tag & 7);
+      }
+      return message;
+    } finally {
+      (reader as any).__tsProtoDecodeDepth = previousRecursionDepth;
+    }
+  },
+
+  fromJSON(object: any): DmWrite {
+    return {
+      peerId: isSet(object.peerId)
+        ? globalThis.String(object.peerId)
+        : isSet(object.peer_id)
+        ? globalThis.String(object.peer_id)
+        : "",
+      messageId: isSet(object.messageId)
+        ? globalThis.String(object.messageId)
+        : isSet(object.message_id)
+        ? globalThis.String(object.message_id)
+        : "",
+      body: isSet(object.body) ? globalThis.String(object.body) : "",
+    };
+  },
+
+  toJSON(message: DmWrite): unknown {
+    const obj: any = {};
+    if (message.peerId !== "") {
+      obj.peerId = message.peerId;
+    }
+    if (message.messageId !== "") {
+      obj.messageId = message.messageId;
+    }
+    if (message.body !== "") {
+      obj.body = message.body;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<DmWrite>, I>>(base?: I): DmWrite {
+    return DmWrite.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<DmWrite>, I>>(object: I): DmWrite {
+    const message = createBaseDmWrite();
+    message.peerId = object.peerId ?? "";
+    message.messageId = object.messageId ?? "";
+    message.body = object.body ?? "";
+    return message;
+  },
+};
+
 export type GroupsServiceService = typeof GroupsServiceService;
 export const GroupsServiceService = {
   listMessages: {
@@ -4520,6 +5504,65 @@ export const GroupsServiceService = {
     responseStream: false as const,
     requestSerialize: (value: ChatWrite): Buffer => Buffer.from(ChatWrite.encode(value).finish()),
     requestDeserialize: (value: Buffer): ChatWrite => ChatWrite.decode(value),
+    responseSerialize: (value: ChatReceipt): Buffer => Buffer.from(ChatReceipt.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChatReceipt => ChatReceipt.decode(value),
+  },
+  sendFriendRequest: {
+    path: "/groups.v1.GroupsService/SendFriendRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: FriendTargetRequest): Buffer => Buffer.from(FriendTargetRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): FriendTargetRequest => FriendTargetRequest.decode(value),
+    responseSerialize: (value: FriendActionResponse): Buffer =>
+      Buffer.from(FriendActionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): FriendActionResponse => FriendActionResponse.decode(value),
+  },
+  respondFriendRequest: {
+    path: "/groups.v1.GroupsService/RespondFriendRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: FriendRespondRequest): Buffer => Buffer.from(FriendRespondRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): FriendRespondRequest => FriendRespondRequest.decode(value),
+    responseSerialize: (value: FriendActionResponse): Buffer =>
+      Buffer.from(FriendActionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): FriendActionResponse => FriendActionResponse.decode(value),
+  },
+  cancelFriendRequest: {
+    path: "/groups.v1.GroupsService/CancelFriendRequest" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: FriendCancelRequest): Buffer => Buffer.from(FriendCancelRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): FriendCancelRequest => FriendCancelRequest.decode(value),
+    responseSerialize: (value: FriendActionResponse): Buffer =>
+      Buffer.from(FriendActionResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): FriendActionResponse => FriendActionResponse.decode(value),
+  },
+  listSocialOverview: {
+    path: "/groups.v1.GroupsService/ListSocialOverview" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: ListSocialOverviewRequest): Buffer =>
+      Buffer.from(ListSocialOverviewRequest.encode(value).finish()),
+    requestDeserialize: (value: Buffer): ListSocialOverviewRequest => ListSocialOverviewRequest.decode(value),
+    responseSerialize: (value: ListSocialOverviewResponse): Buffer =>
+      Buffer.from(ListSocialOverviewResponse.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ListSocialOverviewResponse => ListSocialOverviewResponse.decode(value),
+  },
+  listDirectMessages: {
+    path: "/groups.v1.GroupsService/ListDirectMessages" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DmQuery): Buffer => Buffer.from(DmQuery.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DmQuery => DmQuery.decode(value),
+    responseSerialize: (value: ChatHistory): Buffer => Buffer.from(ChatHistory.encode(value).finish()),
+    responseDeserialize: (value: Buffer): ChatHistory => ChatHistory.decode(value),
+  },
+  sendDirectMessage: {
+    path: "/groups.v1.GroupsService/SendDirectMessage" as const,
+    requestStream: false as const,
+    responseStream: false as const,
+    requestSerialize: (value: DmWrite): Buffer => Buffer.from(DmWrite.encode(value).finish()),
+    requestDeserialize: (value: Buffer): DmWrite => DmWrite.decode(value),
     responseSerialize: (value: ChatReceipt): Buffer => Buffer.from(ChatReceipt.encode(value).finish()),
     responseDeserialize: (value: Buffer): ChatReceipt => ChatReceipt.decode(value),
   },
@@ -4694,6 +5737,12 @@ export interface GroupsServiceServer extends UntypedServiceImplementation {
   sendMessage: handleUnaryCall<ChatWrite, ChatReceipt>;
   editMessage: handleUnaryCall<ChatWrite, ChatReceipt>;
   deleteMessage: handleUnaryCall<ChatWrite, ChatReceipt>;
+  sendFriendRequest: handleUnaryCall<FriendTargetRequest, FriendActionResponse>;
+  respondFriendRequest: handleUnaryCall<FriendRespondRequest, FriendActionResponse>;
+  cancelFriendRequest: handleUnaryCall<FriendCancelRequest, FriendActionResponse>;
+  listSocialOverview: handleUnaryCall<ListSocialOverviewRequest, ListSocialOverviewResponse>;
+  listDirectMessages: handleUnaryCall<DmQuery, ChatHistory>;
+  sendDirectMessage: handleUnaryCall<DmWrite, ChatReceipt>;
   getMembership: handleUnaryCall<GetMembershipRequest, GetMembershipResponse>;
   createGroup: handleUnaryCall<CreateGroupRequest, CreateGroupResponse>;
   inviteMember: handleUnaryCall<InviteMemberRequest, InviteMemberResponse>;
@@ -4769,6 +5818,96 @@ export interface GroupsServiceClient extends Client {
   ): ClientUnaryCall;
   deleteMessage(
     request: ChatWrite,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  sendFriendRequest(
+    request: FriendTargetRequest,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  sendFriendRequest(
+    request: FriendTargetRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  sendFriendRequest(
+    request: FriendTargetRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  respondFriendRequest(
+    request: FriendRespondRequest,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  respondFriendRequest(
+    request: FriendRespondRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  respondFriendRequest(
+    request: FriendRespondRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  cancelFriendRequest(
+    request: FriendCancelRequest,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  cancelFriendRequest(
+    request: FriendCancelRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  cancelFriendRequest(
+    request: FriendCancelRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: FriendActionResponse) => void,
+  ): ClientUnaryCall;
+  listSocialOverview(
+    request: ListSocialOverviewRequest,
+    callback: (error: ServiceError | null, response: ListSocialOverviewResponse) => void,
+  ): ClientUnaryCall;
+  listSocialOverview(
+    request: ListSocialOverviewRequest,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ListSocialOverviewResponse) => void,
+  ): ClientUnaryCall;
+  listSocialOverview(
+    request: ListSocialOverviewRequest,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ListSocialOverviewResponse) => void,
+  ): ClientUnaryCall;
+  listDirectMessages(
+    request: DmQuery,
+    callback: (error: ServiceError | null, response: ChatHistory) => void,
+  ): ClientUnaryCall;
+  listDirectMessages(
+    request: DmQuery,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChatHistory) => void,
+  ): ClientUnaryCall;
+  listDirectMessages(
+    request: DmQuery,
+    metadata: Metadata,
+    options: Partial<CallOptions>,
+    callback: (error: ServiceError | null, response: ChatHistory) => void,
+  ): ClientUnaryCall;
+  sendDirectMessage(
+    request: DmWrite,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  sendDirectMessage(
+    request: DmWrite,
+    metadata: Metadata,
+    callback: (error: ServiceError | null, response: ChatReceipt) => void,
+  ): ClientUnaryCall;
+  sendDirectMessage(
+    request: DmWrite,
     metadata: Metadata,
     options: Partial<CallOptions>,
     callback: (error: ServiceError | null, response: ChatReceipt) => void,

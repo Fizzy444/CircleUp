@@ -25,8 +25,8 @@ test('all member and activity RPCs mount on the native definitions', () => {
         clients as unknown as ClientGrpc[];
       activityRoutes(router, core, expenses, events, media);
       memberRoutes(router, core, calls);
-      assert.equal(router.handlers.length, 59);
-      for (const method of ['ListMessages', 'SendMessage', 'EditMessage', 'DeleteMessage']) {
+      assert.equal(router.handlers.length, 65);
+      for (const method of ['ListMessages', 'SendMessage', 'EditMessage', 'DeleteMessage', 'SendFriendRequest', 'RespondFriendRequest', 'CancelFriendRequest', 'ListSocialOverview', 'ListDirectMessages', 'SendDirectMessage']) {
         assert.ok(router.handlers.some(handler => handler.requestPath === '/groups.v1.GroupsService/' + method));
       }
       assert.ok(!router.handlers.some(handler => handler.requestPath.endsWith('/ProcessLiveKitWebhook')));

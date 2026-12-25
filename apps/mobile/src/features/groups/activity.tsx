@@ -4,31 +4,10 @@ import * as Picker from 'expo-image-picker';
 import { randomUUID } from 'expo-crypto';
 import { transport } from '../auth/grpc';
 import { mobileColors } from '../mobile-styles';
+import { DiscordAvatar } from '../../components/discord-ui';
 const ui: Kit = {
   Avatar: ({ name, group }) => (
-    <View
-      accessible={false}
-      style={{
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: group
-          ? mobileColors.primary
-          : ['#ebdcfb', '#d8edf8', '#f9e6cd', '#dff4ee'][name.length % 4],
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 17,
-          fontWeight: '700',
-          color: group ? 'white' : '#263d36',
-        }}
-      >
-        {name[0]?.toUpperCase()}
-      </Text>
-    </View>
+    <DiscordAvatar name={name} size={40} squircle={group} color={group ? mobileColors.primary : undefined} />
   ),
   DateBadge: ({ month, day }) => (
     <View
@@ -128,10 +107,12 @@ const ui: Kit = {
           flex: kind === 'body' ? 1 : undefined,
           flexShrink: kind === 'entry' ? 1 : 0,
           padding: card ? 15 : 0,
-          borderRadius: card ? 16 : 0,
+          borderRadius: card ? 14 : 0,
           backgroundColor: card ? mobileColors.surface : 'transparent',
-          borderBottomWidth: kind === 'bar' ? 1 : 0,
-          borderBottomColor: mobileColors.border,
+          borderWidth: card ? 1 : 0,
+          borderColor: card ? mobileColors.divider : 'transparent',
+          borderBottomWidth: kind === 'bar' ? 1 : card ? 1 : 0,
+          borderBottomColor: mobileColors.divider,
         }}
       >
         {children}
@@ -231,13 +212,14 @@ const ui: Kit = {
         placeholderTextColor={mobileColors.secondary}
         onChangeText={set}
         style={{
-          backgroundColor: mobileColors.rail,
+          backgroundColor: mobileColors.input,
           minHeight: 46,
-          padding: 10,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
           color: mobileColors.ink,
-          borderRadius: 9,
+          borderRadius: 10,
           borderWidth: 1,
-          borderColor: mobileColors.inputBorder,
+          borderColor: mobileColors.divider,
         }}
       />
       {type === 'date' && (
@@ -289,20 +271,29 @@ const ui: Kit = {
     ),
   async pick(camera) {
     if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
-      throw Error('Allow camera access or choose an existing photo.');
+      throw Error('Allow camera access or choose an existing photo or video.');
     const r = await (
       camera ? Picker.launchCameraAsync : Picker.launchImageLibraryAsync
-    )({ mediaTypes: ['images'], quality: 0.92 });
+    )({ mediaTypes: ['images', 'videos'], quality: 0.92 });
     if (r.canceled) return;
-    const asset = r.assets[0],
-      body = await (await fetch(asset.uri)).blob();
-    const mime = asset.mimeType || body.type;
+    const asset = r.assets[0]!;
+    const body = await (await fetch(asset.uri)).blob();
+    const isVideo = asset.type === 'video';
+    const rawMime = asset.mimeType || body.type || (isVideo ? 'video/mp4' : 'image/jpeg');
+    const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
     return {
-      name: asset.fileName || 'photo.jpg',
+      name: asset.fileName || (isVideo ? 'video.mp4' : 'photo.jpg'),
       size: body.size,
       mime,
       async put(url) {
-        const result = await fetch(url, {
+        // Rewrite localhost/127.0.0.1 presigned URL to the gateway LAN IP so physical phones can reach Floci.
+        const grpcUrl = process.env.EXPO_PUBLIC_GRPC_URL?.trim() ?? '';
+        const host = grpcUrl.match(/^https?:\/\/([^/:]+)/i)?.[1];
+        const targetUrl =
+          host && /^http:\/\/(localhost|127\.0\.0\.1)(?::|\/|$)/i.test(url)
+            ? url.replace(/^(http:\/\/)(localhost|127\.0\.0\.1)/i, `$1${host}`)
+            : url;
+        const result = await fetch(targetUrl, {
           method: 'PUT',
           body,
           headers: { 'Content-Type': mime },

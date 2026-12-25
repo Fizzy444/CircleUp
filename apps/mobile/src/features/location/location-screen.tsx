@@ -10,7 +10,7 @@ import {
   stopNativeBackgroundTracking,
 } from './background-location';
 import { OsmTileMap, type OsmTileFocusTarget, type OsmTileMarker } from './osm-tile-map';
-import { sharedStyles as styles } from '../mobile-styles';
+import { mobileColors, sharedStyles as styles } from '../mobile-styles';
 
 const DURATION_OPTIONS = [
   { label: '15m', seconds: 900 },
@@ -398,6 +398,7 @@ export function LocationScreen({
           value={pinLabel}
           onChangeText={setPinLabel}
           placeholder="Meet at Gate 2"
+          placeholderTextColor={mobileColors.secondary}
           maxLength={120}
         />
         <View style={styles.row}>

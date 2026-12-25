@@ -122,7 +122,7 @@ export function time(value: string) {
 export function safeLink(url: string) {
   if (
     !/^https:\/\//i.test(url) &&
-    !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url)
+    !/^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?\//i.test(url)
   )
     throw Error('An HTTPS storage URL is required.');
   return url;

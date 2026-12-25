@@ -291,6 +291,20 @@ export class CallsService implements OnModuleDestroy {
         actor.requestId,
       );
       this.logger.log(JSON.stringify({ msg: 'call_left', callId: call.id, groupId: call.groupId, requestId: actor.requestId }));
+      const remaining = await this.db.callParticipant.count({
+        where: { callId: call.id, leftAt: null },
+      });
+      if (remaining === 0 && (call.status === 'ACTIVE' || call.status === 'PENDING')) {
+        await this.terminateCall(
+          call.id,
+          call.groupId,
+          call.roomId,
+          'ENDED',
+          now,
+          actor.requestId,
+          'LAST_PARTICIPANT_LEFT',
+        );
+      }
     }
 
     return {
@@ -459,6 +473,20 @@ export class CallsService implements OnModuleDestroy {
             },
             requestId,
           );
+          const remaining = await this.db.callParticipant.count({
+            where: { callId: call.id, leftAt: null },
+          });
+          if (remaining === 0 && (call.status === 'ACTIVE' || call.status === 'PENDING')) {
+            await this.terminateCall(
+              call.id,
+              call.groupId,
+              call.roomId,
+              'ENDED',
+              now,
+              requestId,
+              'LAST_PARTICIPANT_LEFT',
+            );
+          }
         }
       }
       return { handled: true, eventType: webhook.event };

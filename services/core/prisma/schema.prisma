@@ -55,6 +55,10 @@ model User {
   blocksReceived UserBlock[] @relation("BlocksReceived")
   guardianLinksAsGuardian GuardianLink[] @relation("GuardianUser")
   guardianLinksAsWard GuardianLink[] @relation("WardUser")
+  friendshipsRequested Friendship[] @relation("FriendRequester")
+  friendshipsReceived Friendship[] @relation("FriendAddressee")
+  directMessagesSent DirectMessage[] @relation("DmSender")
+  directMessagesReceived DirectMessage[] @relation("DmRecipient")
   @@index([regionId, organizationId])
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
@@ -351,5 +355,39 @@ model ConsentRecord {
   recordedAt DateTime @default(now()) @db.Timestamptz(3)
   revokedAt DateTime? @db.Timestamptz(3)
   @@index([linkId, scope, recordedAt])
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+model Friendship {
+  id String @id @default(uuid()) @db.Uuid
+  requesterId String @db.Uuid
+  requester User @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String @db.Uuid
+  addressee User @relation("FriendAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status FriendshipStatus @default(PENDING)
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+  @@index([requesterId, status])
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model DirectMessage {
+  sequence BigInt @id @default(autoincrement())
+  id String @unique @db.Uuid
+  pairKey String
+  senderId String @db.Uuid
+  sender User @relation("DmSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipientId String @db.Uuid
+  recipient User @relation("DmRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  body String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([pairKey, sequence])
+  @@index([senderId])
+  @@index([recipientId])
 }
 
