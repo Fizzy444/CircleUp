@@ -74,11 +74,20 @@ function buildRows(messages: ChatEntry[]): ChatRow[] {
   return rows;
 }
 
-export function CircleChat({ groupId, token }: { groupId: string; token: string }) {
+export function CircleChat({
+  groupId,
+  token,
+  onPressProfile,
+}: {
+  groupId: string;
+  token: string;
+  onPressProfile?: (member: { userId: string; displayName: string; isMe: boolean }) => void;
+}) {
   const chat = useChat(transport, groupId, randomUUID, token);
   const input = useRef<TextInput>(null);
   const list = useRef<FlatList<ChatRow>>(null);
   const [menuMessage, setMenuMessage] = useState<ChatEntry>();
+  const [inputHeight, setInputHeight] = useState(40);
 
   const rows = useMemo(() => buildRows(chat.messages), [chat.messages]);
   const canSend = !chat.busy && Boolean(chat.draft.trim());
@@ -183,7 +192,18 @@ export function CircleChat({ groupId, token }: { groupId: string; token: string 
                   }}
                 >
                   {!burst ? (
-                    <DiscordAvatar name={m.author} size={40} />
+                    <Pressable
+                      accessibilityRole={onPressProfile ? 'button' : undefined}
+                      accessibilityLabel={onPressProfile ? `View ${m.author}'s profile` : undefined}
+                      hitSlop={4}
+                      onPress={
+                        onPressProfile
+                          ? () => onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine })
+                          : undefined
+                      }
+                    >
+                      <DiscordAvatar name={m.author} size={40} />
+                    </Pressable>
                   ) : null}
 
                   <View style={s.details}>
@@ -203,9 +223,19 @@ export function CircleChat({ groupId, token }: { groupId: string; token: string 
 
                     {!burst ? (
                       <View style={s.authorRow}>
-                        <Text style={s.author} numberOfLines={1}>
-                          {m.author}
-                        </Text>
+                        <Pressable
+                          accessibilityRole={onPressProfile ? 'button' : undefined}
+                          accessibilityLabel={onPressProfile ? `View ${m.author}'s profile` : undefined}
+                          onPress={
+                            onPressProfile
+                              ? () => onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine })
+                              : undefined
+                          }
+                        >
+                          <Text style={s.author} numberOfLines={1}>
+                            {m.author}
+                          </Text>
+                        </Pressable>
                         {m.mine ? (
                           <View style={s.youBadge}>
                             <Text style={s.youBadgeText}>YOU</Text>
@@ -276,7 +306,7 @@ export function CircleChat({ groupId, token }: { groupId: string; token: string 
             ref={input}
             multiline
             maxLength={2000}
-            style={s.input}
+            style={[s.input, { height: inputHeight }]}
             placeholder={
               chat.target?.kind === 'edit' ? 'Edit your message…' : 'Message #chat'
             }
@@ -285,6 +315,9 @@ export function CircleChat({ groupId, token }: { groupId: string; token: string 
             editable={!chat.busy}
             value={chat.draft}
             onChangeText={chat.setDraft}
+            onContentSizeChange={({ nativeEvent }) =>
+              setInputHeight(Math.max(40, Math.min(118, Math.ceil(nativeEvent.contentSize.height))))
+            }
           />
           <Pressable
             accessibilityRole="button"
@@ -299,6 +332,7 @@ export function CircleChat({ groupId, token }: { groupId: string; token: string 
               if (chat.target?.kind !== 'edit') {
                 list.current?.scrollToOffset({ offset: 0, animated: true });
               }
+              setInputHeight(40);
               void chat.submit();
             }}
           >
@@ -340,6 +374,21 @@ export function CircleChat({ groupId, token }: { groupId: string; token: string 
             ) : null}
 
             <View style={s.sheetActions}>
+              {menuMessage && onPressProfile ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const m = menuMessage;
+                    setMenuMessage(undefined);
+                    onPressProfile({ userId: m.authorId, displayName: m.author, isMe: m.mine });
+                  }}
+                  style={({ pressed }) => [s.sheetAction, pressed && s.sheetActionPressed]}
+                >
+                  <Feather name="user" size={19} color={c.body} />
+                  <Text style={s.sheetActionText}>View profile</Text>
+                </Pressable>
+              ) : null}
+
               <Pressable
                 accessibilityRole="button"
                 disabled={chat.busy}

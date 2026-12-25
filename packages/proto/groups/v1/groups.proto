@@ -8,6 +8,12 @@ service GroupsService {
   rpc SendMessage(ChatWrite) returns (ChatReceipt);
   rpc EditMessage(ChatWrite) returns (ChatReceipt);
   rpc DeleteMessage(ChatWrite) returns (ChatReceipt);
+  rpc SendFriendRequest(FriendTargetRequest) returns (FriendActionResponse);
+  rpc RespondFriendRequest(FriendRespondRequest) returns (FriendActionResponse);
+  rpc CancelFriendRequest(FriendCancelRequest) returns (FriendActionResponse);
+  rpc ListSocialOverview(ListSocialOverviewRequest) returns (ListSocialOverviewResponse);
+  rpc ListDirectMessages(DmQuery) returns (ChatHistory);
+  rpc SendDirectMessage(DmWrite) returns (ChatReceipt);
   rpc GetMembership(GetMembershipRequest) returns (GetMembershipResponse);
   rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
   rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse);
@@ -218,4 +224,46 @@ message ChatEntry {
 message ChatHistory {
   repeated ChatEntry messages = 1;
   bool more = 2;
+}
+
+message FriendTargetRequest {
+  string user_id = 1;
+  string email = 2;
+}
+message FriendRespondRequest {
+  string request_id = 1;
+  bool accept = 2;
+}
+message FriendCancelRequest {
+  string request_id = 1;
+}
+message FriendActionResponse {
+  string request_id = 1;
+  string status = 2;
+  string display_name = 3;
+}
+message FriendEntry {
+  string friendship_id = 1;
+  string user_id = 2;
+  string display_name = 3;
+  string status = 4;
+  string last_message = 5;
+  string last_message_at = 6;
+  string last_sender_id = 7;
+  string created_at = 8;
+}
+message ListSocialOverviewRequest {}
+message ListSocialOverviewResponse {
+  repeated FriendEntry friends = 1;
+  repeated FriendEntry incoming = 2;
+  repeated FriendEntry outgoing = 3;
+}
+message DmQuery {
+  string peer_id = 1;
+  string before = 2;
+}
+message DmWrite {
+  string peer_id = 1;
+  string message_id = 2;
+  string body = 3;
 }

@@ -5,12 +5,14 @@ import { CurrentActor } from '../auth/grpc-auth.guard';
 import { GroupsService } from './groups.service';
 
 import { ChatService } from './chat.service';
+import { SocialService } from './social.service';
 
 @Controller()
 export class GroupsController {
   constructor(
     @Inject(GroupsService) private readonly groups: GroupsService,
     @Inject(ChatService) private readonly chat: ChatService,
+    @Inject(SocialService) private readonly social: SocialService,
   ) {}
 
   private async run<T>(operation: () => Promise<T>): Promise<T> {
@@ -84,6 +86,36 @@ export class GroupsController {
   @GrpcMethod('GroupsService', 'DeleteMessage')
   deleteMessage(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.chat.write('delete', input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'SendFriendRequest')
+  sendFriendRequest(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.social.sendFriendRequest(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'RespondFriendRequest')
+  respondFriendRequest(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.social.respondFriendRequest(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'CancelFriendRequest')
+  cancelFriendRequest(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.social.cancelFriendRequest(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'ListSocialOverview')
+  listSocialOverview(@CurrentActor() actor: ActorContext) {
+    return this.run(() => this.social.listSocialOverview(actor));
+  }
+
+  @GrpcMethod('GroupsService', 'ListDirectMessages')
+  listDirectMessages(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.social.listDirectMessages(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'SendDirectMessage')
+  sendDirectMessage(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.social.sendDirectMessage(input, actor));
   }
 
   @GrpcMethod('GroupsService', 'LeaveGroup')

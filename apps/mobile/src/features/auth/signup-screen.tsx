@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -12,7 +10,7 @@ import {
 } from 'react-native';
 import { identityClient } from './grpc';
 import { mobileColors } from '../mobile-styles';
-import { BrandMark } from '../../components/discord-ui';
+import { BrandMark, KeyboardSafeContainer } from '../../components/discord-ui';
 
 export function SignupScreen() {
   const [displayName, setDisplayName] = useState('');
@@ -49,10 +47,7 @@ export function SignupScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.safe}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardSafeContainer backgroundColor={mobileColors.rail}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.panel}>
             <View style={styles.brandRow}>
@@ -161,7 +156,7 @@ export function SignupScreen() {
             )}
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeContainer>
     </SafeAreaView>
   );
 }

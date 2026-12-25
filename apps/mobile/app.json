@@ -2,10 +2,17 @@
   "expo": {
     "name": "CircleUp",
     "slug": "circleup",
+    "scheme": "circleup",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#1E1F22",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E1F22"
+    },
     "platforms": [
       "android",
       "ios"
@@ -25,6 +32,10 @@
     },
     "android": {
       "package": "app.circleup.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
@@ -33,16 +44,18 @@
         "FOREGROUND_SERVICE_LOCATION",
         "POST_NOTIFICATIONS",
         "CAMERA",
-        "RECORD_AUDIO"
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS"
       ]
     },
     "plugins": [
+      "@livekit/react-native-expo-plugin",
       [
         "expo-image-picker",
         {
           "photosPermission": "Choose photos to share with your CircleUp group.",
           "cameraPermission": "Take a photo for your group album.",
-          "microphonePermission": false
+          "microphonePermission": "CircleUp uses your microphone for group audio and video calls."
         }
       ]
     ]

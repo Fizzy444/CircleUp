@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { mobileColors } from '../features/mobile-styles';
 
 const AVATAR_SWATCHES = [
@@ -318,3 +318,71 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+
+/**
+ * Lifts content cleanly above the on-screen keyboard on both iOS and Android
+ * (including Android 15+ edge-to-edge where windowSoftInputMode="adjustResize"
+ * no longer shrinks the React Native root view automatically).
+ */
+export function KeyboardSafeContainer({
+  children,
+  backgroundColor = mobileColors.rail,
+}: {
+  children: ReactNode;
+  backgroundColor?: string;
+}) {
+  const [bottomPad, setBottomPad] = useState(0);
+  const containerBottomRef = useRef<number | null>(null);
+  const ref = useRef<View>(null);
+
+  const measureBottom = () => {
+    ref.current?.measureInWindow((_x, y, _w, h) => {
+      if (h > 0) containerBottomRef.current = y + h;
+    });
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const showSub = Keyboard.addListener('keyboardDidShow', event => {
+      const keyboardTop = event.endCoordinates.screenY;
+      const keyboardHeight = event.endCoordinates.height;
+      // Measure once after a tick so we know whether the OS already resized the view.
+      requestAnimationFrame(() => {
+        ref.current?.measureInWindow((_x, y, _w, h) => {
+          const currentBottom = h > 0 ? y + h : containerBottomRef.current;
+          if (currentBottom != null && keyboardTop > 0) {
+            const overlap = Math.max(0, currentBottom - keyboardTop);
+            setBottomPad(overlap);
+          } else {
+            setBottomPad(keyboardHeight);
+          }
+        });
+      });
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setBottomPad(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  if (Platform.OS === 'ios') {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor }} behavior="padding">
+        {children}
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <View
+      ref={ref}
+      onLayout={(_e: LayoutChangeEvent) => measureBottom()}
+      style={{ flex: 1, backgroundColor, paddingBottom: bottomPad }}
+    >
+      {children}
+    </View>
+  );
+}

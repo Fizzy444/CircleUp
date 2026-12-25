@@ -1,8 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -14,49 +12,99 @@ import {
 } from 'react-native';
 import { SignupScreen } from './signup-screen';
 import { restoreSession, saveSession, revokeSession } from './session';
-import { loginClient, verificationClient } from './grpc';
-import { WorkspaceHub } from '../workspace-hub';
+import {
+  groupsClient,
+  identityClient,
+  loginClient,
+  notificationsClient,
+  verificationClient,
+} from './grpc';
+import { WorkspaceHub, type PreloadedWorkspaceData } from '../workspace-hub';
 import { mobileColors } from '../mobile-styles';
-import { BrandMark } from '../../components/discord-ui';
+import { BrandMark, KeyboardSafeContainer } from '../../components/discord-ui';
+
+async function preloadWorkspace(accessToken: string): Promise<PreloadedWorkspaceData> {
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const [meRes, groupsRes, socialRes, unreadRes] = await Promise.allSettled([
+    identityClient.getMe({}, { headers }),
+    groupsClient.listMyGroups({ page: { limit: 50 } }, { headers }),
+    groupsClient.listSocialOverview({}, { headers }),
+    notificationsClient.getUnreadCount({}, { headers }),
+  ]);
+  return {
+    userId: meRes.status === 'fulfilled' ? meRes.value.userId : '',
+    userName:
+      meRes.status === 'fulfilled' && meRes.value.displayName?.trim()
+        ? meRes.value.displayName.trim()
+        : 'You',
+    groups: groupsRes.status === 'fulfilled' ? [...groupsRes.value.groups] : [],
+    social:
+      socialRes.status === 'fulfilled'
+        ? {
+            friends: [...socialRes.value.friends],
+            incoming: [...socialRes.value.incoming],
+            outgoing: [...socialRes.value.outgoing],
+          }
+        : { friends: [], incoming: [], outgoing: [] },
+    unreadCount: unreadRes.status === 'fulfilled' ? unreadRes.value.unreadCount : 0,
+  };
+}
 
 export function LoginScreen() {
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [booting, setBooting] = useState(true);
+  const [bootStatus, setBootStatus] = useState('Checking session…');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [resetMessage, setResetMessage] = useState('');
   const [accessToken, setAccessToken] = useState<string>();
+  const [initialData, setInitialData] = useState<PreloadedWorkspaceData>();
   const busy = useRef(false);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    let mounted = true;
+    mountedRef.current = true;
     const restore = async (initial = false) => {
       if (busy.current && !initial) return;
       busy.current = true;
-      setPending(true);
+      if (!initial) setPending(true);
       try {
         const session = await restoreSession();
-        if (mounted) {
-          setAccessToken(session?.accessToken);
+        if (!mountedRef.current) return;
+        if (session?.accessToken) {
+          if (initial) setBootStatus('Loading your circles…');
+          const preloaded = initial ? await preloadWorkspace(session.accessToken) : undefined;
+          if (!mountedRef.current) return;
+          if (preloaded) setInitialData(preloaded);
+          setAccessToken(session.accessToken);
+          setError('');
+        } else {
+          setAccessToken(undefined);
+          setInitialData(undefined);
           setError('');
         }
       } catch {
-        if (mounted) {
+        if (mountedRef.current) {
           setAccessToken(undefined);
-          setError('Unable to restore your session. Sign in again.');
+          setInitialData(undefined);
+          if (!initial) setError('Unable to restore your session. Sign in again.');
         }
       } finally {
         busy.current = false;
-        if (mounted) setPending(false);
+        if (mountedRef.current) {
+          setPending(false);
+          if (initial) setBooting(false);
+        }
       }
     };
     void restore(true);
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'active') void restore();
+      if (state === 'active') void restore(false);
     });
     return () => {
-      mounted = false;
+      mountedRef.current = false;
       listener.remove();
     };
   }, []);
@@ -74,12 +122,23 @@ export function LoginScreen() {
       const result = await loginClient.login({ email, password });
       const session = await saveSession(result);
       setPassword('');
-      setAccessToken(session.accessToken);
+      setBootStatus('Loading your circles…');
+      setBooting(true);
+      const preloaded = await preloadWorkspace(session.accessToken);
+      if (mountedRef.current) {
+        setInitialData(preloaded);
+        setAccessToken(session.accessToken);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.');
+      if (mountedRef.current) {
+        setError(err instanceof Error ? err.message : 'Unable to sign in. Try again.');
+      }
     } finally {
       busy.current = false;
-      setPending(false);
+      if (mountedRef.current) {
+        setPending(false);
+        setBooting(false);
+      }
     }
   }
 
@@ -91,6 +150,7 @@ export function LoginScreen() {
     try {
       await revokeSession();
       setAccessToken(undefined);
+      setInitialData(undefined);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to sign out. Try again.');
     } finally {
@@ -120,13 +180,20 @@ export function LoginScreen() {
     }
   }
 
+  if (booting) {
+    return (
+      <SafeAreaView style={styles.splash}>
+        <BrandMark size={118} color={mobileColors.ink} animated />
+        <Text style={styles.splashTitle}>CircleUp</Text>
+        <Text style={styles.splashStatus}>{bootStatus}</Text>
+      </SafeAreaView>
+    );
+  }
+
   if (accessToken) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: mobileColors.rail }}>
-        <KeyboardAvoidingView
-          style={{ flex: 1, backgroundColor: mobileColors.rail }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardSafeContainer backgroundColor={mobileColors.rail}>
           {!!error && (
             <View style={styles.topAlert}>
               <Text accessibilityRole="alert" style={styles.errorText}>
@@ -137,9 +204,10 @@ export function LoginScreen() {
           <WorkspaceHub
             accessToken={accessToken}
             pending={pending}
+            initialData={initialData}
             onSignOut={() => void signOut()}
           />
-        </KeyboardAvoidingView>
+        </KeyboardSafeContainer>
       </SafeAreaView>
     );
   }
@@ -162,10 +230,7 @@ export function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.safe}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardSafeContainer backgroundColor={mobileColors.rail}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.panel}>
             <View style={styles.brandRow}>
@@ -260,13 +325,32 @@ export function LoginScreen() {
             </View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardSafeContainer>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: mobileColors.rail },
+  splash: {
+    flex: 1,
+    backgroundColor: mobileColors.rail,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 14,
+  },
+  splashTitle: {
+    color: mobileColors.ink,
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    marginTop: 6,
+  },
+  splashStatus: {
+    color: mobileColors.secondary,
+    fontSize: 13,
+    fontWeight: '500',
+  },
   content: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   topAlert: {
     paddingHorizontal: 14,

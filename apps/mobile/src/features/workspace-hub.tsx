@@ -15,9 +15,19 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { ConnectError } from '@connectrpc/connect';
 import { CircleChat } from './groups/circle-chat';
 import { GroupsScreen } from './groups/groups-screen';
 import { GroupActivity } from './groups/activity';
+import { MembersScreen } from './groups/members-screen';
+import {
+  MemberProfileModal,
+  type ProfileTarget,
+  type SocialSnapshot,
+} from './groups/member-profile-modal';
+import { InviteModal } from './groups/invite-modal';
+import { CreateJoinGroupModal } from './groups/create-join-modal';
+import { DirectChat } from './social/direct-chat';
 import { LocationScreen } from './location/location-screen';
 import { CallsScreen, type MobileIncomingCall } from './calls/calls-screen';
 import { IncomingCallModal } from './calls/incoming-call-modal';
@@ -25,13 +35,13 @@ import { NotificationsScreen, type MobileTab } from './notifications/notificatio
 import { GuardianScreen } from './guardian/guardian-screen';
 import { AccountDetails } from './users/account-details';
 import { useEffectiveConfig } from './rules/config-polling';
-import { identityClient, notificationsClient } from './auth/grpc';
+import { groupsClient, identityClient, notificationsClient } from './auth/grpc';
 import { mobileColors, sharedStyles } from './mobile-styles';
 import { DiscordAvatar, DiscordIconButton } from '../components/discord-ui';
 import type { GroupSummary } from '@circleup/generated/web/groups/v1/groups_pb';
 import type { ActivitySection } from '@circleup/circles';
 
-type NavTab = MobileTab | 'chat';
+type NavTab = MobileTab | 'chat' | 'members' | 'dm';
 
 interface NavEntry {
   icon: keyof typeof Feather.glyphMap;
@@ -47,6 +57,7 @@ const CHANNEL_ENTRIES: NavEntry[] = [
 
 const TOOL_ENTRIES: NavEntry[] = [
   { id: 'groups', icon: 'grid', label: 'Overview' },
+  { id: 'members', icon: 'users', label: 'Members', needsGroup: true },
   { id: 'activity', icon: 'calendar', label: 'Events', section: 'Events', needsGroup: true },
   { id: 'location', icon: 'map-pin', label: 'Map', needsGroup: true },
   { id: 'activity', icon: 'image', label: 'Album', section: 'Photos', needsGroup: true },
@@ -71,27 +82,70 @@ const ALL_ENTRIES: NavEntry[] = [
   ...PERSONAL_ENTRIES,
 ];
 
+function shortTime(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.valueOf())) return '';
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+export interface PreloadedWorkspaceData {
+  userId: string;
+  userName: string;
+  groups: GroupSummary[];
+  social: SocialSnapshot;
+  unreadCount: number;
+}
+
 export function WorkspaceHub({
   accessToken,
   pending,
+  initialData,
   onSignOut,
 }: {
   accessToken: string;
   pending: boolean;
+  initialData?: PreloadedWorkspaceData;
   onSignOut: () => void;
 }) {
   const [tab, setTab] = useState<NavTab>('groups');
-  const [selectedGroupId, setSelectedGroupId] = useState('');
-  const [selectedGroupName, setSelectedGroupName] = useState('');
-  const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [selectedGroupId, setSelectedGroupId] = useState(
+    () => initialData?.groups[0]?.groupId ?? '',
+  );
+  const [selectedGroupName, setSelectedGroupName] = useState(
+    () => initialData?.groups[0]?.name ?? '',
+  );
+  const [groups, setGroups] = useState<GroupSummary[]>(() => initialData?.groups ?? []);
   const [activitySection, setActivitySection] = useState<ActivitySection>('Events');
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [menuScope, setMenuScope] = useState<'home' | 'group'>('home');
   const [search, setSearch] = useState('');
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [userName, setUserName] = useState('You');
+  const [unreadCount, setUnreadCount] = useState(() => initialData?.unreadCount ?? 0);
+  const [userName, setUserName] = useState(() => initialData?.userName || 'You');
+  const [currentUserId, setCurrentUserId] = useState(() => initialData?.userId ?? '');
   const [incomingCall, setIncomingCall] = useState<MobileIncomingCall>();
   const [autoJoinCallId, setAutoJoinCallId] = useState<string>();
+  const [callActive, setCallActive] = useState(false);
+  const [callSplit, setCallSplit] = useState(false);
+
+  // Social / friends / DMs state
+  const [social, setSocial] = useState<SocialSnapshot>(
+    () =>
+      initialData?.social ?? {
+        friends: [],
+        incoming: [],
+        outgoing: [],
+      },
+  );
+  const [activeDm, setActiveDm] = useState<{ peerId: string; peerName: string }>();
+  const [profileTarget, setProfileTarget] = useState<ProfileTarget>();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [createJoinOpen, setCreateJoinOpen] = useState(false);
+  const [addFriendOpen, setAddFriendOpen] = useState(false);
+  const [friendEmail, setFriendEmail] = useState('');
+  const [friendBusy, setFriendBusy] = useState(false);
+  const [friendNotice, setFriendNotice] = useState('');
+  const [friendError, setFriendError] = useState('');
 
   const { width } = useWindowDimensions();
   const wide = width > 768;
@@ -100,6 +154,8 @@ export function WorkspaceHub({
   const slideAnim = useRef(new Animated.Value(wide ? 0 : 1)).current;
   const drawerOpenRef = useRef(drawerOpen);
   drawerOpenRef.current = drawerOpen;
+  const menuScopeRef = useRef(menuScope);
+  menuScopeRef.current = menuScope;
 
   const setDrawer = useCallback(
     (open: boolean) => {
@@ -126,18 +182,31 @@ export function WorkspaceHub({
   useEffect(() => {
     if (wide || Platform.OS !== 'android') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (drawerOpenRef.current) {
-        setDrawer(false);
+      if (inviteOpen) {
+        setInviteOpen(false);
         return true;
       }
-      if (tab !== 'groups') {
+      if (createJoinOpen) {
+        setCreateJoinOpen(false);
+        return true;
+      }
+      if (profileTarget) {
+        setProfileTarget(undefined);
+        return true;
+      }
+      if (!drawerOpenRef.current) {
         setDrawer(true);
         return true;
       }
+      if (menuScopeRef.current === 'group') {
+        setMenuScope('home');
+        return true;
+      }
+      // Already on Discover: let Android handle back (exit/minimize) instead of looping back to the previous tab.
       return false;
     });
     return () => sub.remove();
-  }, [wide, tab, setDrawer]);
+  }, [wide, inviteOpen, createJoinOpen, profileTarget, setDrawer]);
 
   const swipe = useMemo(
     () =>
@@ -167,8 +236,49 @@ export function WorkspaceHub({
   const selectGroup = useCallback((groupId: string, groupName: string) => {
     setSelectedGroupId(groupId);
     setSelectedGroupName(groupName);
-    if (groupId) setMenuScope('group');
   }, []);
+
+  const refreshGroups = useCallback(
+    async (selectId?: string, selectName?: string) => {
+      try {
+        const res = await groupsClient.listMyGroups(
+          { page: { limit: 50 } },
+          { headers: { Authorization: `Bearer ${accessToken}` } },
+        );
+        setGroups(res.groups);
+        if (selectId) {
+          const found = res.groups.find(g => g.groupId === selectId);
+          setSelectedGroupId(selectId);
+          setSelectedGroupName(found?.name || selectName || '');
+          setMenuScope('group');
+        }
+      } catch {
+        // Ignore transient offline error.
+      }
+    },
+    [accessToken],
+  );
+
+  const loadSocial = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const res = await groupsClient.listSocialOverview(
+          {},
+          { headers: { Authorization: `Bearer ${accessToken}` }, signal },
+        );
+        if (!signal?.aborted) {
+          setSocial({
+            friends: [...res.friends],
+            incoming: [...res.incoming],
+            outgoing: [...res.outgoing],
+          });
+        }
+      } catch {
+        // Ignore transient offline/migration errors in background refresh.
+      }
+    },
+    [accessToken],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -178,25 +288,96 @@ export function WorkspaceHub({
         { headers: { Authorization: `Bearer ${accessToken}` }, signal: controller.signal },
       )
       .then(res => setUnreadCount(res.unreadCount))
-      .catch(() => {
-        // Ignore initial badge fetch failures when notifications service is offline.
-      });
+      .catch(() => undefined);
     identityClient
       .getMe({}, { headers: { Authorization: `Bearer ${accessToken}` }, signal: controller.signal })
       .then(me => {
+        if (me.userId) setCurrentUserId(me.userId);
         if (me.displayName?.trim()) setUserName(me.displayName.trim());
       })
-      .catch(() => {
-        // Keep fallback name when offline.
-      });
-    return () => controller.abort();
-  }, [accessToken]);
+      .catch(() => undefined);
+    void loadSocial(controller.signal);
+    const timer = setInterval(() => void loadSocial(controller.signal), 15_000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [accessToken, loadSocial]);
+
+  const openDm = useCallback(
+    (peerId: string, peerName: string) => {
+      setActiveDm({ peerId, peerName });
+      setTab('dm');
+      setDrawer(false);
+    },
+    [setDrawer],
+  );
+
+  async function submitFriendByEmail() {
+    const email = friendEmail.trim();
+    if (!email || friendBusy) return;
+    setFriendBusy(true);
+    setFriendError('');
+    setFriendNotice('');
+    try {
+      const res = await groupsClient.sendFriendRequest(
+        { email },
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      setFriendEmail('');
+      setFriendNotice(
+        res.status === 'accepted'
+          ? `${res.displayName || 'User'} added to Direct Messages!`
+          : `Friend request sent to ${res.displayName || email}.`,
+      );
+      await loadSocial();
+    } catch (reason) {
+      setFriendError(ConnectError.from(reason).rawMessage || 'Unable to send friend request.');
+    } finally {
+      setFriendBusy(false);
+    }
+  }
+
+  async function respondIncoming(requestId: string, accept: boolean) {
+    if (friendBusy) return;
+    setFriendBusy(true);
+    setFriendError('');
+    try {
+      await groupsClient.respondFriendRequest(
+        { requestId, accept },
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      await loadSocial();
+    } catch (reason) {
+      setFriendError(ConnectError.from(reason).rawMessage || 'Action failed.');
+    } finally {
+      setFriendBusy(false);
+    }
+  }
+
+  async function cancelOutgoing(requestId: string) {
+    if (friendBusy) return;
+    setFriendBusy(true);
+    setFriendError('');
+    try {
+      await groupsClient.cancelFriendRequest(
+        { requestId },
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      await loadSocial();
+    } catch (reason) {
+      setFriendError(ConnectError.from(reason).rawMessage || 'Action failed.');
+    } finally {
+      setFriendBusy(false);
+    }
+  }
 
   const current = ALL_ENTRIES.find(
     item => item.id === tab && (!item.section || item.section === activitySection),
   );
   const showingHome = menuScope === 'home' || !selectedGroupId;
   const query = search.trim().toLowerCase();
+  const homeBadge = social.incoming.length + unreadCount;
 
   const navigateTo = useCallback(
     (entry: NavEntry) => {
@@ -209,6 +390,12 @@ export function WorkspaceHub({
 
   const filteredGroups = groups.filter(
     g => !query || g.name.toLowerCase().includes(query),
+  );
+  const filteredFriends = social.friends.filter(
+    f =>
+      !query ||
+      f.displayName.toLowerCase().includes(query) ||
+      f.lastMessage.toLowerCase().includes(query),
   );
 
   function renderChannelRow(item: NavEntry) {
@@ -241,13 +428,6 @@ export function WorkspaceHub({
         >
           {item.label}
         </Text>
-        {item.id === 'notifications' && unreadCount > 0 ? (
-          <View style={hubStyles.channelBadge}>
-            <Text style={hubStyles.channelBadgeText}>
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </Text>
-          </View>
-        ) : null}
       </Pressable>
     );
   }
@@ -261,7 +441,7 @@ export function WorkspaceHub({
             {showingHome ? <View style={hubStyles.activePill} /> : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Home and direct channels"
+              accessibilityLabel="Discover and direct messages"
               accessibilityState={{ selected: showingHome }}
               onPress={() => setMenuScope('home')}
               style={hubStyles.railTap}
@@ -273,10 +453,10 @@ export function WorkspaceHub({
                   color={mobileColors.text}
                   accessible={false}
                 />
-                {unreadCount > 0 ? (
+                {homeBadge > 0 ? (
                   <View style={hubStyles.railBadge}>
                     <Text style={hubStyles.railBadgeText}>
-                      {unreadCount > 9 ? '9+' : unreadCount}
+                      {homeBadge > 9 ? '9+' : homeBadge}
                     </Text>
                   </View>
                 ) : null}
@@ -320,39 +500,45 @@ export function WorkspaceHub({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Manage or create groups"
-            onPress={() => {
-              setTab('groups');
-              setDrawer(false);
-            }}
+            accessibilityLabel="Create or join a group"
+            onPress={() => setCreateJoinOpen(true)}
             style={({ pressed }) => [hubStyles.addCircleBtn, pressed && { opacity: 0.75 }]}
           >
             <Feather name="plus" size={22} color={mobileColors.live} accessible={false} />
           </Pressable>
         </View>
 
-        {/* Rounded Channel / Home Panel (#2B2D31) */}
+        {/* Rounded Channel / Discover Panel (#2B2D31) */}
         <View style={hubStyles.channelPanel}>
           <View style={hubStyles.panelHeader}>
             <Text numberOfLines={1} style={hubStyles.panelTitle}>
               {showingHome ? 'Discover' : selectedGroupName || 'Circle'}
             </Text>
+            {!showingHome && selectedGroupId ? (
+              <DiscordIconButton
+                name="plus"
+                label="Invite people to this group"
+                size={19}
+                color={mobileColors.live}
+                onPress={() => setInviteOpen(true)}
+              />
+            ) : null}
             {!wide ? (
               <DiscordIconButton
                 name="arrow-right"
-                label={`Return to ${current?.label ?? 'workspace'}`}
+                label={`Return to ${tab === 'dm' && activeDm ? activeDm.peerName : current?.label ?? 'workspace'}`}
                 onPress={() => setDrawer(false)}
               />
             ) : null}
           </View>
 
-          {/* Discord search pill */}
+          {/* Discord search pill + Add Friend button in Discover */}
           <View style={hubStyles.searchWrap}>
             <View style={hubStyles.searchPill}>
               <Feather name="search" size={15} color={mobileColors.secondary} accessible={false} />
               <TextInput
-                accessibilityLabel="Search circles"
-                placeholder={showingHome ? 'Find a circle…' : 'Search channels…'}
+                accessibilityLabel={showingHome ? 'Search DMs and circles' : 'Search channels'}
+                placeholder={showingHome ? 'Search DMs & circles…' : 'Search channels…'}
                 placeholderTextColor={mobileColors.secondary}
                 style={hubStyles.searchInput}
                 value={search}
@@ -368,6 +554,21 @@ export function WorkspaceHub({
                 </Pressable>
               ) : null}
             </View>
+            {showingHome ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Add friend"
+                accessibilityState={{ expanded: addFriendOpen }}
+                onPress={() => {
+                  setAddFriendOpen(v => !v);
+                  setFriendError('');
+                  setFriendNotice('');
+                }}
+                style={[hubStyles.addFriendIconBtn, addFriendOpen && hubStyles.addFriendIconBtnActive]}
+              >
+                <Feather name="user-plus" size={17} color={mobileColors.text} />
+              </Pressable>
+            ) : null}
           </View>
 
           <ScrollView
@@ -378,6 +579,158 @@ export function WorkspaceHub({
           >
             {showingHome ? (
               <>
+                {addFriendOpen ? (
+                  <View style={hubStyles.addFriendCard}>
+                    <Text style={hubStyles.addFriendTitle}>Add Friend</Text>
+                    <Text style={hubStyles.circleRowMeta}>
+                      Send a friend request by registered email.
+                    </Text>
+                    <TextInput
+                      accessibilityLabel="Friend email"
+                      placeholder="friend@example.com"
+                      placeholderTextColor={mobileColors.secondary}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      style={hubStyles.addFriendInput}
+                      value={friendEmail}
+                      onChangeText={setFriendEmail}
+                    />
+                    {friendError ? (
+                      <Text style={hubStyles.friendError}>{friendError}</Text>
+                    ) : null}
+                    {friendNotice ? (
+                      <Text style={hubStyles.friendSuccess}>{friendNotice}</Text>
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={friendBusy || !friendEmail.trim()}
+                      onPress={() => void submitFriendByEmail()}
+                      style={[
+                        hubStyles.addFriendSubmit,
+                        (friendBusy || !friendEmail.trim()) && { opacity: 0.45 },
+                      ]}
+                    >
+                      <Text style={hubStyles.emptyCreateText}>
+                        {friendBusy ? 'Sending…' : 'Send Friend Request'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+
+                {social.incoming.length > 0 || social.outgoing.length > 0 ? (
+                  <>
+                    <Text style={hubStyles.sectionTitle}>
+                      FRIEND REQUESTS · {social.incoming.length + social.outgoing.length}
+                    </Text>
+                    {social.incoming.map(req => (
+                      <View key={req.friendshipId} style={hubStyles.requestRow}>
+                        <DiscordAvatar name={req.displayName} size={34} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text numberOfLines={1} style={hubStyles.circleRowName}>
+                            {req.displayName}
+                          </Text>
+                          <Text numberOfLines={1} style={hubStyles.circleRowMeta}>
+                            Incoming request
+                          </Text>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Accept ${req.displayName}`}
+                          disabled={friendBusy}
+                          onPress={() => void respondIncoming(req.friendshipId, true)}
+                          style={hubStyles.acceptBtn}
+                        >
+                          <Feather name="check" size={15} color={mobileColors.rail} />
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Decline ${req.displayName}`}
+                          disabled={friendBusy}
+                          onPress={() => void respondIncoming(req.friendshipId, false)}
+                          style={hubStyles.declineBtn}
+                        >
+                          <Feather name="x" size={15} color={mobileColors.body} />
+                        </Pressable>
+                      </View>
+                    ))}
+                    {social.outgoing.map(req => (
+                      <View key={req.friendshipId} style={hubStyles.requestRow}>
+                        <DiscordAvatar name={req.displayName} size={34} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text numberOfLines={1} style={hubStyles.circleRowName}>
+                            {req.displayName}
+                          </Text>
+                          <Text numberOfLines={1} style={hubStyles.circleRowMeta}>
+                            Pending · Sent
+                          </Text>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Cancel request to ${req.displayName}`}
+                          disabled={friendBusy}
+                          onPress={() => void cancelOutgoing(req.friendshipId)}
+                          style={hubStyles.declineBtn}
+                        >
+                          <Feather name="x" size={15} color={mobileColors.body} />
+                        </Pressable>
+                      </View>
+                    ))}
+                  </>
+                ) : null}
+
+                <Text style={hubStyles.sectionTitle}>
+                  DIRECT MESSAGES · {filteredFriends.length}
+                </Text>
+                {filteredFriends.map(f => {
+                  const selected = tab === 'dm' && activeDm?.peerId === f.userId;
+                  const preview = f.lastMessage
+                    ? (f.lastSenderId === currentUserId ? 'You: ' : '') + f.lastMessage
+                    : 'Tap to start a private chat';
+                  return (
+                    <Pressable
+                      key={f.friendshipId}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Direct message ${f.displayName}`}
+                      accessibilityState={{ selected }}
+                      onPress={() => openDm(f.userId, f.displayName)}
+                      style={({ pressed }) => [
+                        hubStyles.circleRow,
+                        selected && hubStyles.channelRowActive,
+                        pressed && !selected && hubStyles.channelRowPressed,
+                      ]}
+                    >
+                      <DiscordAvatar
+                        name={f.displayName}
+                        size={36}
+                        selected={selected}
+                        online
+                        dotBorderColor={mobileColors.surface}
+                      />
+                      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                        <View style={hubStyles.dmTopLine}>
+                          <Text numberOfLines={1} style={hubStyles.circleRowName}>
+                            {f.displayName}
+                          </Text>
+                          {f.lastMessageAt ? (
+                            <Text style={hubStyles.dmTime}>{shortTime(f.lastMessageAt)}</Text>
+                          ) : null}
+                        </View>
+                        <Text numberOfLines={1} style={hubStyles.circleRowMeta}>
+                          {preview}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                {!filteredFriends.length ? (
+                  <Text style={hubStyles.emptyDms}>
+                    {query
+                      ? 'No matching friends.'
+                      : 'No direct messages yet. Add a friend to start chatting.'}
+                  </Text>
+                ) : null}
+
                 <Text style={hubStyles.sectionTitle}>
                   YOUR CIRCLES · {filteredGroups.length}
                 </Text>
@@ -419,10 +772,7 @@ export function WorkspaceHub({
                     {!query ? (
                       <Pressable
                         accessibilityRole="button"
-                        onPress={() => {
-                          setTab('groups');
-                          setDrawer(false);
-                        }}
+                        onPress={() => setCreateJoinOpen(true)}
                         style={hubStyles.emptyCreateBtn}
                       >
                         <Feather name="plus" size={15} color="#FFFFFF" />
@@ -503,13 +853,17 @@ export function WorkspaceHub({
     </View>
   );
 
-  // Content layer slides right by (width - 18) when drawer opens on mobile
   const contentTranslateX = wide
     ? 0
     : slideAnim.interpolate({
         inputRange: [0, 1],
         outputRange: [0, width],
       });
+
+  const headerTitle =
+    tab === 'dm' && activeDm ? activeDm.peerName : current?.label ?? 'CircleUp';
+  const headerIcon: keyof typeof Feather.glyphMap =
+    tab === 'dm' ? 'at-sign' : current?.icon ?? 'grid';
 
   const contentLayer = (
     <Animated.View
@@ -521,29 +875,28 @@ export function WorkspaceHub({
       ]}
       pointerEvents={!wide && drawerOpen ? 'none' : 'auto'}
     >
-      {/* Discord-style clean top header bar */}
+      {/* Clean top header bar (no call or settings redirects) */}
       <View style={hubStyles.header}>
         {!wide ? (
           <DiscordIconButton
             name="menu"
             label="Open navigation"
             onPress={() => setDrawer(true)}
-            badgeCount={unreadCount}
+            badgeCount={homeBadge}
           />
         ) : null}
         <View style={hubStyles.headerIconWrap}>
-          <Feather
-            name={current?.icon ?? 'grid'}
-            size={20}
-            color={mobileColors.secondary}
-            accessible={false}
-          />
+          <Feather name={headerIcon} size={20} color={mobileColors.secondary} accessible={false} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={hubStyles.headerTitle}>
-            {current?.label ?? 'CircleUp'}
+            {headerTitle}
           </Text>
-          {selectedGroupName && !['notifications', 'guardian', 'account'].includes(tab) ? (
+          {tab === 'dm' ? (
+            <Text numberOfLines={1} style={hubStyles.headerSubtitle}>
+              Direct Message
+            </Text>
+          ) : selectedGroupName && !['notifications', 'guardian', 'account'].includes(tab) ? (
             <Text numberOfLines={1} style={hubStyles.headerSubtitle}>
               {selectedGroupName}
             </Text>
@@ -551,8 +904,51 @@ export function WorkspaceHub({
         </View>
       </View>
 
-      {tab === 'chat' ? (
-        <CircleChat key={selectedGroupId} groupId={selectedGroupId} token={accessToken} />
+      {tab === 'dm' && activeDm ? (
+        <DirectChat
+          key={activeDm.peerId}
+          peerId={activeDm.peerId}
+          peerName={activeDm.peerName}
+          accessToken={accessToken}
+          onMessageSent={() => void loadSocial()}
+        />
+      ) : tab === 'chat' ? (
+        <CircleChat
+          key={selectedGroupId}
+          groupId={selectedGroupId}
+          token={accessToken}
+          onPressProfile={target => setProfileTarget(target)}
+        />
+      ) : tab === 'calls' ? (
+        <View style={{ flex: 1 }}>
+          <View style={callActive && callSplit ? { height: 196 } : { flex: 1 }}>
+            <CallsScreen
+              accessToken={accessToken}
+              groupId={selectedGroupId}
+              groupName={selectedGroupName}
+              currentUserId={currentUserId}
+              featureEnabled={callsEnabled}
+              maxParticipantsLimit={maxCallParticipants}
+              maxDurationSecondsLimit={maxCallDurationSeconds}
+              split={callSplit}
+              onSplitChange={setCallSplit}
+              onActiveChange={setCallActive}
+              onIncomingCall={setIncomingCall}
+              autoJoinCallId={autoJoinCallId}
+              onAutoJoinConsumed={() => setAutoJoinCallId(undefined)}
+            />
+          </View>
+          {callActive && callSplit ? (
+            <View style={{ flex: 1, borderTopWidth: 1, borderColor: mobileColors.divider }}>
+              <CircleChat
+                key={`call-chat-${selectedGroupId}`}
+                groupId={selectedGroupId}
+                token={accessToken}
+                onPressProfile={target => setProfileTarget(target)}
+              />
+            </View>
+          ) : null}
+        </View>
       ) : (
         <ScrollView
           key={tab + activitySection + (tab === 'groups' ? '' : selectedGroupId)}
@@ -571,6 +967,13 @@ export function WorkspaceHub({
                 setTab('activity');
               }}
             />
+          ) : tab === 'members' ? (
+            <MembersScreen
+              accessToken={accessToken}
+              groupId={selectedGroupId}
+              currentUserId={currentUserId}
+              onSelectMember={target => setProfileTarget(target)}
+            />
           ) : tab === 'activity' ? (
             <GroupActivity token={accessToken} groupId={selectedGroupId} section={activitySection} />
           ) : tab === 'location' ? (
@@ -580,18 +983,6 @@ export function WorkspaceHub({
               groupName={selectedGroupName}
               featureEnabled={locationEnabled}
               maxSharingSeconds={maxSharingSeconds}
-            />
-          ) : tab === 'calls' ? (
-            <CallsScreen
-              accessToken={accessToken}
-              groupId={selectedGroupId}
-              groupName={selectedGroupName}
-              featureEnabled={callsEnabled}
-              maxParticipantsLimit={maxCallParticipants}
-              maxDurationSecondsLimit={maxCallDurationSeconds}
-              onIncomingCall={setIncomingCall}
-              autoJoinCallId={autoJoinCallId}
-              onAutoJoinConsumed={() => setAutoJoinCallId(undefined)}
             />
           ) : tab === 'notifications' ? (
             <NotificationsScreen
@@ -646,6 +1037,32 @@ export function WorkspaceHub({
         onDecline={() => setIncomingCall(undefined)}
       />
 
+      <MemberProfileModal
+        member={profileTarget}
+        accessToken={accessToken}
+        social={social}
+        onClose={() => setProfileTarget(undefined)}
+        onSocialChanged={loadSocial}
+        onOpenDm={openDm}
+      />
+
+      <InviteModal
+        visible={inviteOpen}
+        groupId={selectedGroupId}
+        groupName={selectedGroupName || 'Group'}
+        accessToken={accessToken}
+        friends={social.friends}
+        onClose={() => setInviteOpen(false)}
+        onDmSent={() => void loadSocial()}
+      />
+
+      <CreateJoinGroupModal
+        visible={createJoinOpen}
+        accessToken={accessToken}
+        onClose={() => setCreateJoinOpen(false)}
+        onSuccess={(groupId, groupName) => refreshGroups(groupId, groupName)}
+      />
+
       {wide ? (
         <>
           {channelBrowser}
@@ -679,7 +1096,6 @@ const hubStyles = StyleSheet.create({
   },
   browserBody: { flex: 1, flexDirection: 'row' },
 
-  // Server rail
   rail: {
     width: 66,
     alignItems: 'center',
@@ -755,7 +1171,6 @@ const hubStyles = StyleSheet.create({
     marginTop: 6,
   },
 
-  // Rounded channel panel
   channelPanel: {
     flex: 1,
     minWidth: 0,
@@ -782,11 +1197,15 @@ const hubStyles = StyleSheet.create({
     fontWeight: '700',
   },
   searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 12,
     paddingTop: 10,
     paddingBottom: 4,
   },
   searchPill: {
+    flex: 1,
     minHeight: 38,
     borderRadius: 19,
     backgroundColor: mobileColors.rail,
@@ -801,6 +1220,87 @@ const hubStyles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 6,
   },
+  addFriendIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: mobileColors.rail,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addFriendIconBtnActive: {
+    backgroundColor: mobileColors.primary,
+  },
+  addFriendCard: {
+    marginHorizontal: 4,
+    marginTop: 6,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: mobileColors.dock,
+    borderWidth: 1,
+    borderColor: mobileColors.divider,
+    gap: 8,
+  },
+  addFriendTitle: { color: mobileColors.text, fontSize: 15, fontWeight: '700' },
+  addFriendInput: {
+    minHeight: 40,
+    borderRadius: 10,
+    backgroundColor: mobileColors.input,
+    borderWidth: 1,
+    borderColor: mobileColors.divider,
+    paddingHorizontal: 12,
+    color: mobileColors.text,
+    fontSize: 14,
+  },
+  addFriendSubmit: {
+    minHeight: 38,
+    borderRadius: 10,
+    backgroundColor: mobileColors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  friendError: { color: mobileColors.danger, fontSize: 12 },
+  friendSuccess: { color: '#5FD18B', fontSize: 12, fontWeight: '600' },
+  requestRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: mobileColors.dock,
+    marginBottom: 4,
+  },
+  acceptBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: mobileColors.live,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  declineBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: mobileColors.selected,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dmTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  dmTime: { color: mobileColors.secondary, fontSize: 11 },
+  emptyDms: {
+    color: mobileColors.secondary,
+    fontSize: 13,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+
   channelScroll: { flex: 1 },
   channelContent: { padding: 10, paddingBottom: 18 },
   sectionTitle: {
@@ -830,16 +1330,6 @@ const hubStyles = StyleSheet.create({
     fontWeight: '500',
   },
   channelLabelActive: { color: mobileColors.text, fontWeight: '600' },
-  channelBadge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 6,
-    backgroundColor: mobileColors.dangerSolid,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  channelBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   circleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -849,7 +1339,7 @@ const hubStyles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 2,
   },
-  circleRowName: { color: mobileColors.text, fontSize: 15, fontWeight: '600' },
+  circleRowName: { color: mobileColors.text, fontSize: 15, fontWeight: '600', flexShrink: 1 },
   circleRowMeta: { color: mobileColors.secondary, fontSize: 12 },
   emptyCircles: { paddingHorizontal: 12, paddingVertical: 20, alignItems: 'center', gap: 10 },
   emptyCreateBtn: {
@@ -863,7 +1353,6 @@ const hubStyles = StyleSheet.create({
   },
   emptyCreateText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 
-  // Floating Discord User Dock
   userDock: {
     marginHorizontal: 10,
     marginVertical: 8,
@@ -880,7 +1369,6 @@ const hubStyles = StyleSheet.create({
   userName: { color: mobileColors.text, fontSize: 14, fontWeight: '700' },
   userStatus: { color: mobileColors.secondary, fontSize: 12 },
 
-  // Main Content Layer
   contentLayer: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: mobileColors.canvas,
