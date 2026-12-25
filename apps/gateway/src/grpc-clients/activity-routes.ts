@@ -27,7 +27,7 @@ export function activityRoutes(
     core,
     'core',
     [GroupsService],
-    ['CreateGroup', 'GetGroup', 'ListMyGroups', 'ListMembers', 'UpdateMemberRole', 'UpdateGroupState', 'InviteMember', 'InviteMemberByContact', 'AcceptInvitation', 'DeclineInvitation', 'ListInvitations', 'RevokeInvitation', 'RemoveMember', 'TransferOwnership', 'LeaveGroup'],
+    ['CreateGroup', 'GetGroup', 'ListMyGroups', 'ListMembers', 'UpdateMemberRole', 'UpdateGroupState', 'InviteMember', 'InviteMemberByContact', 'AcceptInvitation', 'DeclineInvitation', 'ListInvitations', 'RevokeInvitation', 'RemoveMember', 'TransferOwnership', 'LeaveGroup', 'ListMessages', 'SendMessage', 'EditMessage', 'DeleteMessage'],
   )(router);
   createDomainRoutes(
     core,

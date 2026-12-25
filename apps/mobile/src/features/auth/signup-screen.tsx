@@ -1,3 +1,4 @@
+import { mobileColors } from '../mobile-styles';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { identityClient } from './grpc';
@@ -59,17 +60,17 @@ export function SignupScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#f4f7f5' },
+  safe: { flex: 1, backgroundColor: mobileColors.canvas },
   content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  panel: { alignSelf: 'center', width: '100%', maxWidth: 480, backgroundColor: '#fff', borderWidth: 1, borderColor: '#d7e1da', borderRadius: 20, padding: 24 },
-  brand: { color: '#17603e', fontSize: 20, fontWeight: '700', marginBottom: 24 },
-  title: { color: '#172b22', fontSize: 28, fontWeight: '700', marginBottom: 8 },
-  description: { color: '#4e6055', fontSize: 15, lineHeight: 22, marginBottom: 24 },
-  label: { color: '#172b22', fontSize: 14, fontWeight: '600', marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: '#9caea3', borderRadius: 8, padding: 12, minHeight: 48, color: '#172b22', fontSize: 16, marginBottom: 16 },
-  help: { color: '#4e6055', fontSize: 13, marginTop: -8, marginBottom: 16 },
-  error: { color: '#a01e28', marginBottom: 16, fontSize: 14 },
-  button: { minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 8, backgroundColor: '#17603e' },
+  panel: { alignSelf: 'center', width: '100%', maxWidth: 480, backgroundColor: mobileColors.surface, borderWidth: 1, borderColor: mobileColors.border, borderRadius: 20, padding: 24 },
+  brand: { color: mobileColors.link, fontSize: 20, fontWeight: '700', marginBottom: 24 },
+  title: { color: mobileColors.ink, fontSize: 28, fontWeight: '700', marginBottom: 8 },
+  description: { color: mobileColors.secondary, fontSize: 15, lineHeight: 22, marginBottom: 24 },
+  label: { color: mobileColors.ink, fontSize: 14, fontWeight: '600', marginBottom: 6 },
+  input: { borderWidth: 1, borderColor: mobileColors.inputBorder, borderRadius: 8, padding: 12, minHeight: 48, color: mobileColors.ink, fontSize: 16, marginBottom: 16 },
+  help: { color: mobileColors.secondary, fontSize: 13, marginTop: -8, marginBottom: 16 },
+  error: { color: mobileColors.danger, marginBottom: 16, fontSize: 14 },
+  button: { minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: 12, borderRadius: 8, backgroundColor: mobileColors.primary },
   disabled: { opacity: 0.7 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

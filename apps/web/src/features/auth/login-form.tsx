@@ -48,7 +48,7 @@ export function LoginForm() {
 
   return <AuthLayout title="Sign in to CircleUp">
       <form onSubmit={submit} className={styles.form}>
-        <label>Email<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
+        <label>Email address<input type="email" name="email" autoComplete="email" required maxLength={254} /></label>
         <label>Password<input type="password" name="password" autoComplete="current-password" required maxLength={256} /></label>
         {error && <p role="alert" className={styles.error}>{error}</p>}
         <button className={styles.button} type="submit" disabled={pending}>{restoring ? 'Checking session…' : pending ? 'Signing in…' : 'Sign in'}</button>

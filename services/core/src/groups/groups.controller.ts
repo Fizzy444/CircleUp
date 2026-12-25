@@ -4,9 +4,14 @@ import { type ActorContext, toGrpcErrorPayload } from '@circleup/common';
 import { CurrentActor } from '../auth/grpc-auth.guard';
 import { GroupsService } from './groups.service';
 
+import { ChatService } from './chat.service';
+
 @Controller()
 export class GroupsController {
-  constructor(@Inject(GroupsService) private readonly groups: GroupsService) {}
+  constructor(
+    @Inject(GroupsService) private readonly groups: GroupsService,
+    @Inject(ChatService) private readonly chat: ChatService,
+  ) {}
 
   private async run<T>(operation: () => Promise<T>): Promise<T> {
     try {
@@ -59,6 +64,26 @@ export class GroupsController {
   @GrpcMethod('GroupsService', 'TransferOwnership')
   transferOwnership(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
     return this.run(() => this.groups.transferOwnership(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'ListMessages')
+  listMessages(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.chat.listMessages(input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'SendMessage')
+  sendMessage(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.chat.write('send', input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'EditMessage')
+  editMessage(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.chat.write('edit', input, actor));
+  }
+
+  @GrpcMethod('GroupsService', 'DeleteMessage')
+  deleteMessage(@Payload() input: Record<string, unknown>, @CurrentActor() actor: ActorContext) {
+    return this.run(() => this.chat.write('delete', input, actor));
   }
 
   @GrpcMethod('GroupsService', 'LeaveGroup')
