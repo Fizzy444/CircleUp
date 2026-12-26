@@ -239,6 +239,7 @@ test('leaveCall marks participant left and removes from LiveKit', async () => {
     callParticipant: {
       findFirst: async () => ({ id: PARTICIPANT_ID, callId: CALL_ID, userId: USER_ID, leftAt: null }),
       updateMany: async () => ({ count: 1 }),
+      count: async () => 1,
     },
   } as unknown as PrismaClient;
 
